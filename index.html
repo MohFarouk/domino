@@ -29,14 +29,14 @@
   header{display:flex;align-items:center;gap:10px;padding:4px 16px 2px;flex-wrap:wrap;flex:none}
   h1{font-size:clamp(17px,3.4dvh,24px);font-weight:600;letter-spacing:.4px;color:#f0e6d2}
   .by{color:#b08d57;font-style:italic;font-size:15px}
-  .sub{color:#a99a80;font-size:13px;font-family:system-ui,sans-serif}
+  .sub{color:#a99a80;font-size:13px;font-family:inherit}
   .bar{display:flex;gap:6px;flex-wrap:wrap;padding:3px 16px;align-items:center;flex:none}
-  .bar button{font-family:system-ui,sans-serif;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
+  .bar button{font-family:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
     background:#2c2318;color:#d8c9a8;border:1px solid #4a3a26;transition:all .15s}
   .bar button:hover{border-color:#b08d57;color:#f0e6d2}
   .bar button.on{background:#b08d57;color:#241b10;border-color:#b08d57;font-weight:600}
   .bar .sep{width:1px;height:20px;background:#4a3a26;margin:0 4px}
-  .bar .lbl{font-family:system-ui,sans-serif;font-size:12px;color:#a99a80}
+  .bar .lbl{font-family:inherit;font-size:12px;color:#a99a80}
 
   /* ---------- table ---------- */
   .wrap{padding:4px 14px 2px;flex:1;min-height:0;display:flex}
@@ -55,7 +55,7 @@
 
   .watermark{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;color:rgba(240,230,210,.16);font-style:italic;font-size:17px;pointer-events:none;z-index:2;white-space:nowrap}
 
-  .hud{position:absolute;top:12px;left:14px;z-index:8;font-family:system-ui,sans-serif;max-width:min(320px,calc(100% - 28px));
+  .hud{position:absolute;top:12px;left:14px;z-index:8;font-family:inherit;max-width:min(320px,calc(100% - 28px));
     background:rgba(24,30,26,.74);border:1px solid rgba(176,141,87,.35);border-radius:12px;padding:8px 12px}
   .hud .score{display:grid;gap:2px;font-size:16px;line-height:1.25;color:#f0e6d2;font-variant-numeric:tabular-nums}
   .hud .score-row{display:flex;align-items:baseline;justify-content:space-between;gap:18px;white-space:nowrap}
@@ -73,7 +73,7 @@
   .tile svg{display:block;width:100%;height:auto}
 
   /* ---------- opponent seats: real face-down tiles, fanned ---------- */
-  .seat{position:absolute;z-index:5;font-family:system-ui,sans-serif;text-align:center}
+  .seat{position:absolute;z-index:5;font-family:inherit;text-align:center}
   .seat .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
     text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:5px;white-space:nowrap;
     background:rgba(24,30,26,.66);border:1px solid rgba(176,141,87,.28);border-radius:999px;padding:2px 9px}
@@ -114,17 +114,13 @@
   .board{position:absolute;z-index:3;overflow:hidden;border-radius:10px;direction:ltr}
   .board-inner{position:absolute;inset:0;will-change:transform;transform:translate3d(0,0,0)}
   [dir=rtl] .board,[dir=rtl] .hand{direction:ltr} /* board/hand physical, chrome RTL */
-  .end-picker{position:fixed;z-index:90;left:50%;bottom:18%;transform:translateX(-50%);
-    display:flex;gap:10px;background:rgba(24,30,26,.94);border:1.5px solid rgba(227,192,126,.9);
-    border-radius:16px;padding:12px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
-  .end-picker button{font-family:system-ui,sans-serif;font-size:15px;font-weight:700;cursor:pointer;
     padding:12px 20px;min-height:48px;min-width:44px;border-radius:12px;border:1px solid #b08d57;background:#2c2318;color:#f0d291}
   .board .tile{position:absolute}
   .ghost{position:absolute;border:2px dashed rgba(227,192,126,.85);border-radius:9px;
     background:rgba(201,168,106,.10);pointer-events:none;z-index:6}
   .ghost.hot{border-color:#f0d291;background:rgba(201,168,106,.24)}
   .ghost .tile{position:absolute;inset:0;opacity:.5;filter:none}
-  .end-indicator{position:absolute;z-index:9;font-family:system-ui,sans-serif;font-size:12px;
+  .end-indicator{position:absolute;z-index:9;font-family:inherit;font-size:12px;
     background:rgba(24,30,26,.88);border:1.5px solid rgba(227,192,126,.9);color:#f0d291;
     border-radius:999px;padding:5px 10px;pointer-events:auto;cursor:pointer;white-space:nowrap;
     min-height:32px;min-width:44px;
@@ -132,7 +128,7 @@
 
   /* ---------- boneyard: ordered row on the side, draw from ONE end ---------- */
   .boneyard{position:absolute;right:12px;top:52px;bottom:6px;z-index:5;width:auto;min-width:56px;
-    font-family:system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;align-items:center}
+    font-family:inherit;text-align:center;display:flex;flex-direction:column;align-items:center}
   .boneyard .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
     text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:8px;white-space:nowrap}
   .pile{display:flex;flex-direction:column;justify-content:flex-end;gap:0;flex:1;min-height:0;overflow:hidden}
@@ -149,7 +145,7 @@
     border-radius:16px;padding:7px 14px 8px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
   @media (max-width:1310px){.dock{width:calc(100% - 28px)} .mode-bar{flex:none;margin-top:2px;padding:3px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
   .dock .row{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
-  .dock .me{font-family:system-ui,sans-serif;font-size:13px;color:#cfc2a4;flex:none}
+  .dock .me{font-family:inherit;font-size:13px;color:#cfc2a4;flex:none}
   .dock .me b{color:#f0e6d2;display:block;font-size:15px}
   .hand{display:flex;gap:4px;flex-wrap:nowrap;align-items:flex-end;justify-content:center;flex:1;min-width:0}
   .hand.two-rows,.hand.three-rows{flex-wrap:wrap;align-content:flex-end;row-gap:4px}
@@ -166,7 +162,7 @@
     border:1.5px solid rgba(201,168,106,.8);pointer-events:none}
   .hand .tile.dim{opacity:.45}
   .hand .tile.src{opacity:.22}
-  .hint{display:none;font-family:system-ui,sans-serif;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hint{display:none;font-family:inherit;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hint b{color:#c9a86a;font-weight:600}
 
   /* Standalone lobby: manual name entry + 6-digit room code.
@@ -180,18 +176,18 @@
     border:1px solid #c9a86a;border-radius:20px;padding:24px 28px;text-align:center;
     width:min(92vw,420px);box-shadow:0 24px 60px rgba(0,0,0,.55)}
   .lobby-card h2{font-size:28px;margin-bottom:4px}
-  .lobby-card p{font-family:system-ui,sans-serif;font-size:13.5px;color:#6b4f2a;line-height:1.7}
-  .lobby-card label{display:block;text-align:start;font-family:system-ui,sans-serif;
+  .lobby-card p{font-family:inherit;font-size:13.5px;color:#6b4f2a;line-height:1.7}
+  .lobby-card label{display:block;text-align:start;font-family:inherit;
     font-size:13px;font-weight:700;margin:16px 0 5px;color:#5c4126}
-  .lobby-card input{width:100%;font-family:system-ui,sans-serif;font-size:17px;
+  .lobby-card input{width:100%;font-family:inherit;font-size:17px;
     padding:11px 14px;border-radius:12px;border:1.5px solid #c9a86a;background:#fffdf6;
     color:#3a2a1d;outline:none}
   .lobby-card input:focus{border-color:#8a6d3f;box-shadow:0 0 0 3px rgba(201,168,106,.35)}
   .lobby-card .lobby-code{direction:ltr;text-align:center;letter-spacing:6px;
     font-variant-numeric:tabular-nums;font-weight:700}
-  .lobby-card .lobby-err{font-family:system-ui,sans-serif;font-size:12.5px;
+  .lobby-card .lobby-err{font-family:inherit;font-size:12.5px;
     color:#a33b2e;min-height:18px;margin-top:8px}
-  .lobby-card button{font-family:system-ui,sans-serif;font-size:16px;font-weight:700;
+  .lobby-card button{font-family:inherit;font-size:16px;font-weight:700;
     cursor:pointer;margin-top:8px;padding:12px 34px;border-radius:999px;color:#fff8ea;
     border:1px solid #8a6d3f;background:linear-gradient(180deg,#c9a86a,#a9854e)}
   .lobby-card .lobby-by{margin-top:14px;color:#8a6d3f;font-style:italic}
@@ -200,12 +196,12 @@
   /* Commentary (Farouk): always visible, even where the hint line
      yields on small screens. It calls the game like the ahwa. */
   .commentary{position:absolute;left:50%;transform:translateX(-50%);bottom:36px;z-index:9;
-    max-width:min(92%,640px);text-align:center;font-family:system-ui,sans-serif;
+    max-width:min(92%,640px);text-align:center;font-family:inherit;
     font-size:13.5px;line-height:1.55;color:#f0e6d2;background:rgba(24,30,26,.86);
     border:1px solid rgba(201,168,106,.55);border-radius:999px;padding:7px 16px;
     box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
   .commentary b{color:#e6c98a}
-  .commentary button{pointer-events:auto;font-family:system-ui,sans-serif;font-size:13px;
+  .commentary button{pointer-events:auto;font-family:inherit;font-size:13px;
     font-weight:700;padding:4px 14px;margin-inline-start:8px;border-radius:999px;cursor:pointer;
     background:#c9a86a;color:#241b10;border:1px solid #e6c98a}
   @media (max-width:640px){.commentary{bottom:38px;font-size:12.5px;padding:6px 12px;border-radius:16px}}
@@ -214,27 +210,57 @@
   .end-banner{position:absolute;inset:0;z-index:65;display:none;align-items:center;
     justify-content:center;background:rgba(16,12,8,.38);padding:14px}
   .end-banner.open{display:flex}
-  .end-card{background:linear-gradient(180deg,#fdf8ec,#f3e8cf);color:#4a3421;text-align:center;
-    border:1px solid #c9a86a;border-radius:20px;padding:22px 30px;max-width:min(92%,480px);
-    box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 #fff}
-  .end-card .end-kicker{font-size:26px;line-height:1}
-  .end-card h2{font-size:clamp(20px,4dvh,28px);margin:8px 0 4px;line-height:1.5}
-  .end-card .end-pts{font-family:system-ui,sans-serif;font-size:15px;color:#6b4f2a;line-height:1.7}
-  .end-card .end-score{font-family:system-ui,sans-serif;font-size:19px;font-weight:700;
-    font-variant-numeric:tabular-nums;margin:8px 0 2px;color:#3a2a1d}
-  .end-card .end-round{font-family:system-ui,sans-serif;font-size:12.5px;color:#8a6d3f}
-  .end-card button{font-family:system-ui,sans-serif;font-size:16px;font-weight:700;cursor:pointer;
-    margin-top:14px;padding:11px 28px;border-radius:999px;color:#fff8ea;border:1px solid #8a6d3f;
-    background:linear-gradient(180deg,#c9a86a,#a9854e);box-shadow:0 8px 20px rgba(138,109,63,.45)}
-  .end-card button:hover{filter:brightness(1.06)}
-  .end-card .end-auto{font-family:system-ui,sans-serif;font-size:12px;color:#8a6d3f;margin-top:9px;min-height:15px}
+  .end-card{position:relative;color:#f7efdb;text-align:center;border-radius:24px;
+    padding:26px 22px 22px;max-width:min(92%,480px);min-width:min(86vw,340px);
+    background:radial-gradient(120% 150% at 50% 0%,#2e6b4f 0%,#1d4a36 48%,#123324 100%);
+    border:1.5px solid #d8b978;
+    box-shadow:0 28px 70px rgba(0,0,0,.62),inset 0 0 0 5px rgba(216,185,120,.16),inset 0 1px 0 rgba(255,248,225,.35);
+    animation:endCardIn .42s cubic-bezier(.2,.9,.3,1.18)}
+  @keyframes endCardIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.end-card{animation:none}}
+  .end-banner[data-result="lose"] .end-card{
+    background:radial-gradient(120% 150% at 50% 0%,#6b3442 0%,#4a2432 50%,#2e1722 100%);
+    border-color:#c99a8a;box-shadow:0 28px 70px rgba(0,0,0,.62),inset 0 0 0 5px rgba(201,154,138,.15),inset 0 1px 0 rgba(255,238,230,.28)}
+  .end-banner[data-result="tie"] .end-card{
+    background:radial-gradient(120% 150% at 50% 0%,#35636b 0%,#24484f 50%,#173137 100%);
+    border-color:#a8c4bd}
+  .end-card .end-kicker{width:58px;height:58px;margin:0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:29px;line-height:1;border-radius:50%;color:#3a2a12;
+    background:radial-gradient(circle at 35% 30%,#fff3cf,#e6c98a 58%,#b08d57);
+    border:1.5px solid #f0dcae;box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 #fffbe9}
+  .end-banner[data-result="lose"] .end-kicker{background:radial-gradient(circle at 35% 30%,#ffe9dc,#d9a08c 58%,#9c6658);border-color:#ecc3b2}
+  .end-card h2{font-size:clamp(19px,3.6dvh,26px);margin:13px 0 5px;line-height:1.55;color:#fff6dd;
+    text-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .end-card{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
+  html[dir=ltr] .end-card{font-family:Georgia,'Times New Roman',serif}
+  .end-card h2{font-weight:700;letter-spacing:.2px}
+  .end-card .end-pts{font-family:inherit;font-size:15px;color:#e8d9b8;line-height:1.7}
+  .end-card .end-score{display:block;min-width:min(260px,78vw);margin:14px auto 4px;color:#2e2415;
+    padding:10px 22px 12px;border-radius:18px;background:linear-gradient(180deg,#fdf8ec,#eadfc2);
+    border:1px solid rgba(216,185,120,.85);box-shadow:inset 0 1px 0 #fff,0 5px 14px rgba(0,0,0,.25)}
+  .end-card .end-score-line{display:flex;align-items:baseline;justify-content:space-between;gap:28px;
+    font-size:20px;line-height:1.75;font-variant-numeric:tabular-nums}
+  .end-card .end-score-line+.end-score-line{border-top:1px solid rgba(138,109,63,.22)}
+  .end-card .end-score-line b{font-size:22px;font-weight:700}
+  .end-card .end-round{font-family:inherit;font-size:15px;margin-top:10px;color:#dcc99d;letter-spacing:.2px}
+  .end-banner[data-result="lose"] .end-round{color:#e3c2b4}
+  .end-card button{font-family:inherit;font-size:18px;font-weight:700;cursor:pointer;
+    margin-top:26px;padding:12px 32px;border-radius:999px;color:#2e2415;border:1px solid #f0dcae;
+    background:linear-gradient(180deg,#f0d291,#c9a86a 58%,#a9854e);
+    box-shadow:0 10px 24px rgba(0,0,0,.38),inset 0 1px 0 #fff8e2;transition:transform .15s,filter .15s}
+  .end-card button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .end-card button:active{transform:translateY(0) scale(.98)}
+  .end-card .end-auto{font-family:inherit;font-size:12px;color:#cdbb93;margin-top:10px;min-height:15px}
   /* Vs Computer difficulty: honest levels, same information. */
-  .difficulty{display:flex;align-items:center;gap:5px;font-family:system-ui,sans-serif}
+  .difficulty{display:flex;align-items:center;gap:5px;font-family:inherit}
   .difficulty span{font-size:12px;color:#a99a80;white-space:nowrap}
-  .difficulty button{font-family:system-ui,sans-serif;font-size:12.5px;padding:5px 12px;
+  .difficulty button{font-family:inherit;font-size:12.5px;padding:5px 12px;
     border-radius:999px;cursor:pointer;background:#2c2318;color:#d8c9a8;
     border:1px solid #4a3a26;transition:all .15s}
   .difficulty button.on{background:#b08d57;color:#241b10;border-color:#b08d57;font-weight:700}
+  .difficulty.locked button{opacity:.42;cursor:not-allowed}
+  .difficulty.locked button.on{opacity:.9}
+  .difficulty.locked span::after{content:" 🔒";font-size:10px}
   @media (max-width:640px){.mode-bar{row-gap:4px}#modes{flex:1 1 100%}
     .difficulty span{display:none}
     .difficulty button{font-size:11px;padding:3px 9px}}
@@ -243,7 +269,7 @@
 
   /* ---------- gameplay controls (the only in-game chrome) ---------- */
   .game-controls{margin-left:auto;display:flex;gap:8px;align-items:center}
-  .game-controls button{font-family:system-ui,sans-serif;font-size:12.5px;padding:5px 12px;min-height:36px;border-radius:999px;
+  .game-controls button{font-family:inherit;font-size:12.5px;padding:5px 12px;min-height:36px;border-radius:999px;
     cursor:pointer;background:#2c2318;color:#d8c9a8;border:1px solid #4a3a26;transition:all .15s}
   .game-controls button:hover{border-color:#b08d57;color:#f0e6d2}
   .mode-bar{flex:none;margin-top:2px;padding:3px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -263,7 +289,7 @@
     animation:redealIn .38s cubic-bezier(.2,.9,.3,1.2)}
   @keyframes redealIn{from{opacity:0;transform:translateY(14px) scale(.96)}
     to{opacity:1;transform:none}}
-  .redeal-who{font-family:system-ui,sans-serif;font-size:11px;letter-spacing:2.5px;
+  .redeal-who{font-family:inherit;font-size:11px;letter-spacing:2.5px;
     text-transform:uppercase;color:#8a6d3f}
   .redeal-ar{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif;
     font-size:clamp(26px,6vw,38px);font-weight:700;color:#4a3421;line-height:1.9;margin-top:2px}
@@ -272,7 +298,7 @@
   .redeal-en::before,.redeal-en::after{content:"✦";font-style:normal;font-size:11px;
     color:#b08d57;margin:0 10px;vertical-align:2px}
   .redeal-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
-  .redeal-btns button{font-family:system-ui,sans-serif;font-size:15px;min-height:48px;
+  .redeal-btns button{font-family:inherit;font-size:15px;min-height:48px;
     padding:10px 22px;border-radius:999px;cursor:pointer;transition:all .15s}
   .redeal-btns button b{display:block;font-size:16px}
   .redeal-btns button span{display:block;font-size:11.5px;opacity:.75;font-style:italic;
@@ -286,7 +312,7 @@
   .vote-overlay{position:fixed;inset:0;z-index:71;display:none;align-items:center;
     justify-content:center;background:rgba(16,12,8,.55);backdrop-filter:blur(3px)}
   .vote-overlay.open{display:flex}
-  .vote-tally{font-family:system-ui,sans-serif;font-size:13px;color:#8a6d3f;margin-top:10px}
+  .vote-tally{font-family:inherit;font-size:13px;color:#8a6d3f;margin-top:10px}
   /* ---------- قاموس القهوة / How to Play catalog ---------- */
   .catalog-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,12,8,.72);
     display:none;align-items:center;justify-content:center;padding:18px}
@@ -306,7 +332,7 @@
   .cat-close{position:absolute;top:12px;inset-inline-end:14px;width:34px;height:34px;border-radius:50%;
     border:1px solid #b08d57;background:#f7efdb;color:#5c4126;font-size:17px;cursor:pointer}
   .cat-lang{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
-  .cat-lang button{font-family:system-ui,sans-serif;font-size:13px;padding:6px 18px;border-radius:999px;
+  .cat-lang button{font-family:inherit;font-size:13px;padding:6px 18px;border-radius:999px;
     cursor:pointer;background:transparent;color:#5c4126;border:1.5px solid #b08d57}
   .cat-lang button.on{background:#b08d57;color:#fff8ea;font-weight:700}
   .name-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:10px}
@@ -314,19 +340,19 @@
     padding:10px 6px 6px;text-align:center}
   .name-card .tile{width:40px;margin:0 auto}
   .name-card .nm{font-size:18px;font-weight:700;color:#4a3421;line-height:2.05}
-  .name-card .tr{font-family:system-ui,sans-serif;font-size:11.5px;color:#8a6d3f;line-height:1.5}
-  .name-card .val{font-family:system-ui,sans-serif;font-size:11px;color:#a08a5f;font-variant-numeric:tabular-nums}
+  .name-card .tr{font-family:inherit;font-size:11.5px;color:#8a6d3f;line-height:1.5}
+  .name-card .val{font-family:inherit;font-size:11px;color:#a08a5f;font-variant-numeric:tabular-nums}
   .cat-note{background:rgba(176,141,87,.14);border:1px solid rgba(176,141,87,.45);border-radius:10px;
     padding:8px 14px;margin-top:12px}
   .cat-sign{text-align:center;margin-top:22px;color:#8a6d3f;font-style:italic}
 
   /* ---------- language: Arabic default, English optional ----------
      Per-player local choice only, never synced in game state. */
-  body[dir=rtl]{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
-  body[dir=rtl] .sub,body[dir=rtl] .hint,body[dir=rtl] .hud,
-  body[dir=rtl] .turnpill,body[dir=rtl] .bar button,body[dir=rtl] .game-controls button,
-  body[dir=rtl] .dock .me,body[dir=rtl] .seat,body[dir=rtl] .boneyard{
-    font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+  html[dir=rtl] body{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
+  html[dir=rtl] .sub,html[dir=rtl] .hint,html[dir=rtl] .hud,
+  html[dir=rtl] .turnpill,html[dir=rtl] .bar button,html[dir=rtl] .game-controls button,
+  html[dir=rtl] .dock .me,html[dir=rtl] .seat,html[dir=rtl] .boneyard{
+    font-family:inherit}
   .board,.hand{direction:ltr} /* board and hand stay physical LTR */
   .lang-overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;
     justify-content:center;padding:18px;background:rgba(18,13,8,.42);
@@ -426,10 +452,10 @@
   .f4t-status{position:absolute;left:10px;bottom:10px;z-index:30;display:none;
     align-items:center;gap:8px;max-width:min(92%,560px);padding:6px 10px;
     border-radius:999px;background:rgba(250,246,235,.92);color:#4a3823;
-    border:1px solid rgba(176,141,87,.55);font:12px system-ui,sans-serif;
+    border:1px solid rgba(176,141,87,.55);font-size:14px;font-family:inherit;
     box-shadow:0 4px 16px rgba(0,0,0,.18)}
   .f4t-status.open{display:flex;flex-wrap:wrap}
-  .f4t-status button{font:12px system-ui,sans-serif;border:1px solid #b08d57;
+  .f4t-status button{font-size:14px;font-family:inherit;border:1px solid #b08d57;
     background:#fff8ea;color:#5c4126;border-radius:999px;padding:4px 10px;cursor:pointer}
   .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
   .f4t-profile iframe{border:0;background:transparent;pointer-events:none}
@@ -440,6 +466,24 @@
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
+
+  /* Chic type everywhere (Farouk / Claude style): Amiri Arabic, Georgia English. No external fonts. */
+  html[dir=rtl] body,html[dir=rtl] button,html[dir=rtl] input,html[dir=rtl] select,html[dir=rtl] textarea{
+    font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
+  html[dir=ltr] body,html[dir=ltr] button,html[dir=ltr] input,html[dir=ltr] select,html[dir=ltr] textarea{
+    font-family:Georgia,'Times New Roman',serif}
+  html[dir=rtl] .bar button,html[dir=rtl] .difficulty button,html[dir=rtl] .game-controls button{font-size:15px;line-height:1.55}
+  html[dir=rtl] .hud .score{font-size:17px;line-height:1.65}
+  html[dir=rtl] .seat .who,html[dir=rtl] .dock .me{font-size:15px;line-height:1.6}
+  html[dir=rtl] .commentary{font-size:17px;line-height:1.7}
+  .score-names{display:inline-flex;align-items:center;gap:2px}
+  @media (max-width:640px){
+    html[dir=rtl] .bar button,html[dir=rtl] .difficulty button,html[dir=rtl] .game-controls button{font-size:13.5px;padding:3px 9px}
+    html[dir=rtl] .hud .score{font-size:13.5px;line-height:1.4}
+    .score-names .f4t-name{width:60px}
+    .hud{padding:4px 8px}.round-chip{font-size:12px;padding:0 8px;margin-top:2px}
+    html[dir=rtl] .seat .who{font-size:12.5px}
+  }
 </style>
 </head>
 <body>
@@ -768,7 +812,7 @@ const I18N={
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"جولة",openEnds:(l,r)=>`الطرفين <b>${l} · ${r}</b>`,
   yourTurn:"دورك",openRound:"دورك، افتح الجولة",opens:n=>n+" بيفتح",
-  left:"شمال",right:"يمين",cancel:"إلغاء",panEnd:"روح للطرف ده",
+  cancel:"إلغاء",panEnd:"روح للطرف ده",
   diffLabel:"مستوى الكمبيوتر",diff:{easy:"مبتدئ",medium:"لاعب قهوة",hard:"أسطى القهوة"},
   panOther:"روح للطرف التاني"},
  en:{title:"Domino",sub:"Egyptian domino · How to Play",
@@ -783,7 +827,7 @@ const I18N={
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"Round",openEnds:(l,r)=>`Open ends <b>${l} · ${r}</b>`,
   yourTurn:"your turn",openRound:"Your turn, open the round",opens:n=>n+" opens",
-  left:"LEFT",right:"RIGHT",cancel:"Cancel",panEnd:"Pan to this end",
+  cancel:"Cancel",panEnd:"Pan to this end",
   diffLabel:"Computer level",diff:{easy:"Beginner",medium:"Café Player",hard:"Ahwa Master"},
   panOther:"Pan to the other end"}
 };
@@ -803,7 +847,7 @@ let enteredName="", standaloneRoomCode="";
 try{ enteredName=(localStorage.getItem(NAME_KEY)||"").slice(0,20); }catch(e){}
 const cleanName=n=>String(n||"").replace(/[<>&"']/g,"").trim().slice(0,20);
 const playerName=()=>enteredName||(lang==="ar"?"انت":"You");
-const teamJoin=()=>lang==="ar"?" و ":" and ";
+const teamJoin=()=>lang==="ar"?" و":" and ";
 function initLobby(){ /* Free4Talk: names automatic, no name entry */ }
 function persistLang(){ try{localStorage.setItem(LANG_KEY,lang);}catch(e){} }
 function storedLang(){ try{const v=localStorage.getItem(LANG_KEY);
@@ -1021,17 +1065,37 @@ const DIFF_KEY="classicDominoDiff";
 let difficulty="medium";
 try{ const d=localStorage.getItem(DIFF_KEY);
   if(d==="easy"||d==="medium"||d==="hard") difficulty=d; }catch(e){}
+/* Locked during a match (Farouk): level is chosen before the
+   match (before the first tile, or on the match-end screen before
+   pressing New match) and cannot change until someone reaches 101. */
+function difficultyLocked(){
+  return !!(mode==="cpu"&&G&&G.phase!=="matchEnd"&&
+    (G.round>1||G.scores[0]>0||G.scores[1]>0||G.chain.length>0));
+}
+function refreshDifficultyLock(){
+  const locked=difficultyLocked(), box=document.getElementById("difficulty");
+  if(!box) return locked;
+  box.classList.toggle("locked",locked);
+  box.querySelectorAll("[data-diff]").forEach(b=>{
+    b.disabled=locked;
+    b.title=locked?(lang==="ar"?"المستوى ثابت لحد ما الماتش يخلص، يتغير قبل ماتش جديد":"Level is fixed until the match ends; change it before a new match"):"";
+  });
+  return locked;
+}
 function setDifficulty(d,announce=true){
-  if(d!=="easy"&&d!=="medium"&&d!=="hard") return;
+  if(d!=="easy"&&d!=="medium"&&d!=="hard") return false;
+  if(difficultyLocked()){ refreshDifficultyLock(); return false; }
   difficulty=d;
   try{localStorage.setItem(DIFF_KEY,d);}catch(e){}
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>
     b.classList.toggle("on",b.dataset.diff===d));
+  refreshDifficultyLock();
   if(typeof render==="function"&&typeof hand!=="undefined"&&hand) render();
+  return true;
 }
 document.getElementById("difficulty").addEventListener("click",e=>{
-  const b=e.target.closest("[data-diff]"); if(!b) return;
-  playSound("place"); setDifficulty(b.dataset.diff);
+  const b=e.target.closest("[data-diff]"); if(!b||b.disabled) return;
+  if(setDifficulty(b.dataset.diff)) playSound("place");
 });
 
 /* Alerts only (Farouk): no running commentary, no explaining what
@@ -1085,8 +1149,8 @@ function endInfo(){
                 :`${r.kind==="blocked"?"Blocked, ":""}${computerName()} won the round +${r.pts}`);
     const pts="";
     return {key:`G-${G.round}-${G.phase}-${G.scores.join("-")}`,match,mine,
-      title,pts,score:`${playerName()} ${G.scores[0]} · ${computerName()} ${G.scores[1]}`,
-      round:match?(ar?`الماتش خلص في ${G.round} جولة`:`Match finished in ${G.round} rounds`):(ar?`جولة ${G.round} · الأول لـ101`:`Round ${G.round} · first to 101`),
+      title,pts,score:[[playerName(),G.scores[0]],[computerName(),G.scores[1]]],
+      round:match?(ar?`الماتش خلص في ${G.round} جولة`:`Match finished in ${G.round} rounds`):(ar?`الجولة ${G.round}`:`Round ${G.round}`),
       btn:match?(ar?"ماتش جديد":"New match"):(ar?"جولة جديدة":"New round"),
       btnAttr:"data-game",btnVal:match?"newmatch":"nextround",guest:false};
   }
@@ -1106,8 +1170,8 @@ function endInfo(){
     const pts="";
     const guest=typeof F4T!=="undefined"&&F4T.active&&!F4T.owner;
     return {key:`MP-${MP.round}-${MP.phase}-${MP.scores.join("-")}`,match,mine,
-      title,pts,score:mpScoreRows().map(([n,p])=>`${n.split(" + ").join(teamJoin())} ${p}`).join(" · "),
-      round:match?(ar?`الماتش خلص في ${MP.round} جولة`:`Match finished in ${MP.round} rounds`):(ar?`جولة ${MP.round} · الأول لـ101`:`Round ${MP.round} · first to 101`),
+      title,pts,score:mpScoreRows().map(([n,p])=>[n.split(" + ").join(teamJoin()),p]),
+      round:match?(ar?`الماتش خلص في ${MP.round} جولة`:`Match finished in ${MP.round} rounds`):(ar?`الجولة ${MP.round}`:`Round ${MP.round}`),
       btn:match?(ar?"ماتش جديد":"New match"):(ar?"جولة جديدة":"New round"),
       btnAttr:"data-mp",btnVal:match?"newmatch":"nextround",guest};
   }
@@ -1119,12 +1183,21 @@ function updateEndBanner(){
   if(!info){ banner.classList.remove("open");
     clearTimeout(endAutoTimer); clearTimeout(endRevealTimer);
     endAnnouncedKey=""; endShowNow=null; return; }
-  document.getElementById("endKicker").textContent=
-    info.mine?"🏆":info.title.includes("تعادل")||info.title.includes("tied")?"🤝":"🎴";
+  const kicker=document.getElementById("endKicker");
+  const tiedTitle=info.title.includes("تعادل")||info.title.includes("tied");
+  kicker.textContent=info.mine?"🏆":tiedTitle?"🤝":"";
+  kicker.style.display=kicker.textContent?"":"none";
   document.getElementById("endTitle").textContent=info.title.replace("🏆 ","");
   document.getElementById("endPts").innerHTML=info.pts;
   document.getElementById("endPts").style.display=info.pts?"":"none";
-  document.getElementById("endScore").textContent=info.score;
+  const scoreEl=document.getElementById("endScore");
+  scoreEl.textContent="";
+  info.score.forEach(([name,points])=>{
+    const line=document.createElement("div"); line.className="end-score-line";
+    const who=document.createElement("span"); who.textContent=name;
+    const pts=document.createElement("b"); pts.textContent=points;
+    line.append(who,pts); scoreEl.appendChild(line);
+  });
   document.getElementById("endRound").textContent=info.round;
   const btn=document.getElementById("endBtn");
   btn.textContent=info.btn;
@@ -1134,7 +1207,9 @@ function updateEndBanner(){
     if(hb) hb.click(); };
   if(endAnnouncedKey===info.key) return; // reveal + sound + auto once
   endAnnouncedKey=info.key;
-  playSound(info.mine?(info.match?"fanfare":"win"):"pass");
+  const tied=info.title.includes("تعادل")||info.title.includes("tied");
+  banner.dataset.result=info.mine?"win":tied?"tie":"lose";
+  playSound(info.mine?(info.match?"fanfare":"win"):tied?"tie":info.match?"loseMatch":"lose");
   if(info.mine&&navigator.vibrate) navigator.vibrate(info.match?[60,40,60,40,120]:[50,40,80]);
   /* Sequence (Farouk): first every remaining tile flips face up on
      the table with its points, then the result banner, then the
@@ -2024,6 +2099,7 @@ function render(){
   document.getElementById("difficulty").style.display=mode==="cpu"?"flex":"none";
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>
     b.classList.toggle("on",b.dataset.diff===difficulty));
+  refreshDifficultyLock();
   updateEndBanner();
   document.getElementById("mecount").textContent=L10n().tiles(hand.length);
   if(!(typeof F4T!=="undefined"&&F4T.active)){
@@ -2283,6 +2359,23 @@ const SND={
       const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=2400;
       o.connect(lp).connect(env(ctx,t+i*0.16,0.12,0.8)).connect(ctx.destination);
       o.start(t+i*0.16); o.stop(t+i*0.16+0.85); }); },
+  lose(){ const ctx=ac(),t=ctx.currentTime;
+    [392,330,262].forEach((f,i)=>{ const o=ctx.createOscillator(); o.type="triangle";
+      o.frequency.value=f*rndF();
+      const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1400;
+      o.connect(lp).connect(env(ctx,t+i*0.16,0.09,0.5)).connect(ctx.destination);
+      o.start(t+i*0.16); o.stop(t+i*0.16+0.55); }); },
+  loseMatch(){ const ctx=ac(),t=ctx.currentTime;
+    [440,392,330,220].forEach((f,i)=>{ const o=ctx.createOscillator(); o.type="triangle";
+      o.frequency.value=f*rndF();
+      const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1200;
+      o.connect(lp).connect(env(ctx,t+i*0.18,0.10,0.7)).connect(ctx.destination);
+      o.start(t+i*0.18); o.stop(t+i*0.18+0.75); }); },
+  tie(){ const ctx=ac(),t=ctx.currentTime;
+    [330,330].forEach((f,i)=>{ const o=ctx.createOscillator(); o.type="sine";
+      o.frequency.value=f*rndF();
+      o.connect(env(ctx,t+i*0.18,0.08,0.4)).connect(ctx.destination);
+      o.start(t+i*0.18); o.stop(t+i*0.18+0.45); }); },
   invalid(){ const ctx=ac(),t=ctx.currentTime;
     const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=130*rndF();
     o.connect(env(ctx,t,0.13,0.10)).connect(ctx.destination); o.start(t); o.stop(t+0.13); }
@@ -2403,11 +2496,12 @@ function startDrag(ev,el,t,idx){
     /* Dual-end ambiguity: if both ends are almost equally aligned
        and the lean is weak, commit to neither, spring back. */
     const scores=Object.values(ghosts).map(g=>g._score).filter(v=>v!==undefined);
-    if(scores.length===2&&Math.abs(scores[0]-scores[1])<1.2){ambiguous=true;return null;} // ambiguous -> picker on release
-    // commit only when clearly directional (within ~18° of an end);
+    if(scores.length===2&&Math.abs(scores[0]-scores[1])<1.2){ambiguous=true;return null;} // ambiguous -> tile returns, no picker
+    // commit when directional (within ~40° of an end; Farouk:
+    // lean toward a side and the tile goes there itself);
     // a lean toward an off-screen end commits at a wider angle,
     // since its exact direction cannot be aimed at visually
-    if(best&&(dy<=-24||disp>=40)&&bestAngle<(bestOff?0.95:0.32)) return best;
+    if(best&&(dy<=-24||disp>=40)&&bestAngle<(bestOff?0.95:0.70)) return best;
     return null;
   }
   /* Edge auto-pan: pan is frozen during a normal drag, EXCEPT the
@@ -2484,42 +2578,13 @@ function startDrag(ev,el,t,idx){
   function up(eUp){
     if(settled) return;
     /* Pointerup OUTSIDE the stage/iframe: tile returns, no place,
-       no picker (capture delivered the up; it is not a commit). */
+       tile returns (capture delivered the up; it is not a commit). */
     if(eUp&&(eUp.clientX<0||eUp.clientY<0||
              eUp.clientX>innerWidth||eUp.clientY>innerHeight)){
       cancel(); return;
     }
-    /* Dual-end picker ONLY on tap-no-drag (<16px, tile matches both
-       ends) or a genuinely ambiguous committed drag (both ends
-       equally aligned). A directional drag always decides by its
-       direction and never sees the picker. */
-    if(!hot&&eUp&&Object.keys(ghosts).length===2){
-      const dxu=eUp.clientX-startX,dyu=eUp.clientY-startY;
-      const dispU=Math.hypot(dxu,dyu);
-      if(dispU<16||(ambiguous&&dyu<=-24&&dispU>=40)){
-        settled=true; cleanup();
-        const picker=document.createElement("div"); picker.className="end-picker";
-        picker.innerHTML=`<button data-pick="L">◀ ${L10n().left} ${endsState.L.value}</button>
-                          <button data-pick="R">${L10n().right} ${endsState.R.value} ▶</button>
-                          <button data-pick="" aria-label="${L10n().cancel}">✕</button>`;
-        document.body.appendChild(picker);
-        picker.querySelectorAll("[data-pick]").forEach(btn=>
-          btn.addEventListener("click",()=>{
-            picker.remove();
-            if(!btn.dataset.pick){clone.remove();render();return;}
-            hot=btn.dataset.pick;
-            clone.remove();
-            if(MP){ mpHumanPlay(idx,hot); return; }
-            if(G){ humanPlay(idx,hot); return; }
-            const spec=ghosts[hot].spec, st=endsState[hot];
-            if(hot==="R") chainSeq.push([st.value,spec.other]);
-            else chainSeq.unshift([spec.other,st.value]);
-            lastMoveSide=hot; hand.splice(idx,1);
-            playSound("place"); render();
-          }));
-        return;
-      }
-    }
+    /* No left/right picker (Farouk): drag direction decides.
+       Tap, tiny or ambiguous drag: tile simply returns. */
     settled=true; cleanup();
     if(hot){
       const spec=ghosts[hot].spec, disp=ghosts[hot].disp, st=endsState[hot], gr=ghosts[hot].rect;
@@ -2658,7 +2723,7 @@ function catalogHTML(){
     <p><b>الجولة:</b> من توزيع الورق لحد ما حد يخلّص قطعه أو تبقى قفلة، وبعدها الورق كله يتقلب وتتحسب النقط.</p>
     <p><b>الماتش:</b> مجموع الجولات كلها لحد ما حد يوصل <b>101</b>، وفي آخره بيبان الماتش خلص في كام جولة.</p>
     <h3>الأوضاع</h3>
-    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور. مستوى الكمبيوتر مبتدئ أو لاعب قهوة أو أسطى القهوة، وكلهم بيلعبوا بنفس المعلومات اللي شايفينها على الطاولة، الفرق في الشطارة بس. ولما الجولة تخلص كل الورق بيتقلب ويبان، وبعدها جولة جديدة.</p>
+    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور. مستوى الكمبيوتر مبتدئ أو لاعب قهوة أو أسطى القهوة، وكلهم بيلعبوا بنفس المعلومات اللي شايفينها على الطاولة، الفرق في الشطارة بس، والمستوى ثابت طول الماتش لحد 101 ويتغير قبل ماتش جديد بس. ولما الجولة تخلص كل الورق بيتقلب ويبان، وبعدها جولة جديدة.</p>
     <p><b>لاعبين:</b> وش لوش، سبع قطع لكل واحد، و14 قطعة على ضهرها في صف السحب. مش عارف تلعب؟ اسحب بالترتيب من الطرف لحد ما تلاقي قطعة تنفع.</p>
     <p><b>تلاتة:</b> كل واحد لوحده. بَلَاطَة بتتشال بره، وتسع قطع لكل واحد، ومفيش سحب. وقفت؟ عدّي.</p>
     <p><b>أربعة · فريقين:</b> اتنين واتنين، الشريك قدامك، سبع قطع لكل واحد والـ28 كلهم بيتوزعوا. وقفت؟ عدّي.</p>
@@ -2693,7 +2758,7 @@ function catalogHTML(){
     <p><b>جولة (round):</b> from the deal until someone finishes or the round is blocked, then every remaining tile flips and points are counted.</p>
     <p><b>ماتش · جيم (match):</b> all the rounds together until someone reaches <b>101</b>. At the end, the game shows how many rounds the match took.</p>
     <h3>Modes</h3>
-    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row. Pick Beginner, Café Player or Ahwa Master; every level plays from the same public information, only the skill changes. When a round ends, every remaining tile flips face up, then a new round deals.</p>
+    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row. Pick Beginner, Café Player or Ahwa Master; every level plays from the same public information, only the skill changes. The level stays fixed for the whole match to 101 and can only be changed before a new match. When a round ends, every remaining tile flips face up, then a new round deals.</p>
     <p><b>2 Players:</b> head to head, 7 tiles each, 14 face-down in the draw row. Can't play? Draw in order from the end until you can.</p>
     <p><b>3 Players:</b> everyone alone. The Balata (0-0) is removed, 9 tiles each, no boneyard. Stuck? Pass.</p>
     <p><b>4 Players · Teams:</b> two against two, partner opposite, 7 tiles each, all 28 dealt. Stuck? Pass.</p>
