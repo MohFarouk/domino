@@ -22,7 +22,7 @@
           opponents so ratios hold at every size (see handWidthPx). */
        --hand-w:clamp(28px,min(7.6vw,9dvh),72px);
        background-image:radial-gradient(1200px 700px at 50% -10%,#33281c,#211a13 70%)}
-  .wrap,.frame,.felt,.board,.dock,.hand,.hand .tile,.pile .tile{touch-action:none}
+  header,.bar,.mode-bar,.wrap,.frame,.felt,.board,.board-inner,.dock,.hand,.tile,.seat,.boneyard,.pile,.commentary,.hud,.end-banner{touch-action:none}
   .catalog{touch-action:pan-y} /* the one allowed scroll */
   /* Cap the table so wide screens don't stretch empty felt; center it. */
   header,.mode-bar,.wrap,.dock{width:min(1200px,100%);margin-inline:auto}
@@ -62,9 +62,10 @@
   .hud .score-names{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .hud .score b{color:#c9a86a;min-width:2ch;text-align:right}
   .hud .meta{font-size:11.5px;color:#b3a888;margin-top:3px}
-  .turnpill{position:absolute;top:12px;right:14px;z-index:8;font-family:system-ui,sans-serif;font-size:12.5px;
-    background:rgba(24,30,26,.74);border:1px solid rgba(176,141,87,.35);color:#e8ddc9;border-radius:999px;padding:7px 13px}
-  .turnpill b{color:#c9a86a}
+  .round-chip{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;background:rgba(201,168,106,.18);border:1px solid rgba(201,168,106,.55);color:#f0d291;font-size:12px;font-weight:700}
+  .turnpill{position:absolute;top:14px;right:16px;z-index:8;width:14px;height:14px;border-radius:50%;
+    background:rgba(232,221,201,.22);border:1px solid rgba(176,141,87,.35);transition:background .2s,box-shadow .2s}
+  .turnpill.mine{background:#e6c98a;border-color:#e6c98a;box-shadow:0 0 0 4px rgba(230,201,138,.22),0 0 14px rgba(230,201,138,.65)}
 
   /* ---------- tiles: one locked 2:1 geometry, 3 planes, light top-left ---------- */
   .tile{position:relative;flex:0 0 auto;min-width:12px;
@@ -101,6 +102,13 @@
   .opp-row.col.stack .tile{margin-left:0;margin-top:0}
   .opp-row.col.stack .tile:first-child{margin-top:0}
   .turnring{outline:2px solid rgba(201,168,106,.8);outline-offset:7px;border-radius:14px}
+  /* Round-end reveal: every remaining tile flips face up. */
+  .seat.reveal .opp-row{direction:ltr}
+  .seat.reveal .opp-row .tile{animation:tileFlip .55s ease both}
+  .seat.reveal .badge{background:#c9a86a;color:#241b10;border-color:#e6c98a}
+  @keyframes tileFlip{from{transform:rotateY(90deg) scale(.92);opacity:.35}
+    to{transform:rotateY(0) scale(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.seat.reveal .opp-row .tile{animation:none}}
 
   /* ---------- board: one connected snake, absolute placements ---------- */
   .board{position:absolute;z-index:3;overflow:hidden;border-radius:10px;direction:ltr}
@@ -158,7 +166,7 @@
     border:1.5px solid rgba(201,168,106,.8);pointer-events:none}
   .hand .tile.dim{opacity:.45}
   .hand .tile.src{opacity:.22}
-  .hint{font-family:system-ui,sans-serif;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hint{display:none;font-family:system-ui,sans-serif;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hint b{color:#c9a86a;font-weight:600}
 
   /* Standalone lobby: manual name entry + 6-digit room code.
@@ -353,7 +361,7 @@
     .sub{display:none}
     .dock .me{display:none}
     .hud{top:8px;left:8px;padding:6px 9px}.hud .score{font-size:13px}.hud .meta{display:none}
-    .turnpill{top:auto;bottom:8px;left:8px;right:auto;font-size:11px;padding:5px 9px}
+    .turnpill{top:auto;bottom:10px;left:10px;right:auto}
     /* chrome shrinks first; felt/board keep the space */
     header{padding:2px 10px 0;gap:6px} h1{font-size:16px} .by{font-size:12px}
     .game-controls button,.bar button{font-size:11px;padding:3px 8px}
@@ -363,7 +371,7 @@
     .seat .who{font-size:10px;gap:4px;padding:1px 6px;margin-bottom:3px}
     .seat.left .name,.seat.right .name{display:none}
     .badge{min-width:18px;height:18px;font-size:10.5px;padding:0 4px}
-    .turnpill{left:50%;right:auto;transform:translateX(-50%);bottom:6px;white-space:nowrap}
+    .turnpill{left:50%;right:auto;transform:translateX(-50%);bottom:8px}
     .watermark{display:none}
     .seat .who{font-size:11px}
     .name-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -397,7 +405,7 @@
     .dock{margin-top:3px;margin-bottom:19px;padding:4px 8px 5px;border-radius:12px} /* strip below dock holds centered credit */
     .hud{top:5px;left:5px;padding:4px 7px;max-width:min(240px,calc(100% - 10px))}.hud .score{font-size:11.5px;gap:0}
     .seat.top,.seat.topleft,.seat.topright{top:62px}
-    .turnpill{top:auto;bottom:5px;right:5px;left:auto;transform:none;font-size:10px;padding:3px 8px;white-space:nowrap}
+    .turnpill{top:auto;bottom:7px;right:7px;left:auto;transform:none}
     .seat .name,.seat .tag{display:none}
     .seat .who{font-size:10px;padding:1px 5px;margin-bottom:2px}
     .boneyard{top:30px}.boneyard .who{font-size:0;gap:0}
@@ -411,7 +419,7 @@
     .wrap{padding:2px 8px 1px;min-height:0!important}.frame{padding:5px;border-radius:14px}
     .dock{margin-top:3px;margin-bottom:4px;padding:4px 8px 5px}
     .hud{top:6px;left:6px;padding:4px 7px}.hud .score{font-size:11.5px;gap:0}
-    .turnpill{top:auto;bottom:5px;right:5px;left:auto;transform:none;font-size:10px;padding:3px 8px}
+    .turnpill{top:auto;bottom:7px;right:7px;left:auto;transform:none}
     .boneyard{top:34px}.draw-note{display:none}
   }
 
@@ -488,8 +496,8 @@
 
 <div class="wrap"><div class="frame"><div class="felt" id="felt">
   <div class="hud"><div class="score" id="score"></div>
-    <div class="meta" id="hudmeta">الأول لـ101</div></div>
-  <div class="turnpill" id="turnpill">دورك</div>
+    <div class="meta" id="hudmeta">الأول لـ101</div><div class="round-chip" id="roundChip">الجولة 1</div></div>
+  <div class="turnpill" id="turnpill" aria-hidden="true"></div>
   <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
   <div id="seats"></div>
   <div id="boneyard"></div>
@@ -514,7 +522,7 @@
     <div class="me"><b id="meName">انت</b><span id="mecount">7 قطع</span></div>
     <div class="hand" id="hand"></div>
   </div>
-  <div class="hint" id="hint"><b>اسحب</b> قطعة منورة ناحية طرف مفتوح، ارفعها وميلها شمال أو يمين وهي هتطير مكانها لوحدها.</div>
+  <div class="hint" id="hint"></div>
 </div>
 
 <div class="redeal-overlay" id="redealOverlay" role="dialog" aria-modal="true" aria-labelledby="redealAr">
@@ -755,7 +763,7 @@ const I18N={
   meta:{cpu:"الأول لـ101 · ضد الكمبيوتر","2p":"الأول لـ101 · سحب",
     "3p":"الأول لـ101 · بَلَاطَة بره","4p":"الأول لـ101 · فريقين"},
   computer:"الكمبيوتر",yourTeam:"فريقك",boneyard:"السحب",
-  drawNote:"اسحب من<br>الطرف المنور",drawTitle:"اسحب قطعة الطرف",
+  drawNote:"",drawTitle:"اسحب قطعة الطرف",
   tiles:n=>n+" قطع",firstTo:"الأول لـ101",room:"روم",
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"جولة",openEnds:(l,r)=>`الطرفين <b>${l} · ${r}</b>`,
@@ -770,7 +778,7 @@ const I18N={
   meta:{cpu:"First to 101 · Vs Computer","2p":"First to 101 · Boneyard",
     "3p":"First to 101 · Balata out","4p":"First to 101 · Teams"},
   computer:"Computer",yourTeam:"your team",boneyard:"Boneyard",
-  drawNote:"draw from<br>glowing end",drawTitle:"Draw the end tile",
+  drawNote:"",drawTitle:"Draw the end tile",
   tiles:n=>n+" tiles",firstTo:"First to 101",room:"Room",
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"Round",openEnds:(l,r)=>`Open ends <b>${l} · ${r}</b>`,
@@ -1019,13 +1027,6 @@ function setDifficulty(d,announce=true){
   try{localStorage.setItem(DIFF_KEY,d);}catch(e){}
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>
     b.classList.toggle("on",b.dataset.diff===d));
-  if(announce) say(
-    d==="easy"?"<b>مبتدئ.</b> الكمبيوتر هيلعب على الهادي، ورّينا شطارتك.":
-    d==="hard"?"<b>أسطى القهوة.</b> ماشي، الكمبيوتر هيقفل عليك على قد ما يقدر.":
-               "<b>لاعب قهوة.</b> لعب نضيف من غير قسوة.",
-    d==="easy"?"<b>Beginner.</b> The computer plays loose, show us your skill.":
-    d==="hard"?"<b>Ahwa Master.</b> Alright, the computer will block you all it can.":
-               "<b>Café Player.</b> Clean play, no mercy and no gifts.");
   if(typeof render==="function"&&typeof hand!=="undefined"&&hand) render();
 }
 document.getElementById("difficulty").addEventListener("click",e=>{
@@ -1033,84 +1034,26 @@ document.getElementById("difficulty").addEventListener("click",e=>{
   playSound("place"); setDifficulty(b.dataset.diff);
 });
 
-/* Interactive commentary (Farouk): the game talks like the ahwa.
-   Event lines (played / drew / passed / blocked) show for a few
-   seconds, then the live state line takes over: whose turn, the
-   open ends, draw or pass. Always visible, Arabic or English. */
-let lastSay=null, sayTimer=0;
-function say(ar,en){
-  lastSay={ar,en,at:Date.now()};
-  clearTimeout(sayTimer);
-  sayTimer=setTimeout(()=>{ lastSay=null;
-    if(!activeDragCancel&&typeof render==="function") render(); },6500);
-}
-const endsText=e=>lang==="ar"?`الطرفين <b>${e.L} و${e.R}</b>`:`open ends <b>${e.L} and ${e.R}</b>`;
+/* Alerts only (Farouk): no running commentary, no explaining what
+   the player can already see. The pill appears only when action is
+   needed: draw from the boneyard, or pass. Round/match results are
+   the end banner. Turn is the visual dot only. */
 function commentaryHTML(){
   const ar=lang==="ar";
-  if(lastSay&&Date.now()-lastSay.at<6500&&
-     ((G&&G.phase==="playing")||(MP&&MP.phase==="playing")))
-    return ar?lastSay.ar:lastSay.en;
+  const passBtn=attr=>`<button ${attr}="pass">${ar?"عدّي":"Pass"}</button>`;
   if(MP){
-    if(MP.phase==="vote") return ar?"<b>صوّتوا على قاعدة القفلة</b> قبل ما الماتش يبدأ."
-      :"<b>Vote on the block rule</b> before the match starts.";
-    if(MP.phase==="redeal") return ar?"<b>خمس بفات!</b> صاحب الإيد بيقرر، يوزّع تاني ولا يلعب كده."
-      :"<b>Five doubles!</b> The holder decides, redeal or play on.";
-    if(MP.phase!=="playing") return "";
-    const e=mpEnds(MP);
-    if(MP.turn!==0) return ar
-      ?`<b>دور ${MP.players[MP.turn].name}.</b> ${e?endsText(e)+".":""}`
-      :`<b>${MP.players[MP.turn].name} to play.</b> ${e?endsText(e)+".":""}`;
-    if(MP.forced){ const t=MP.hands[0].find(x=>tileKey(x)===MP.forced);
-      return ar?`<b>دورك، انت بتفتح بـ${tileName(t)}.</b> اسحبها على الطاولة.`
-               :`<b>Your turn, you open with ${tileName(t)}.</b> Drag it to the table.`; }
-    if(!MP.chain.length) return ar?"<b>دورك، افتح بأي قطعة.</b>"
-      :"<b>Your turn, open with any tile.</b>";
-    const mv=mpLegal(MP,0);
-    if(mv.length) return ar
-      ?`<b>دورك.</b> ${endsText(e)}، عندك ${mv.length} قطعة تنفع، اسحب واحدة منورة.`
-      :`<b>Your turn.</b> ${endsText(e)}, ${mv.length} playable, drag a highlighted tile.`;
-    if(MP.boneyard.length) return ar
-      ?`<b>قفلة، اسحب من برة.</b> ${endsText(e)} ومفيش قطعة تنفع، اسحب من برة بالترتيب من الطرف المنور.`
-      :`<b>Blocked, draw from the boneyard.</b> ${endsText(e)} and nothing fits, draw from the boneyard, in order from the glowing end.`;
-    return ar
-      ?`<b>مقفولة عليك والسحب خلص.</b> ${endsText(e)}. <button data-mp="pass">عدّي</button>`
-      :`<b>Blocked and the boneyard is empty.</b> ${endsText(e)}. <button data-mp="pass">Pass</button>`;
+    if(MP.phase!=="playing"||MP.turn!==0||mpLegal(MP,0).length) return "";
+    return MP.boneyard.length
+      ? `<b>${ar?"اسحب من برة":"Draw from the boneyard"}</b>`
+      : passBtn("data-mp");
   }
-  if(!G) return ar?"<b>اسحب</b> قطعة منورة ناحية طرف مفتوح."
-    :"<b>Drag</b> a highlighted tile toward an open end.";
-  if(G.phase==="redeal") return ar?"<b>خمس بفات!</b> صاحب الإيد بيقرر، يوزّع تاني ولا يلعب كده."
-    :"<b>Five doubles!</b> The holder decides, redeal or play on.";
-  if(G.phase!=="playing") return "";
-  const e=stateEnds(G);
-  if(G.turn===1) return ar
-    ?`<b>الكمبيوتر بيفكر…</b> ${e?endsText(e)+".":""} فاضل له ${G.hands[1].length} قطعة.`
-    :`<b>Computer is thinking…</b> ${e?endsText(e)+".":""} ${G.hands[1].length} tiles left.`;
-  if(G.forced){ const t=G.hands[0].find(x=>tileKey(x)===G.forced);
-    return ar?`<b>دورك، انت بتفتح بـ${tileName(t)}.</b> اسحبها على الطاولة.`
-             :`<b>Your turn, you open with ${tileName(t)}.</b> Drag it to the table.`; }
-  if(!G.chain.length) return ar?"<b>دورك، افتح بأي قطعة.</b>"
-    :"<b>Your turn, open with any tile.</b>";
-  const mv=legalMoves(G,0);
-  if(mv.length){
-    const warn=G.hands[1].length===1
-      ?(ar?" <b>خلي بالك، الكمبيوتر فاضل له قطعة واحدة!</b>"
-          :" <b>Careful, the computer has one tile left!</b>")
-      :G.hands[0].length===1
-      ?(ar?" <b>فاضل لك قطعة واحدة، قربت يا نجم!</b>"
-          :" <b>One tile left, you are close, champ!</b>"):"";
-    return (ar
-      ?`<b>دورك.</b> ${endsText(e)}، عندك ${mv.length} قطعة تنفع، اسحب واحدة منورة.`
-      :`<b>Your turn.</b> ${endsText(e)}, ${mv.length} playable, drag a highlighted tile.`)+warn;
-  }
-  if(G.boneyard.length) return ar
-    ?`<b>قفلة، اسحب من برة.</b> ${endsText(e)} ومفيش قطعة تنفع، اسحب من برة بالترتيب من الطرف المنور، فاضل ${G.boneyard.length} في السحب.`
-    :`<b>Blocked, draw from the boneyard.</b> ${endsText(e)} and nothing fits, draw from the boneyard, in order from the glowing end, ${G.boneyard.length} left.`;
-  return ar
-    ?`<b>مقفولة عليك والسحب خلص.</b> ${endsText(e)}. <button data-game="pass">عدّي</button>`
-    :`<b>Blocked and the boneyard is empty.</b> ${endsText(e)}. <button data-game="pass">Pass</button>`;
+  if(!G||G.phase!=="playing"||G.turn!==0||legalMoves(G,0).length) return "";
+  return G.boneyard.length
+    ? `<b>${ar?"اسحب من برة":"Draw from the boneyard"}</b>`
+    : passBtn("data-game");
 }
-/* Commentary / banner buttons forward to the hint buttons, one
-   handler for pass, next round and new match everywhere. */
+/* Alert / banner buttons forward to the hint buttons, one handler
+   for pass, next round and new match everywhere. */
 function forwardHintButton(scope){
   scope.addEventListener("click",e=>{
     const b=e.target.closest("[data-game],[data-mp]"); if(!b) return;
@@ -1126,7 +1069,7 @@ forwardHintButton(document.getElementById("commentary"));
    after round 1 the game must never just stop). The banner shows
    who took the round, the points, the score and the round number,
    with a clear next-round button and an auto-deal countdown. */
-let END_AUTO_MS=7000, endAnnouncedKey="", endAutoTimer=0, endCountTimer=0;
+let END_AUTO_MS=5000, END_REVEAL_MS=3400, endAnnouncedKey="", endAutoTimer=0, endRevealTimer=0, endShowNow=null;
 function endInfo(){
   const ar=lang==="ar";
   if(G&&(G.phase==="roundEnd"||G.phase==="matchEnd")){
@@ -1140,14 +1083,10 @@ function endInfo(){
                 :`${r.kind==="blocked"?"Blocked, ":""}🏆 Round won +${r.pts}`)
            :(ar?`${r.kind==="blocked"?"قفلة، ":""}${computerName()} كسب الجولة \u2066+${r.pts}\u2069`
                 :`${r.kind==="blocked"?"Blocked, ":""}${computerName()} won the round +${r.pts}`);
-    const pts=r.winner===null
-      ?(ar?`إيدك ${r.left[0]} قصاد ${r.left[1]}، مفيش نقط لحد.`
-          :`Your hand ${r.left[0]} vs ${r.left[1]}, no points for anyone.`)
-      :(ar?`${r.kind==="blocked"?"قفلة، ":""}${mine?"خدت":"الكمبيوتر خد"} <b>${r.pts} نقطة</b> (فاضل ${r.left[0]} قصاد ${r.left[1]}).`
-          :`${r.kind==="blocked"?"Blocked, ":""}${mine?"You take":"Computer takes"} <b>${r.pts} points</b> (left ${r.left[0]} vs ${r.left[1]}).`);
+    const pts="";
     return {key:`G-${G.round}-${G.phase}-${G.scores.join("-")}`,match,mine,
       title,pts,score:`${playerName()} ${G.scores[0]} · ${computerName()} ${G.scores[1]}`,
-      round:ar?`جولة ${G.round} · الأول لـ101`:`Round ${G.round} · first to 101`,
+      round:match?(ar?`الماتش خلص في ${G.round} جولة`:`Match finished in ${G.round} rounds`):(ar?`جولة ${G.round} · الأول لـ101`:`Round ${G.round} · first to 101`),
       btn:match?(ar?"ماتش جديد":"New match"):(ar?"جولة جديدة":"New round"),
       btnAttr:"data-game",btnVal:match?"newmatch":"nextround",guest:false};
   }
@@ -1164,14 +1103,11 @@ function endInfo(){
                 :`${r.kind==="blocked"?"Blocked, ":""}🏆 Round won +${r.pts}`)
            :(ar?`${r.kind==="blocked"?"قفلة، ":""}${winnerName} كسب الجولة \u2066+${r.pts}\u2069`
                 :`${r.kind==="blocked"?"Blocked, ":""}${winnerName} won the round +${r.pts}`);
-    const pts=r.winner===null
-      ?(ar?"مفيش نقط لحد.":"No points for anyone.")
-      :(ar?`${r.kind==="blocked"?"قفلة، ":""}${winnerName} خد <b>${r.pts} نقطة</b>.`
-          :`${r.kind==="blocked"?"Blocked, ":""}${winnerName} takes <b>${r.pts} points</b>.`);
+    const pts="";
     const guest=typeof F4T!=="undefined"&&F4T.active&&!F4T.owner;
     return {key:`MP-${MP.round}-${MP.phase}-${MP.scores.join("-")}`,match,mine,
       title,pts,score:mpScoreRows().map(([n,p])=>`${n.split(" + ").join(teamJoin())} ${p}`).join(" · "),
-      round:ar?`جولة ${MP.round} · الأول لـ101`:`Round ${MP.round} · first to 101`,
+      round:match?(ar?`الماتش خلص في ${MP.round} جولة`:`Match finished in ${MP.round} rounds`):(ar?`جولة ${MP.round} · الأول لـ101`:`Round ${MP.round} · first to 101`),
       btn:match?(ar?"ماتش جديد":"New match"):(ar?"جولة جديدة":"New round"),
       btnAttr:"data-mp",btnVal:match?"newmatch":"nextround",guest};
   }
@@ -1181,43 +1117,52 @@ function updateEndBanner(){
   const info=endInfo();
   const banner=document.getElementById("endBanner");
   if(!info){ banner.classList.remove("open");
-    clearTimeout(endAutoTimer); clearInterval(endCountTimer);
-    endAnnouncedKey=""; return; }
+    clearTimeout(endAutoTimer); clearTimeout(endRevealTimer);
+    endAnnouncedKey=""; endShowNow=null; return; }
   document.getElementById("endKicker").textContent=
     info.mine?"🏆":info.title.includes("تعادل")||info.title.includes("tied")?"🤝":"🎴";
   document.getElementById("endTitle").textContent=info.title.replace("🏆 ","");
   document.getElementById("endPts").innerHTML=info.pts;
+  document.getElementById("endPts").style.display=info.pts?"":"none";
   document.getElementById("endScore").textContent=info.score;
   document.getElementById("endRound").textContent=info.round;
   const btn=document.getElementById("endBtn");
   btn.textContent=info.btn;
   btn.style.display=info.guest?"none":"";
-  btn.onclick=()=>{ clearTimeout(endAutoTimer); clearInterval(endCountTimer);
+  btn.onclick=()=>{ clearTimeout(endAutoTimer); clearTimeout(endRevealTimer);
     const hb=document.querySelector(`#hint [${info.btnAttr}="${info.btnVal}"]`);
     if(hb) hb.click(); };
-  banner.classList.add("open");
-  if(endAnnouncedKey===info.key) return; // sound + auto once per end
+  if(endAnnouncedKey===info.key) return; // reveal + sound + auto once
   endAnnouncedKey=info.key;
   playSound(info.mine?(info.match?"fanfare":"win"):"pass");
   if(info.mine&&navigator.vibrate) navigator.vibrate(info.match?[60,40,60,40,120]:[50,40,80]);
-  const autoEl=document.getElementById("endAuto");
-  clearTimeout(endAutoTimer); clearInterval(endCountTimer);
-  if(info.match){ autoEl.textContent=""; return; }
-  /* Auto-deal the next round so play never stalls; the button
-     jumps straight there. Guests wait for the room owner, whose
-     device runs this same countdown and broadcasts the deal. */
-  let left=Math.round(END_AUTO_MS/1000);
-  const tick=()=>{ autoEl.textContent=lang==="ar"
-    ?`جولة جديدة هتتوزع لوحدها كمان ${left} ثواني…`
-    :`New round deals itself in ${left}s…`; };
-  tick();
-  endCountTimer=setInterval(()=>{ left--; if(left>0) tick(); },1000);
-  endAutoTimer=setTimeout(()=>{
-    clearInterval(endCountTimer);
+  /* Sequence (Farouk): first every remaining tile flips face up on
+     the table with its points, then the result banner, then the
+     next round deals. The button jumps straight there. Guests wait
+     for the room owner, whose device runs this and broadcasts. */
+  banner.classList.remove("open");
+  document.getElementById("endAuto").textContent="";
+  clearTimeout(endAutoTimer); clearTimeout(endRevealTimer);
+  const showBanner=()=>{
     const now=endInfo();
-    if(now&&now.key===info.key&&!now.match&&!now.guest) btn.click();
-  },END_AUTO_MS);
+    if(!now||now.key!==info.key) return;
+    clearTimeout(endRevealTimer);
+    banner.classList.add("open");
+    if(now.match||now.guest) return;
+    clearTimeout(endAutoTimer);
+    endAutoTimer=setTimeout(()=>{
+      const later=endInfo();
+      if(later&&later.key===info.key&&!later.match&&!later.guest) btn.click();
+    },END_AUTO_MS);
+  };
+  endShowNow=showBanner; // tap the table to skip the reveal wait
+  endRevealTimer=setTimeout(showBanner,END_REVEAL_MS);
 }
+
+document.getElementById("felt").addEventListener("click",()=>{
+  const banner=document.getElementById("endBanner");
+  if(endShowNow&&!banner.classList.contains("open")) endShowNow();
+});
 
 /* Computer: honest heuristic. Sees only its own hand, the public
    chain, tile counts and public pass-voids, never the human hand
@@ -1293,48 +1238,13 @@ const tileName=t=>t[0]===t[1]
 function gameMessage(){
   if(!G) return "";
   const ar=lang==="ar";
-  if(G.phase==="redeal"&&G.redeal)
-    return G.redeal.player===0
-      ? `<b dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني؟</b> Five doubles, your call.`
-      : `<b dir="rtl" lang="ar">الكمبيوتر: معايا خمس بفات يا نجم، وزّع تاني</b>, Five doubles, champ, deal again.`;
-  if(G.phase==="matchEnd"){
-    const w=G.scores[0]>=101?playerName():computerName();
-    return ar
-      ? `<b>${w} كسب الماتش ${G.scores[0]}-${G.scores[1]}.</b> <button data-game="newmatch">ماتش جديد</button>`
-      : `<b>${w} wins the match ${G.scores[0]}-${G.scores[1]}.</b> <button data-game="newmatch">New match</button>`;
-  }
-  if(G.phase==="roundEnd"){
-    const r=G.roundResult;
-    if(ar){
-      const who=r.winner===null?"قفلة، تعادل، مفيش نقط":
-        (r.kind==="blocked"?"قفلة، ":"")+(r.winner===0?playerName():computerName())+
-        ` خد ${r.pts} (فاضل ${r.left[0]} قصاد ${r.left[1]})`;
-      return `<b>جولة ${G.round}: ${who}.</b> النتيجة ${G.scores[0]}-${G.scores[1]}. `+
-        `<button data-game="nextround">جولة جديدة</button>`;
-    }
-    const who=r.winner===null?"Blocked, tied hands, no points":
-      (r.kind==="blocked"?"Blocked, ":"")+(r.winner===0?playerName():"Computer")+
-      ` takes ${r.pts} (left ${r.left[0]} vs ${r.left[1]})`;
-    return `<b>Round ${G.round}: ${who}.</b> Score ${G.scores[0]}-${G.scores[1]}. `+
-      `<button data-game="nextround">New round</button>`;
-  }
-  if(G.turn===1) return ar?`<b>الكمبيوتر بيفكر…</b>`:`<b>Computer is thinking…</b>`;
-  const moves=legalMoves(G,0);
-  if(G.forced) return ar
-    ? `<b>انت بتفتح بـ${tileName(G.hands[0].find(t=>tileKey(t)===G.forced))}.</b> اسحبها على الطاولة.`
-    : `<b>You open with ${tileName(G.hands[0].find(t=>tileKey(t)===G.forced))}.</b> Drag it to the table.`;
-  if(!G.chain.length) return ar
-    ? `<b>انت كسبت الجولة اللي فاتت، افتح بأي قطعة.</b>`
-    : `<b>You won the last round, open with any tile.</b>`;
-  if(moves.length) return ar
-    ? `<b>دورك.</b> اسحب قطعة منورة ناحية طرف مفتوح.`
-    : `<b>Your turn.</b> Drag a highlighted tile toward an open end.`;
-  if(G.boneyard.length) return ar
-    ? `<b>مفيش قطعة تنفع، اسحب بالترتيب من طرف السحب المنور.</b>`
-    : `<b>No playable tile, draw in order from the glowing boneyard end.</b>`;
-  return ar
-    ? `<b>مفيش قطعة تنفع والسحب خلص.</b> <button data-game="pass">عدّي</button>`
-    : `<b>No playable tile and the boneyard is empty.</b> <button data-game="pass">Pass</button>`;
+  if(G.phase==="matchEnd")
+    return `<button data-game="newmatch">${ar?"ماتش جديد":"New match"}</button>`;
+  if(G.phase==="roundEnd")
+    return `<button data-game="nextround">${ar?"جولة جديدة":"New round"}</button>`;
+  if(G.phase==="playing"&&G.turn===0&&!legalMoves(G,0).length&&!G.boneyard.length)
+    return `<button data-game="pass">${ar?"عدّي":"Pass"}</button>`;
+  return "";
 }
 function afterHumanAction(){
   syncGameGlobals(); render();
@@ -1346,9 +1256,6 @@ function humanPlay(idx,side){
   const played=G.hands[0][idx];
   if(!applyMoveState(G,0,idx,side)){ playSound("invalid"); render(); return false; }
   playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
-  if(G.phase==="playing"){ const e=stateEnds(G);
-    say(`<b>لعبت ${tileName(played)}.</b> الطرفين بقوا ${e.L} و${e.R}، الدور على الكمبيوتر.`,
-        `<b>You played ${tileName(played)}.</b> Ends are ${e.L} and ${e.R}, computer to play.`); }
   afterHumanAction(); return true;
 }
 function cpuTurn(token){
@@ -1358,20 +1265,13 @@ function cpuTurn(token){
     const mv=cpuChoose(G,1);
     if(mv){ const played=mv.tile;
       applyMoveState(G,1,mv.idx,mv.side); playSound("place");
-      if(G.phase==="playing"){ const e=stateEnds(G);
-        say(`<b>الكمبيوتر لعب ${tileName(played)}.</b> الطرفين ${e.L} و${e.R}، دورك.`,
-            `<b>Computer played ${tileName(played)}.</b> Ends ${e.L} and ${e.R}, your turn.`); }
       syncGameGlobals(); render();
       // end banner plays the win sound once
       return;
     }
     if(G.boneyard.length){ drawState(G,1); playSound("draw");
-      say(`<b>الكمبيوتر مقفول عليه، سحب من برة.</b> فاضل له ${G.hands[1].length} قطعة.`,
-          `<b>Computer is blocked, draws from the boneyard.</b> ${G.hands[1].length} tiles in hand now.`);
       syncGameGlobals(); render(); setTimeout(step,550); return; }
     passState(G,1); playSound("pass");
-    if(G.phase==="playing") say("<b>الكمبيوتر عدّى، قفلة عليه.</b> دورك.",
-      "<b>Computer passes, blocked.</b> Your turn.");
     syncGameGlobals(); render();
     // end banner plays the win sound once
   };
@@ -1402,7 +1302,7 @@ function proceedAfterDeal(){
     setTimeout(()=>cpuTurn(token),800);
 }
 function startGameRound(openerMode){
-  gameToken++; lastSay=null;
+  gameToken++;
   startRoundState(G,null,openerMode); // crypto shuffle
   proceedAfterDeal();
 }
@@ -1445,8 +1345,7 @@ document.getElementById("hint").addEventListener("click",e=>{
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
       if(mb.dataset.mp==="pass") f4tIntent("pass",{});
       return; }
-    if(mb.dataset.mp==="pass"){ if(mpPass(MP,0)){playSound("pass");
-      say("<b>عدّيت.</b> الدور على اللي بعدك.","<b>You pass.</b> Next player.");mpProceed();} }
+    if(mb.dataset.mp==="pass"){ if(mpPass(MP,0)){playSound("pass");mpProceed();} }
     else if(mb.dataset.mp==="nextround"){
       mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
       mpProceed(); }
@@ -1454,8 +1353,7 @@ document.getElementById("hint").addEventListener("click",e=>{
     return;
   }
   const b=e.target.closest("[data-game]"); if(!b||!G) return;
-  if(b.dataset.game==="pass"){ if(passState(G,0)){playSound("pass");
-    say("<b>عدّيت.</b> الدور على الكمبيوتر.","<b>You pass.</b> Computer to play.");afterHumanAction();} }
+  if(b.dataset.game==="pass"){ if(passState(G,0)){playSound("pass");afterHumanAction();} }
   else if(b.dataset.game==="nextround")
     startGameRound(G.lastWinner===null?"highest":"winner");
   else if(b.dataset.game==="newmatch"){ G=newMatchState(); startGameRound("highest"); }
@@ -1661,7 +1559,8 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
     mode:st.mode,revision:st.revision,round:st.round,phase:st.phase,
     roomCode:st.roomCode,teamBlockRule:st.teamBlockRule,
     votes:{...st.votes},scores:st.scores.slice(),
-    chain:st.chain.map(t=>t.slice()),turn:st.turn,forced:st.forced,
+    chain:st.chain.map(t=>t.slice()),turn:st.turn,
+    forced:(isPlayer&&recipient.seat===st.turn)?st.forced:null,
     boneyardCount:st.boneyard.length,
     players:st.players.map((p,i)=>({name:p.name,seat:p.seat,team:p.team,
       role:p.role,vacant:p.vacant,participantId:p.participantId||null,
@@ -1669,11 +1568,19 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
     viewers:st.viewers.map(v=>({name:v.name,role:"viewer",
       participantId:v.participantId||v.id||null})),
     hand:isPlayer?st.hands[recipient.seat].map(t=>t.slice()):null,
-    redeal:st.redeal?{player:st.redeal.player,count:st.redeal.count,
-      announcing:!!st.redeal.announcing}:null,lastSide:st.lastSide||"R",
+    redeal:(st.redeal&&(st.redeal.announcing||
+      (isPlayer&&recipient.seat===st.redeal.player)))
+      ?{player:st.redeal.player,count:st.redeal.count,
+        announcing:!!st.redeal.announcing}:null,
+    lastSide:st.lastSide||"R",
     promotion:st.promotion?{viewerId:st.promotion.viewerId,
       seat:st.promotion.seat,approvals:[...st.promotion.approvals]}:null,
-    roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null
+    roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null,
+    /* Reveal: only once the round is over, every remaining hand
+       becomes public so all tiles flip face up before the next
+       deal. During play this is null and no hand ever leaks. */
+    revealedHands:(st.phase==="roundEnd"||st.phase==="matchEnd")
+      ?st.hands.map(h=>h.map(t=>t.slice())):null
   };
 }
 /* Viewer promotion: vacant seat + request + approval of ALL
@@ -1752,59 +1659,13 @@ function mpScoreRows(){
 }
 function mpMessage(){
   const ar=lang==="ar";
-  if(MP.phase==="vote"){
-    const cast=Object.keys(MP.votes).length;
-    return `<b dir="rtl" lang="ar">القفلة على إيد ولا على إيدين؟</b> `+
-      `<span dir="rtl" lang="ar">تصويت ${cast}/${MP.cfg.players}، المشاهدين ما بيصوتوش، 2-2 يعني قفل على إيد</span> · `+
-      `Vote ${cast}/${MP.cfg.players}, viewers don't vote, 2-2 = one hand`;
-  }
-  if(MP.phase==="redeal"&&MP.redeal)
-    return MP.redeal.player===0
-      ? `<b dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني؟</b> Five doubles, your call.`
-      : `<b>${MP.players[MP.redeal.player].name}:</b> <span dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني</span>, Five doubles, champ, deal again.`;
-  if(MP.phase==="matchEnd"){
-    const w=MP.cfg.teams
-      ? (MP.scores[0]>=101?mpScoreRows()[0][0]:mpScoreRows()[1][0])
-      : MP.players[MP.scores.findIndex(v=>v>=101)].name;
-    return ar
-      ? `<b>${w} كسب الماتش ${MP.scores.join("-")}.</b> <button data-mp="newmatch">ماتش جديد</button>`
-      : `<b>${w} wins the match ${MP.scores.join("-")}.</b> <button data-mp="newmatch">New match</button>`;
-  }
-  if(MP.phase==="roundEnd"){
-    const r=MP.roundResult;
-    if(ar){
-      const who=r.winner===null?"قفلة، تعادل، مفيش نقط":
-        (r.kind==="blocked"?"قفلة، ":"")+
-        (MP.cfg.teams?mpScoreRows()[r.winner][0]:MP.players[r.winner].name)+
-        ` خد ${r.pts} (فاضل ${r.left.join(" قصاد ")})`;
-      return `<b>جولة ${MP.round}: ${who}.</b> النتيجة ${MP.scores.join("-")}. `+
-        `<button data-mp="nextround">جولة جديدة</button>`;
-    }
-    const who=r.winner===null?"Blocked, tied, no points":
-      (r.kind==="blocked"?"Blocked, ":"")+
-      (MP.cfg.teams?mpScoreRows()[r.winner][0]:MP.players[r.winner].name)+
-      ` takes ${r.pts} (left ${r.left.join(" vs ")})`;
-    return `<b>Round ${MP.round}: ${who}.</b> Score ${MP.scores.join("-")}. `+
-      `<button data-mp="nextround">New round</button>`;
-  }
-  if(MP.turn!==0) return ar
-    ? `<b>${MP.players[MP.turn].name} بيفكر…</b>`
-    : `<b>${MP.players[MP.turn].name} is thinking…</b>`;
-  if(MP.forced) return ar
-    ? `<b>انت بتفتح بـ${tileName(MP.hands[0].find(t=>tileKey(t)===MP.forced))}.</b> اسحبها على الطاولة.`
-    : `<b>You open with ${tileName(MP.hands[0].find(t=>tileKey(t)===MP.forced))}.</b> Drag it to the table.`;
-  if(!MP.chain.length) return ar
-    ? `<b>انت كسبت الجولة اللي فاتت، افتح بأي قطعة.</b>`
-    : `<b>You won the last round, open with any tile.</b>`;
-  if(mpLegal(MP,0).length) return ar
-    ? `<b>دورك.</b> اسحب قطعة منورة ناحية طرف مفتوح.`
-    : `<b>Your turn.</b> Drag a highlighted tile toward an open end.`;
-  if(MP.boneyard.length) return ar
-    ? `<b>مفيش قطعة تنفع، اسحب بالترتيب من طرف السحب المنور.</b>`
-    : `<b>No playable tile, draw in order from the glowing boneyard end.</b>`;
-  return ar
-    ? `<b>مفيش قطعة تنفع.</b> <button data-mp="pass">عدّي</button>`
-    : `<b>No playable tile.</b> <button data-mp="pass">Pass</button>`;
+  if(MP.phase==="matchEnd")
+    return `<button data-mp="newmatch">${ar?"ماتش جديد":"New match"}</button>`;
+  if(MP.phase==="roundEnd")
+    return `<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`;
+  if(MP.phase==="playing"&&MP.turn===0&&!mpLegal(MP,0).length&&!MP.boneyard.length)
+    return `<button data-mp="pass">${ar?"عدّي":"Pass"}</button>`;
+  return "";
 }
 function mpProceed(){
   mpSyncGlobals(); render();
@@ -1835,17 +1696,12 @@ function mpAiTurn(token){
   const seat=MP.turn, mv=mpChoose(MP,seat);
   if(mv){ const played=mv.tile, nm=MP.players[seat].name;
     mpApply(MP,seat,mv.idx,mv.side); playSound("place");
-    if(MP.phase==="playing"){ const e=mpEnds(MP);
-      say(`<b>${nm} لعب ${tileName(played)}.</b> الطرفين ${e.L} و${e.R}.`,
-          `<b>${nm} played ${tileName(played)}.</b> Ends ${e.L} and ${e.R}.`); } }
+    }
   else if(MP.boneyard.length){ mpDraw(MP,seat); playSound("draw");
-    say(`<b>${MP.players[seat].name} مقفول عليه، سحب من برة.</b>`,
-        `<b>${MP.players[seat].name} is blocked, draws from the boneyard.</b>`);
     mpSyncGlobals(); render();
     setTimeout(()=>mpAiTurn(token),500); return; }
   else { mpPass(MP,seat); playSound("pass");
-    if(MP.phase==="playing") say(`<b>${MP.players[seat].name} عدّى، مقفولة عليه.</b>`,
-      `<b>${MP.players[seat].name} passes, blocked.</b>`); }
+    }
   mpProceed();
 }
 function mpHumanPlay(idx,side){
@@ -1858,13 +1714,10 @@ function mpHumanPlay(idx,side){
   const played=MP.hands[0][idx];
   if(!mpApply(MP,0,idx,side)){ playSound("invalid"); render(); return false; }
   playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
-  if(MP.phase==="playing"){ const e=mpEnds(MP);
-    say(`<b>لعبت ${tileName(played)}.</b> الطرفين بقوا ${e.L} و${e.R}.`,
-        `<b>You played ${tileName(played)}.</b> Ends are ${e.L} and ${e.R}.`); }
   mpProceed(); return true;
 }
 function mpStartMatch(){
-  mpToken++; lastSay=null;
+  mpToken++;
   const simAr={Ahmed:"أحمد",Sara:"سارة",Omar:"عمر"};
   const names=MP_CFG[mode].names.map(n=>lang==="ar"?(simAr[n]||n):n);
   names[0]=playerName();
@@ -2150,6 +2003,7 @@ function render(){
     row.append(nm,sc); scoreEl.appendChild(row);
   });
   const roundNo=Math.max(1,MP?MP.round:G?G.round:1);
+  document.getElementById("roundChip").textContent=lang==="ar"?`الجولة ${roundNo}`:`Round ${roundNo}`;
   document.getElementById("hudmeta").textContent=
     `${L10n().round} ${roundNo} · `+(MP
     ? `${L10n().firstTo} · ${typeof F4T!=="undefined"&&F4T.active?"Free4Talk":L10n().room+" "+MP.roomCode}`+
@@ -2158,16 +2012,9 @@ function render(){
     : L10n().meta[mode]);
   document.getElementById("modenote").textContent=L10n().meta[mode];
   const e=ends();
-  document.getElementById("turnpill").innerHTML=MP
-    ? (MP.phase==="vote"?(lang==="ar"?"تصويت القفلة":"Block vote")
-       : MP.phase!=="playing"?`${L10n().round} ${MP.round} · ${MP.scores.join("-")}`
-       : !chainSeq.length?(MP.turn===0?L10n().openRound:L10n().opens(MP.players[MP.turn].name))
-       : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${MP.turn===0?L10n().yourTurn:MP.players[MP.turn].name}`)
-    : G
-    ? (G.phase!=="playing"?`${L10n().round} ${G.round} · ${G.scores[0]}-${G.scores[1]}`
-       : !chainSeq.length?(G.turn===0?L10n().openRound:L10n().opens(computerName()))
-       : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${G.turn===0?L10n().yourTurn:computerName()}`)
-    : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${L10n().yourTurn}`;
+  const myTurn=MP?MP.phase==="playing"&&MP.turn===0
+    :G?G.phase==="playing"&&G.turn===0:true;
+  document.getElementById("turnpill").classList.toggle("mine",!!myTurn);
   if(MP) document.getElementById("hint").innerHTML=mpMessage();
   else if(G) document.getElementById("hint").innerHTML=gameMessage();
   const commHtml=commentaryHTML();
@@ -2273,7 +2120,11 @@ function render(){
     const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
                  :(LAYOUT.portrait&&pos==="right")?"topright":pos;
     const s=document.createElement("div");
-    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?G.turn===1&&G.phase==="playing":si===0)?" turn":"");
+    const reveal=MP?(MP.phase==="roundEnd"||MP.phase==="matchEnd")
+                    :(G&&(G.phase==="roundEnd"||G.phase==="matchEnd"));
+    const revealTiles=reveal?(MP?MP.hands[si+1]:G.hands[1]):null;
+    const revealPips=revealTiles?handPips(revealTiles):null;
+    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?G.turn===1&&G.phase==="playing":si===0)?" turn":"")+(reveal?" reveal":"");
     const gap=3;
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
@@ -2285,7 +2136,7 @@ function render(){
     /* Count-only is DISCARDED: always show 3 backs (min 14px short
        side) + count badge, even on tiny felts. 6px hysteresis on
        the compact tier so it cannot flicker on resize jitter. */
-    const compact=hyst("compact"+pos,
+    const compact=!reveal&&hyst("compact"+pos,
       (LAYOUT.portrait&&pos!=="top")||short<22||(pos!=="top"&&count>=8),short-22);
     if(compact) short=Math.min(Math.max(short,Math.min(32,LAYOUT.handW*0.82*0.80)),
                                Math.max(14,BW*boardScale*(LAYOUT.W>=900?0.70:0.80)),
@@ -2303,15 +2154,27 @@ function render(){
       : (LAYOUT.rect.y1-LAYOUT.rect.y0)>=3*28+12;
     if(compact&&pos==="top") flat=true; // 3 compact backs lie flat, fit top strip
     const shown=compact?(stripFit?Math.min(3,count):1):count;
+    if(reveal&&count>0){ // every tile face up, shrink to fit the strip
+      if(pos==="top") short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.98-(count-1)*gap)/(2*count));
+      else if(LAYOUT.portrait) short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.46-(count-1)*gap)/(2*count));
+      else short=Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/(2*count));
+      short=Math.max(9,short);
+    }
     const w=flat?short*2:short;
     const orient=flat?"h":"v";
     let tiles="";
-    for(let i=0;i<shown;i++)
+    if(revealTiles){
+      revealTiles.forEach((t,i)=>{
+        tiles+=`<div class="tile" data-face="${t[0]},${t[1]}" style="width:${w}px;z-index:${i+1};animation-delay:${i*70}ms"></div>`;});
+    }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
     const col=pos!=="top"&&!LAYOUT.portrait;
-    s.innerHTML=`<div class="who${si===0?" turnring":""}"><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${count}</span></div>
+    s.innerHTML=`<div class="who${si===0&&!reveal?" turnring":""}"><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${reveal?revealPips:count}</span></div>
       <div class="opp-row${col?" col":""}${compact?" stack":""}" style="--stack-overlap:${Math.round(short*0.95)}px">${tiles}</div>`;
     s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
+    s.querySelectorAll("[data-face]").forEach(el=>{
+      const [a,b]=el.dataset.face.split(",").map(Number);
+      el.innerHTML=tileSVG(a,b,orient);});
     if(typeof F4T!=="undefined"&&F4T.active&&pid){
       const nm=s.querySelector(".name"); nm.textContent="";
       nm.appendChild(f4tProfileFrame(pid,"avatar","f4t-avatar"));
@@ -2677,10 +2540,6 @@ function startDrag(ev,el,t,idx){
         playSound("place");
         if(navigator.vibrate) navigator.vibrate(12);
         render();
-        if(!G) document.getElementById("hint").innerHTML=
-          lang==="ar"
-            ? `<b>نزلت ${spec.va}|${spec.vb}.</b> الطرفين بقوا ${ends().L} · ${ends().R}. اسحب قطعة منورة تانية ناحية طرف.`
-            : `<b>Placed ${spec.va}|${spec.vb}.</b> New open ends ${ends().L} · ${ends().R}. Drag another highlighted tile toward an end.`;
       },190);
     }else{
       playSound("invalid");
@@ -2742,20 +2601,8 @@ function startDraw(ev,el){
       if(MP){ if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
           f4tIntent("draw",{}); return; }
         const drawnMp=mpDraw(MP,0); playSound("draw");
-        if(drawnMp) say(mpLegal(MP,0).length
-          ?`<b>سحبت ${tileName(drawnMp)}، دي تنفع.</b> العبها يا نجم.`
-          :`<b>سحبت ${tileName(drawnMp)} ولسه مقفولة.</b> اسحب تاني.`,
-          mpLegal(MP,0).length
-          ?`<b>You drew ${tileName(drawnMp)}, that plays.</b> Play it, champ.`
-          :`<b>You drew ${tileName(drawnMp)}, still blocked.</b> Draw again.`);
         mpProceed(); return; }
       if(G){ const drawn=drawState(G,0); playSound("draw");
-        if(drawn) say(legalMoves(G,0).length
-          ?`<b>سحبت ${tileName(drawn)}، دي تنفع.</b> العبها يا نجم.`
-          :`<b>سحبت ${tileName(drawn)} ولسه مقفولة.</b> اسحب تاني.`,
-          legalMoves(G,0).length
-          ?`<b>You drew ${tileName(drawn)}, that plays.</b> Play it, champ.`
-          :`<b>You drew ${tileName(drawn)}, still blocked.</b> Draw again.`);
         syncGameGlobals(); render(); return; }
     },400);
   }
@@ -2805,8 +2652,13 @@ function catalogHTML(){
     <h3>البفات</h3>
     ${nameCards(DOUBLE_NAMES,true)}
     <div class="cat-note"><p>خد بالك: دُش 6-6 هو أعلى بفة، وبَلَاطَة 0-0 هي البيضا.</p></div>
+    <h3>المسميات المصرية</h3>
+    <p><b>الدور:</b> لعبة لاعب واحد، قطعة واحدة على طرف من الطرفين، وبعدها الدور يروح للي بعده.</p>
+    <p><b>الدور:</b> دور لاعب واحد، قطعة واحدة على طرف من الطرفين.</p>
+    <p><b>الجولة:</b> من توزيع الورق لحد ما حد يخلّص قطعه أو تبقى قفلة، وبعدها الورق كله يتقلب وتتحسب النقط.</p>
+    <p><b>الماتش:</b> مجموع الجولات كلها لحد ما حد يوصل <b>101</b>، وفي آخره بيبان الماتش خلص في كام جولة.</p>
     <h3>الأوضاع</h3>
-    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور. مستوى الكمبيوتر مبتدئ أو لاعب قهوة أو أسطى القهوة، وكلهم بيلعبوا بنفس المعلومات اللي شايفينها على الطاولة، الفرق في الشطارة بس. التعليق اللي تحت الطاولة بيقولك الدور على مين، ولو مقفولة عليك هيقولك اسحب. ولما الجولة تخلص بيظهر مين خد كام نقطة، وجولة جديدة بتتوزع لوحدها أو بدوسة زرار.</p>
+    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور. مستوى الكمبيوتر مبتدئ أو لاعب قهوة أو أسطى القهوة، وكلهم بيلعبوا بنفس المعلومات اللي شايفينها على الطاولة، الفرق في الشطارة بس. ولما الجولة تخلص كل الورق بيتقلب ويبان، وبعدها جولة جديدة.</p>
     <p><b>لاعبين:</b> وش لوش، سبع قطع لكل واحد، و14 قطعة على ضهرها في صف السحب. مش عارف تلعب؟ اسحب بالترتيب من الطرف لحد ما تلاقي قطعة تنفع.</p>
     <p><b>تلاتة:</b> كل واحد لوحده. بَلَاطَة بتتشال بره، وتسع قطع لكل واحد، ومفيش سحب. وقفت؟ عدّي.</p>
     <p><b>أربعة · فريقين:</b> اتنين واتنين، الشريك قدامك، سبع قطع لكل واحد والـ28 كلهم بيتوزعوا. وقفت؟ عدّي.</p>
@@ -2835,8 +2687,13 @@ function catalogHTML(){
     <h3>The doubles</h3>
     ${nameCards(DOUBLE_NAMES,false)}
     <div class="cat-note"><p>Note: Dosh 6-6 is the highest double; Balata 0-0 is the blank.</p></div>
+    <h3>Egyptian terms</h3>
+    <p><b>دور (turn):</b> one player plays one tile, then play passes to the next player.</p>
+    <p><b>دور (turn):</b> one player plays one tile.</p>
+    <p><b>جولة (round):</b> from the deal until someone finishes or the round is blocked, then every remaining tile flips and points are counted.</p>
+    <p><b>ماتش · جيم (match):</b> all the rounds together until someone reaches <b>101</b>. At the end, the game shows how many rounds the match took.</p>
     <h3>Modes</h3>
-    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row. Pick Beginner, Café Player or Ahwa Master; every level plays from the same public information, only the skill changes. The commentary under the table calls whose turn it is and tells you to draw when you are blocked. When a round ends, a banner shows who took how many points, and a new round deals itself or with one tap.</p>
+    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row. Pick Beginner, Café Player or Ahwa Master; every level plays from the same public information, only the skill changes. When a round ends, every remaining tile flips face up, then a new round deals.</p>
     <p><b>2 Players:</b> head to head, 7 tiles each, 14 face-down in the draw row. Can't play? Draw in order from the end until you can.</p>
     <p><b>3 Players:</b> everyone alone. The Balata (0-0) is removed, 9 tiles each, no boneyard. Stuck? Pass.</p>
     <p><b>4 Players · Teams:</b> two against two, partner opposite, 7 tiles each, all 28 dealt. Stuck? Pass.</p>
@@ -3001,7 +2858,9 @@ function f4tApplyProjection(state,assignment){
     players:order.map((s,i)=>({...state.players[s],seat:i,
       team:cfg.teams?i%2:null})),
     viewers:state.viewers||[],
-    hands:order.map((s,i)=>i===0&&state.hand?state.hand.map(t=>t.slice())
+    hands:order.map((s,i)=>state.revealedHands&&state.revealedHands[s]
+      ?state.revealedHands[s].map(t=>t.slice())
+      :i===0&&state.hand?state.hand.map(t=>t.slice())
       :Array.from({length:state.players[s].count},()=>[0,0])),
     boneyard:Array.from({length:state.boneyardCount},()=>[0,0]),
     chain:state.chain.map(t=>t.slice()),turn:rotSeat(state.turn),
