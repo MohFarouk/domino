@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="icon.png">
+<title>Domino</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* One screen, no page scroll at any size: 100dvh flex column,
+     the felt flexes, tile sizes scale with viewport width AND height. */
+  html,body{height:100%}
+  body{font-family:Georgia,'Times New Roman',serif;background:#211a13;color:#e8ddc9;
+       height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+       /* --hand-w is set from JS: ONE proportional unit for hand/board/
+          opponents so ratios hold at every size (see handWidthPx). */
+       --hand-w:clamp(28px,min(7.6vw,9dvh),72px);
+       background-image:radial-gradient(1200px 700px at 50% -10%,#33281c,#211a13 70%)}
+  /* Cap the table so wide screens don't stretch empty felt; center it. */
+  header,.mode-bar,.wrap,.dock{width:min(1200px,100%);margin-inline:auto}
+  header{display:flex;align-items:center;gap:10px;padding:4px 16px 2px;flex-wrap:wrap;flex:none}
+  h1{font-size:clamp(17px,3.4dvh,24px);font-weight:600;letter-spacing:.4px;color:#f0e6d2}
+  .by{color:#b08d57;font-style:italic;font-size:15px}
+  .sub{color:#a99a80;font-size:13px;font-family:system-ui,sans-serif}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;padding:3px 16px;align-items:center;flex:none}
+  .bar button{font-family:system-ui,sans-serif;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
+    background:#2c2318;color:#d8c9a8;border:1px solid #4a3a26;transition:all .15s}
+  .bar button:hover{border-color:#b08d57;color:#f0e6d2}
+  .bar button.on{background:#b08d57;color:#241b10;border-color:#b08d57;font-weight:600}
+  .bar .sep{width:1px;height:20px;background:#4a3a26;margin:0 4px}
+  .bar .lbl{font-family:system-ui,sans-serif;font-size:12px;color:#a99a80}
+
+  /* ---------- table ---------- */
+  .wrap{padding:4px 14px 2px;flex:1;min-height:0;display:flex}
+  /* Landscape: cap felt height too, the table keeps a sane aspect
+     instead of stretching; leftover space centers around it. */
+  @media (min-aspect-ratio:11/10){
+    .wrap{max-height:min(72dvh,calc((min(100vw,1200px) - 28px)*0.58));min-height:210px}
+  }
+  .frame{flex:1;min-height:0;display:flex;background:linear-gradient(160deg,#4a3421,#33241a 60%,#2a1d13);border-radius:20px;padding:clamp(6px,1.6dvh,14px);
+    box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,235,200,.14)}
+  .felt{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;
+    background:radial-gradient(950px 560px at 50% 42%,#37503f 0%,#2e4038 55%,#25352c 100%);
+    box-shadow:inset 0 0 90px rgba(0,0,0,.52),inset 0 0 0 1px rgba(176,141,87,.22)}
+  .felt::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;z-index:1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .watermark{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;color:rgba(240,230,210,.16);font-style:italic;font-size:17px;pointer-events:none;z-index:2;white-space:nowrap}
+
+  .hud{position:absolute;top:12px;left:14px;z-index:8;font-family:system-ui,sans-serif;max-width:min(320px,calc(100% - 28px));
+    background:rgba(24,30,26,.74);border:1px solid rgba(176,141,87,.35);border-radius:12px;padding:8px 12px}
+  .hud .score{display:grid;gap:2px;font-size:16px;line-height:1.25;color:#f0e6d2;font-variant-numeric:tabular-nums}
+  .hud .score-row{display:flex;align-items:baseline;justify-content:space-between;gap:18px;white-space:nowrap}
+  .hud .score-names{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .hud .score b{color:#c9a86a;min-width:2ch;text-align:right}
+  .hud .meta{font-size:11.5px;color:#b3a888;margin-top:3px}
+  .turnpill{position:absolute;top:12px;right:14px;z-index:8;font-family:system-ui,sans-serif;font-size:12.5px;
+    background:rgba(24,30,26,.74);border:1px solid rgba(176,141,87,.35);color:#e8ddc9;border-radius:999px;padding:7px 13px}
+  .turnpill b{color:#c9a86a}
+
+  /* ---------- tiles: one locked 2:1 geometry, 3 planes, light top-left ---------- */
+  .tile{position:relative;flex:0 0 auto;min-width:12px;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.38)) drop-shadow(0 9px 14px rgba(0,0,0,.34))}
+  .tile svg{display:block;width:100%;height:auto}
+
+  /* ---------- opponent seats: real face-down tiles, fanned ---------- */
+  .seat{position:absolute;z-index:5;font-family:system-ui,sans-serif;text-align:center}
+  .seat .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
+    text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:5px;white-space:nowrap;
+    background:rgba(24,30,26,.66);border:1px solid rgba(176,141,87,.28);border-radius:999px;padding:2px 9px}
+  .seat.turn .who{color:#f6ecd6}
+  .seat .tag{color:#c9a86a;font-size:10.5px;border:1px solid rgba(176,141,87,.55);border-radius:999px;padding:1px 7px}
+  .badge{background:rgba(24,30,26,.82);border:1px solid rgba(201,168,106,.65);color:#e9d9ae;
+    border-radius:999px;min-width:22px;height:22px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .opp-row{display:flex;gap:3px;margin:0 auto;justify-content:center;align-items:center}
+  .opp-row.col{flex-direction:column}
+  /* Opponents are compact edge elements: gameplay/board space comes
+     first, opponent rows shrink first on small screens. */
+  .seat.top{top:7px;left:50%;transform:translateX(-50%)}
+  .seat.left{left:7px;top:55%;transform:translateY(-50%)}
+  .seat.right{right:7px;top:55%;transform:translateY(-50%)}
+  /* Portrait: side seats move to top corners (compact stack+count),
+     freeing the chain width instead of squeezing it. */
+  .seat.topleft{top:7px;left:10px;text-align:left}
+  .seat.topright{top:7px;right:10px;text-align:right}
+  @media (max-aspect-ratio:21/20){
+    .seat.top,.seat.topleft,.seat.topright{top:82px} /* below named score HUD */
+    .hud{top:8px;left:8px;padding:6px 9px}.hud .score{font-size:13.5px;gap:1px}.hud .meta{display:none}
+  }
+  .opp-row.stack .tile{margin-left:0} /* opponent backs never overlap */
+  .opp-row.stack .tile:first-child{margin-left:0}
+  .opp-row.col.stack .tile{margin-left:0;margin-top:0}
+  .opp-row.col.stack .tile:first-child{margin-top:0}
+  .turnring{outline:2px solid rgba(201,168,106,.8);outline-offset:7px;border-radius:14px}
+
+  /* ---------- board: one connected snake, absolute placements ---------- */
+  .board{position:absolute;z-index:3;overflow:hidden;border-radius:10px;direction:ltr}
+  .board-inner{position:absolute;inset:0;will-change:transform;transform:translate3d(0,0,0)}
+  [dir=rtl] .board,[dir=rtl] .hand{direction:ltr} /* board/hand physical, chrome RTL */
+  .end-picker{position:fixed;z-index:90;left:50%;bottom:18%;transform:translateX(-50%);
+    display:flex;gap:10px;background:rgba(24,30,26,.94);border:1.5px solid rgba(227,192,126,.9);
+    border-radius:16px;padding:12px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .end-picker button{font-family:system-ui,sans-serif;font-size:15px;font-weight:700;cursor:pointer;
+    padding:12px 20px;min-height:48px;min-width:44px;border-radius:12px;border:1px solid #b08d57;background:#2c2318;color:#f0d291}
+  .board .tile{position:absolute}
+  .ghost{position:absolute;border:2px dashed rgba(227,192,126,.85);border-radius:9px;
+    background:rgba(201,168,106,.10);pointer-events:none;z-index:6}
+  .ghost.hot{border-color:#f0d291;background:rgba(201,168,106,.24)}
+  .ghost .tile{position:absolute;inset:0;opacity:.5;filter:none}
+  .end-indicator{position:absolute;z-index:9;font-family:system-ui,sans-serif;font-size:12px;
+    background:rgba(24,30,26,.88);border:1.5px solid rgba(227,192,126,.9);color:#f0d291;
+    border-radius:999px;padding:5px 10px;pointer-events:auto;cursor:pointer;white-space:nowrap;
+    min-height:32px;min-width:44px;
+    box-shadow:0 4px 14px rgba(0,0,0,.45)}
+
+  /* ---------- boneyard: ordered row on the side, draw from ONE end ---------- */
+  .boneyard{position:absolute;right:12px;top:52px;bottom:6px;z-index:5;width:auto;min-width:56px;
+    font-family:system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .boneyard .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
+    text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:8px;white-space:nowrap}
+  .pile{display:flex;flex-direction:column;justify-content:flex-end;gap:0;flex:1;min-height:0;overflow:hidden}
+  .pile .tile{transition:filter .15s,transform .15s}
+  .pile .tile.inert{opacity:.92}
+  .pile .tile.draw-end{cursor:grab;touch-action:none;outline:2px solid rgba(227,192,126,.9);
+    outline-offset:2px;border-radius:6px}
+  .pile .tile.draw-end:hover{transform:translateX(-5px);filter:brightness(1.12)
+    drop-shadow(0 3px 3px rgba(0,0,0,.4)) drop-shadow(0 12px 16px rgba(0,0,0,.4))}
+  .draw-note{font-size:10.5px;color:#b3a888;margin-top:7px;line-height:1.5}
+
+  /* ---------- hand dock ---------- */
+  .dock{flex:none;margin-top:6px;margin-bottom:8px;background:linear-gradient(180deg,#2c2318,#241b12);border:1px solid #4a3a26;
+    border-radius:16px;padding:7px 14px 8px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+  @media (max-width:1310px){.dock{width:calc(100% - 28px)} .mode-bar{flex:none;margin-top:2px;padding:3px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
+  .dock .row{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+  .dock .me{font-family:system-ui,sans-serif;font-size:13px;color:#cfc2a4;flex:none}
+  .dock .me b{color:#f0e6d2;display:block;font-size:15px}
+  .hand{display:flex;gap:4px;flex-wrap:nowrap;align-items:flex-end;justify-content:center;flex:1;min-width:0}
+  .hand.two-rows,.hand.three-rows{flex-wrap:wrap;align-content:flex-end;row-gap:4px}
+  .seat.count-only .who{margin-bottom:0}
+  .hand .tile{width:var(--u,var(--hand-w));aspect-ratio:100/206;transition:transform .16s ease,opacity .16s}
+  .hand .tile.playable{cursor:grab;touch-action:none}
+  /* Hit area: visual tile + full 4px gap pitch horizontally and
+     +12px vertically. ~44px wide wherever tile pitch allows it;
+     at hand21@320 pitch is 32.4px, so 44 would steal neighbours , 
+     pitch is the honest maximum there (height stays >44). */
+  .hand .tile::before{content:"";position:absolute;inset:-6px -2px;z-index:2}
+  .hand .tile.playable:hover{transform:translateY(-8px)}
+  .hand .tile.playable::after{content:"";position:absolute;inset:-3px;border-radius:10px;
+    border:1.5px solid rgba(201,168,106,.8);pointer-events:none}
+  .hand .tile.dim{opacity:.45}
+  .hand .tile.src{opacity:.22}
+  .hint{font-family:system-ui,sans-serif;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hint b{color:#c9a86a;font-weight:600}
+  .dragclone{position:fixed;z-index:60;pointer-events:none;
+    filter:drop-shadow(0 4px 4px rgba(0,0,0,.4)) drop-shadow(0 20px 24px rgba(0,0,0,.55))}
+
+  /* ---------- gameplay controls (the only in-game chrome) ---------- */
+  .game-controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .game-controls button{font-family:system-ui,sans-serif;font-size:12.5px;padding:5px 12px;min-height:36px;border-radius:999px;
+    cursor:pointer;background:#2c2318;color:#d8c9a8;border:1px solid #4a3a26;transition:all .15s}
+  .game-controls button:hover{border-color:#b08d57;color:#f0e6d2}
+  .mode-bar{flex:none;margin-top:2px;padding:3px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mode-bar>*{min-width:0}
+  #modes{flex:1;min-width:0}
+  .hint{max-width:100%}
+
+  /* ---------- redeal: «معايا خمس بفات يا نجم، وزّع تاني» ---------- */
+  .redeal-overlay{position:fixed;inset:0;z-index:70;display:none;align-items:center;
+    justify-content:center;padding:18px;background:rgba(16,12,8,.55);
+    backdrop-filter:blur(2px)}
+  .redeal-overlay.open{display:flex}
+  .redeal-card{width:min(520px,94vw);text-align:center;border-radius:20px;
+    background:linear-gradient(165deg,#fbf4df,#f1e6cd 55%,#e9dcbc);color:#33291a;
+    border:1px solid #b08d57;padding:26px 28px 22px;
+    box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 0 0 6px rgba(176,141,87,.18);
+    animation:redealIn .38s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes redealIn{from{opacity:0;transform:translateY(14px) scale(.96)}
+    to{opacity:1;transform:none}}
+  .redeal-who{font-family:system-ui,sans-serif;font-size:11px;letter-spacing:2.5px;
+    text-transform:uppercase;color:#8a6d3f}
+  .redeal-ar{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif;
+    font-size:clamp(26px,6vw,38px);font-weight:700;color:#4a3421;line-height:1.9;margin-top:2px}
+  .redeal-en{font-family:Georgia,'Times New Roman',serif;font-style:italic;
+    font-size:clamp(14px,3.4vw,18px);letter-spacing:.4px;color:#8a6d3f;margin-top:2px}
+  .redeal-en::before,.redeal-en::after{content:"✦";font-style:normal;font-size:11px;
+    color:#b08d57;margin:0 10px;vertical-align:2px}
+  .redeal-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .redeal-btns button{font-family:system-ui,sans-serif;font-size:15px;min-height:48px;
+    padding:10px 22px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .redeal-btns button b{display:block;font-size:16px}
+  .redeal-btns button span{display:block;font-size:11.5px;opacity:.75;font-style:italic;
+    font-family:Georgia,serif}
+  .redeal-yes{background:linear-gradient(180deg,#c9a86a,#a9854e);color:#fff8ea;
+    border:1px solid #8a6d3f;box-shadow:0 8px 20px rgba(138,109,63,.45)}
+  .redeal-yes:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .redeal-no{background:transparent;color:#5c4126;border:1.5px solid #b08d57}
+  .redeal-no:hover{background:rgba(176,141,87,.14)}
+
+  .vote-overlay{position:fixed;inset:0;z-index:71;display:none;align-items:center;
+    justify-content:center;background:rgba(16,12,8,.55);backdrop-filter:blur(3px)}
+  .vote-overlay.open{display:flex}
+  .vote-tally{font-family:system-ui,sans-serif;font-size:13px;color:#8a6d3f;margin-top:10px}
+  /* ---------- قاموس القهوة / How to Play catalog ---------- */
+  .catalog-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,12,8,.72);
+    display:none;align-items:center;justify-content:center;padding:18px}
+  .catalog-overlay.open{display:flex}
+  .catalog{width:min(860px,96vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;border-radius:18px;position:relative;
+    background:linear-gradient(165deg,#f7efdb,#f1e6cd 55%,#e9dcbc);color:#33291a;
+    border:1px solid #b08d57;box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 0 0 6px rgba(176,141,87,.18);
+    padding:26px 32px 30px;line-height:1.9}
+  .catalog[dir=rtl]{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
+  .catalog[dir=ltr]{font-family:Georgia,'Times New Roman',serif;line-height:1.65}
+  .catalog h2{font-size:27px;text-align:center;color:#4a3421;font-weight:700;line-height:2}
+  .catalog .cat-sub{text-align:center;color:#8a6d3f;font-size:14px;margin:-4px 0 6px;line-height:1.9}
+  .catalog h3{font-size:19px;color:#5c4126;margin:20px 0 8px;border-bottom:1.5px solid rgba(176,141,87,.55);
+    padding-bottom:3px;line-height:2}
+  .catalog p{font-size:15.5px;line-height:2}
+  .catalog[dir=ltr] p{line-height:1.65}
+  .cat-close{position:absolute;top:12px;inset-inline-end:14px;width:34px;height:34px;border-radius:50%;
+    border:1px solid #b08d57;background:#f7efdb;color:#5c4126;font-size:17px;cursor:pointer}
+  .cat-lang{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
+  .cat-lang button{font-family:system-ui,sans-serif;font-size:13px;padding:6px 18px;border-radius:999px;
+    cursor:pointer;background:transparent;color:#5c4126;border:1.5px solid #b08d57}
+  .cat-lang button.on{background:#b08d57;color:#fff8ea;font-weight:700}
+  .name-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:10px}
+  .name-card{background:rgba(255,252,244,.65);border:1px solid rgba(176,141,87,.5);border-radius:12px;
+    padding:10px 6px 6px;text-align:center}
+  .name-card .tile{width:40px;margin:0 auto}
+  .name-card .nm{font-size:18px;font-weight:700;color:#4a3421;line-height:2.05}
+  .name-card .tr{font-family:system-ui,sans-serif;font-size:11.5px;color:#8a6d3f;line-height:1.5}
+  .name-card .val{font-family:system-ui,sans-serif;font-size:11px;color:#a08a5f;font-variant-numeric:tabular-nums}
+  .cat-note{background:rgba(176,141,87,.14);border:1px solid rgba(176,141,87,.45);border-radius:10px;
+    padding:8px 14px;margin-top:12px}
+  .cat-sign{text-align:center;margin-top:22px;color:#8a6d3f;font-style:italic}
+
+  /* ---------- language: Arabic default, English optional ----------
+     Per-player local choice only, never synced in game state. */
+  body[dir=rtl]{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
+  body[dir=rtl] .sub,body[dir=rtl] .hint,body[dir=rtl] .hud,
+  body[dir=rtl] .turnpill,body[dir=rtl] .bar button,body[dir=rtl] .game-controls button,
+  body[dir=rtl] .dock .me,body[dir=rtl] .seat,body[dir=rtl] .boneyard{
+    font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+  .board,.hand{direction:ltr} /* board and hand stay physical LTR */
+  .lang-overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;
+    justify-content:center;padding:18px;background:rgba(18,13,8,.42);
+    backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15)}
+  .lang-overlay.open{display:flex}
+  .lang-card{width:min(520px,94vw);text-align:center;border-radius:22px;
+    background:linear-gradient(165deg,#fbf4df,#f1e6cd 55%,#e9dcbc);color:#33291a;
+    border:1px solid #b08d57;padding:30px 28px 26px;
+    box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 0 0 6px rgba(176,141,87,.18);
+    animation:redealIn .38s cubic-bezier(.2,.9,.3,1.2)}
+  .lang-card .lang-kicker{font-family:Georgia,serif;font-style:italic;color:#8a6d3f;font-size:15px}
+  .lang-card h2{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif;
+    font-size:clamp(30px,7vw,42px);line-height:1.8;color:#4a3421;font-weight:700}
+  .lang-card .lang-en-title{font-family:Georgia,serif;font-size:19px;color:#5c4126;letter-spacing:.4px}
+  .lang-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+  .lang-btns button{min-width:150px;min-height:58px;padding:12px 26px;border-radius:999px;
+    cursor:pointer;font-size:20px;transition:all .15s}
+  .lang-btns .lang-ar{font-family:'Amiri','Traditional Arabic',serif;font-weight:700;
+    background:linear-gradient(180deg,#c9a86a,#a9854e);color:#fff8ea;border:1px solid #8a6d3f;
+    box-shadow:0 8px 20px rgba(138,109,63,.45)}
+  .lang-btns .lang-en{font-family:Georgia,serif;background:transparent;color:#5c4126;
+    border:1.5px solid #b08d57}
+  .lang-btns button:hover{transform:translateY(-1px);filter:brightness(1.06)}
+  .lang-card .lang-by{margin-top:18px;color:#8a6d3f;font-style:italic;font-family:Georgia,serif}
+
+  .note{display:none}
+  @media (max-width:760px){
+    .hud{left:8px;padding:4px 8px}.hud .score{font-size:12.5px;line-height:1.15;gap:1px}
+    .hud .score-row{gap:10px}
+  }
+  @media (max-width:640px){
+    .sub{display:none}
+    .dock .me{display:none}
+    .hud{top:8px;left:8px;padding:6px 9px}.hud .score{font-size:13px}.hud .meta{display:none}
+    .turnpill{top:auto;bottom:8px;left:8px;right:auto;font-size:11px;padding:5px 9px}
+    /* chrome shrinks first; felt/board keep the space */
+    header{padding:2px 10px 0;gap:6px} h1{font-size:16px} .by{font-size:12px}
+    .game-controls button,.bar button{font-size:11px;padding:3px 8px}
+    .seat.left,.seat.right{top:58%}
+    /* labels shrink before the board does */
+    .seat .tag{display:none}
+    .seat .who{font-size:10px;gap:4px;padding:1px 6px;margin-bottom:3px}
+    .seat.left .name,.seat.right .name{display:none}
+    .badge{min-width:18px;height:18px;font-size:10.5px;padding:0 4px}
+    .turnpill{left:50%;right:auto;transform:translateX(-50%);bottom:6px;white-space:nowrap}
+    .watermark{display:none}
+    .seat .who{font-size:11px}
+    .name-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .catalog{padding:18px 16px 22px}
+  }
+  @media (max-width:340px){.seat .name{display:none}.hud{max-width:calc(100% - 16px)}.hud .score{font-size:12px}}
+  @media (max-height:640px){
+    .hud{padding:6px 10px}.hud .score{font-size:14px}.hud .meta{display:none}
+    .seat.left,.seat.right{top:60%}
+    .hint{display:none}
+  }
+  @media (max-height:560px){
+    header{padding-top:4px}.sub{display:none}
+    .hint{display:none}
+  }
+  /* Extreme chrome compaction (<360px wide OR <420px tall):
+     secondary labels collapse, numeric score / turn / rules stay,
+     mode bar and hint yield entirely to the game. */
+  @media (max-width:359px),(max-height:419px){
+    .mode-bar,.hint,.sub,.by,.dock .me,.hud .meta,.draw-note{display:none!important}
+    .watermark{display:block;font-size:11px;position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:3px;z-index:9} /* by Farouk center bottom, clear of turnpill */
+    header{padding:1px 8px 0;gap:5px;flex-wrap:nowrap}
+    h1{font-size:13px;white-space:nowrap}.by{font-size:10.5px;white-space:nowrap}
+    .game-controls{gap:4px}
+    .game-controls button{font-size:10.5px;padding:2px 7px;min-height:28px;min-width:28px}
+    #langBtn,#mute{font-size:0;padding:2px 6px}
+    #langBtn::after{content:"ع/EN";font-size:10.5px}
+    #mute::after{content:"🔊";font-size:12px}
+    #mute.muted::after{content:"🔇"}
+    .wrap{padding:2px 6px 1px;min-height:0!important}.frame{padding:4px;border-radius:12px}
+    .dock{margin-top:3px;margin-bottom:19px;padding:4px 8px 5px;border-radius:12px} /* strip below dock holds centered credit */
+    .hud{top:5px;left:5px;padding:4px 7px;max-width:min(240px,calc(100% - 10px))}.hud .score{font-size:11.5px;gap:0}
+    .seat.top,.seat.topleft,.seat.topright{top:62px}
+    .turnpill{top:auto;bottom:5px;right:5px;left:auto;transform:none;font-size:10px;padding:3px 8px;white-space:nowrap}
+    .seat .name,.seat .tag{display:none}
+    .seat .who{font-size:10px;padding:1px 5px;margin-bottom:2px}
+    .boneyard{top:30px}.boneyard .who{font-size:0;gap:0}
+    .boneyard .badge{font-size:11px}
+  }
+  /* Short iframes (400x300, 300x200): chrome yields, game stays. */
+  @media (max-height:360px){
+    .mode-bar{flex:none;margin-top:2px;padding:3px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    header{padding:1px 10px 0} h1{font-size:14px} .by{font-size:11px}
+    .game-controls button{font-size:10.5px;padding:2px 7px}
+    .wrap{padding:2px 8px 1px;min-height:0!important}.frame{padding:5px;border-radius:14px}
+    .dock{margin-top:3px;margin-bottom:4px;padding:4px 8px 5px}
+    .hud{top:6px;left:6px;padding:4px 7px}.hud .score{font-size:11.5px;gap:0}
+    .turnpill{top:auto;bottom:5px;right:5px;left:auto;transform:none;font-size:10px;padding:3px 8px}
+    .boneyard{top:34px}.draw-note{display:none}
+  }
+
+  .f4t-status{position:absolute;left:10px;bottom:10px;z-index:30;display:none;
+    align-items:center;gap:8px;max-width:min(92%,560px);padding:6px 10px;
+    border-radius:999px;background:rgba(250,246,235,.92);color:#4a3823;
+    border:1px solid rgba(176,141,87,.55);font:12px system-ui,sans-serif;
+    box-shadow:0 4px 16px rgba(0,0,0,.18)}
+  .f4t-status.open{display:flex;flex-wrap:wrap}
+  .f4t-status button{font:12px system-ui,sans-serif;border:1px solid #b08d57;
+    background:#fff8ea;color:#5c4126;border-radius:999px;padding:4px 10px;cursor:pointer}
+  .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+  .f4t-profile iframe{border:0;background:transparent;pointer-events:none}
+  .f4t-avatar{width:24px;height:24px;border-radius:50%;overflow:hidden;flex:0 0 auto}
+  .f4t-name{width:92px;height:20px}
+  .score-names .f4t-name{width:76px;height:18px}
+  .me .f4t-name{width:104px;height:22px}
+  .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
+    justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
+  .f4t-paused.open{display:flex}
+</style>
+</head>
+<body>
+<!-- Shared tile gradients, defined ONCE (SVG element budget <900):
+     per-tile <defs> cost ~13 elements x every tile on the table. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gFace" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FDFBF6"/><stop offset=".55" stop-color="#F4EDDC"/><stop offset="1" stop-color="#ECE5D5"/>
+  </linearGradient>
+  <linearGradient id="gCham" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E4DAC6"/><stop offset=".5" stop-color="#DDD4C2"/><stop offset="1" stop-color="#C8BDA7"/>
+  </linearGradient>
+  <linearGradient id="gSide" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#9B8F78"/><stop offset="1" stop-color="#7D715C"/>
+  </linearGradient>
+  <radialGradient id="gPip" cx=".35" cy=".3" r=".85">
+    <stop offset="0" stop-color="#4A443C"/><stop offset=".55" stop-color="#2A2622"/><stop offset="1" stop-color="#171410"/>
+  </radialGradient>
+  <linearGradient id="gBackFace" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#65492F"/><stop offset=".55" stop-color="#4E3823"/><stop offset="1" stop-color="#3A291B"/>
+  </linearGradient>
+  <linearGradient id="gBackCham" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#71543A"/><stop offset="1" stop-color="#4A3421"/>
+  </linearGradient>
+  <linearGradient id="gBackSide" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3A291B"/><stop offset="1" stop-color="#271A10"/>
+  </linearGradient>
+</defs></svg>
+<header>
+  <h1 id="titleText">دومينو</h1><span class="by">by Farouk</span>
+  <span class="sub" id="subText">دومينو مصري كلاسيك · قاموس القهوة</span>
+  <span class="game-controls">
+    <button id="catalogBtn" title="قاموس القهوة" aria-label="قاموس القهوة">؟</button>
+    <button id="langBtn" aria-label="English">English</button>
+    <button id="mute">🔊 الصوت شغال</button>
+  </span>
+</header>
+
+<div class="mode-bar">
+  <div class="bar" id="modes" style="padding:1px 2px">
+    <button data-mode="cpu" class="on">ضد الكمبيوتر</button>
+    <button data-mode="2p">لاعبين</button>
+    <button data-mode="3p">تلاتة</button>
+    <button data-mode="4p">أربعة · فريقين</button>
+  </div>
+</div>
+
+<div class="wrap"><div class="frame"><div class="felt" id="felt">
+  <div class="hud"><div class="score" id="score"></div>
+    <div class="meta" id="hudmeta">الأول لـ101</div></div>
+  <div class="turnpill" id="turnpill">دورك</div>
+  <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
+  <div id="seats"></div>
+  <div id="boneyard"></div>
+  <div class="watermark">by Farouk</div>
+  <div class="f4t-status" id="f4tStatus"></div>
+</div></div></div>
+
+<div class="dock">
+  <div class="row">
+    <div class="me"><b id="meName">Farouk</b><span id="mecount">7 قطع</span></div>
+    <div class="hand" id="hand"></div>
+  </div>
+  <div class="hint" id="hint"><b>اسحب</b> قطعة منورة ناحية طرف مفتوح، ارفعها وميلها شمال أو يمين وهي هتطير مكانها لوحدها.</div>
+</div>
+
+<div class="redeal-overlay" id="redealOverlay" role="dialog" aria-modal="true" aria-labelledby="redealAr">
+  <div class="redeal-card">
+    <div class="redeal-who" id="redealWho">Farouk</div>
+    <div class="redeal-ar" id="redealAr" dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني</div>
+    <div class="redeal-en" lang="en">Five doubles, champ, deal again</div>
+    <div class="redeal-btns" id="redealBtns">
+      <button class="redeal-yes" data-redeal="yes"><b dir="rtl" lang="ar">وزّع تاني يا نجم</b><span>Deal again</span></button>
+      <button class="redeal-no" data-redeal="no"><b dir="rtl" lang="ar">لا، هلعب كده</b><span>Keep playing</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="vote-overlay" id="voteOverlay" role="dialog" aria-modal="true">
+  <div class="redeal-card">
+    <div class="redeal-who"><span dir="rtl" lang="ar">قاعدة القفلة في التيم</span> · Team block rule</div>
+    <div class="redeal-ar" dir="rtl" lang="ar">القفلة على إيد ولا على إيدين؟</div>
+    <div class="redeal-en" lang="en">Blocked on one hand, or on both hands?</div>
+    <div class="redeal-btns">
+      <button class="redeal-yes" data-vote="hand"><b dir="rtl" lang="ar">قفل على إيد</b><span>Lowest single hand</span></button>
+      <button class="redeal-no" data-vote="hands"><b dir="rtl" lang="ar">قفل على إيدين</b><span>Lowest team total</span></button>
+    </div>
+    <div class="vote-tally" id="voteTally"></div>
+  </div>
+</div>
+
+<div class="f4t-paused" id="f4tPaused" role="alertdialog" aria-modal="true">
+  <div class="redeal-card">
+    <div class="redeal-ar" id="f4tPausedAr" dir="rtl" lang="ar">الماتش واقف، صاحب الروم خرج</div>
+    <div class="redeal-en" id="f4tPausedEn" lang="en">Match paused, the room owner left</div>
+  </div>
+</div>
+<div class="lang-overlay" id="langOverlay" role="dialog" aria-modal="true" aria-label="اختيار اللغة، Language choice">
+  <div class="lang-card">
+    <div class="lang-kicker">✦</div>
+    <h2 dir="rtl" lang="ar">دومينو</h2>
+    <div class="lang-en-title" lang="en">Domino</div>
+    <div class="lang-btns">
+      <button class="lang-ar" data-choose-lang="ar" dir="rtl" lang="ar">عربي</button>
+      <button class="lang-en" data-choose-lang="en" lang="en">English</button>
+    </div>
+    <div class="lang-by">by Farouk</div>
+  </div>
+</div>
+
+<div class="catalog-overlay" id="catalogOverlay">
+  <div class="catalog" id="catalog" dir="rtl" lang="ar">
+    <button class="cat-close" id="catalogClose" aria-label="Close">✕</button>
+    <div id="catalogBody"></div>
+  </div>
+</div>
+
+<p class="note" id="modenote"></p>
+
+<script>
+"use strict";
+/* ================= architecture note =================
+   ONE game core, two targets, no big rewrite later:
+   - Target 1: Free4Talk iframe app (postMessage transport, OWNER authoritative).
+   - Target 2: standalone own-site version, share link, each player picks a
+     display name and joins (WebSocket/room transport).
+   Rules engine + rendering stay identical; only the transport adapter and
+   the join/lobby shell differ. Checkpoint 3 (below): multiplayer 2/3/4
+   LOCAL SIMULATION architecture, authoritative state, per-recipient
+   filtered projections, viewers public-only, promotion with the playing
+   players' approval, standalone 6-digit room code recorded. Real
+   transports (Free4Talk postMessage / standalone WebSocket) plug into
+   the same intent/projection contract later; nothing is published. */
+
+/* ================= canonical 3D tile =================
+   Local coords: u = along length 0..200, v = across width 0..100.
+   'v' orientation: screen x=v, y=u.  'h': screen x=u, y=v.
+   Side wall is offset DOWN on screen in both orientations, so the
+   light (top-left) and thickness never rotate with the tile. */
+const PIPS={0:[],1:[[50,50]],2:[[25,25],[75,75]],3:[[25,25],[50,50],[75,75]],
+  4:[[25,25],[75,25],[25,75],[75,75]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],
+  6:[[25,25],[75,25],[25,50],[75,50],[25,75],[75,75]]};
+/* SVG budget (<900 elements worst case: chain28+hand21+backs):
+   shared gradients above, one circle per pip (rim = its stroke),
+   and ALL pip shadow/catchlight arcs merged into 2 paths per tile
+   instead of 4 elements per pip. Look is unchanged. */
+function tileSVG(a,b,orient,viewBox){
+  orient=orient||"v";
+  const pt=(u,v)=>orient==="v"?[v,u]:[u,v];
+  const rect=(u,v,lu,lv,rx,fill,extra)=>{
+    const [x,y]=pt(u,v);
+    const w=orient==="v"?lv:lu, h=orient==="v"?lu:lv;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra||""}/>`;
+  };
+  const pipCenters=[];
+  [ [a,0],[b,100] ].forEach(([val,off])=>PIPS[val].forEach(([x,y])=>pipCenters.push(pt(off+y,x))));
+  const r=8; // pip diameter 16 units, bold
+  const circles=pipCenters.map(([cx,cy])=>
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#gPip)" stroke="#C9BBA0" stroke-width="1.8"/>`).join("");
+  const darkArcs=pipCenters.map(([cx,cy])=>
+    `M ${cx-r+0.7} ${cy-0.6} A ${r-0.7} ${r-0.7} 0 0 1 ${cx+r-0.7} ${cy-0.6}`).join(" ");
+  const lightArcs=pipCenters.map(([cx,cy])=>
+    `M ${cx-r+1.1} ${cy+0.9} A ${r-1.1} ${r-1.1} 0 0 0 ${cx+r-1.1} ${cy+0.9}`).join(" ");
+  const vb=viewBox||(orient==="v"?"0 0 100 206":"0 0 200 106");
+  const rim=orient==="v"
+    ? `<path d="M 8 190 L 8 12 Q 8 7 13 7 L 88 7" fill="none" stroke="rgba(255,255,248,.75)" stroke-width="1.7" stroke-linecap="round"/>`
+    : `<path d="M 12 88 L 12 12 Q 12 7 17 7 L 186 7" fill="none" stroke="rgba(255,255,248,.75)" stroke-width="1.7" stroke-linecap="round"/>`;
+  const shade=orient==="v"
+    ? `<path d="M 92 10 L 92 188 Q 92 193 87 193 L 14 193" fill="none" stroke="rgba(120,104,78,.45)" stroke-width="1.6" stroke-linecap="round"/>`
+    : `<path d="M 188 10 L 188 87 Q 188 92 183 92 L 16 92" fill="none" stroke="rgba(120,104,78,.45)" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-label="${a}-${b}">
+    ${orient==="v"
+      ? `<rect x="2.5" y="7" width="95" height="197" rx="8" fill="url(#gSide)"/>`
+      : `<rect x="2.5" y="7" width="195" height="97" rx="8" fill="url(#gSide)"/>`}
+    ${rect(1,1,198,98,8,"url(#gCham)",'stroke="#A99B80" stroke-width="1"')}
+    ${rect(6,6,188,88,6,"url(#gFace)",'stroke="#C4B696" stroke-width="0.8"')}
+    ${rim}${shade}
+    ${rect(98,13,4,74,2,"#A99B80",'stroke="rgba(90,78,58,.65)" stroke-width="1"')}
+    ${circles}
+    ${pipCenters.length?`<path d="${darkArcs}" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="${lightArcs}" fill="none" stroke="rgba(255,250,235,.55)" stroke-width="1.7" stroke-linecap="round"/>`:""}
+  </svg>`;
+}
+function backSVG(orient){
+  orient=orient||"v";
+  const vb=orient==="v"?"0 0 100 206":"0 0 200 106";
+  const inner=orient==="v"
+    ? `<path d="M16 11 H84 Q89 11 89 16 V184 Q89 189 84 189 H16 Q11 189 11 184 V16 Q11 11 16 11 Z M50 42 L74 100 L50 158 L26 100 Z" fill="none" stroke="rgba(201,168,106,.4)" stroke-width="1.6"/>
+       <path d="M50 70 L62 100 L50 130 L38 100 Z" fill="rgba(201,168,106,.14)" stroke="rgba(201,168,106,.45)" stroke-width="1.4"/>
+       <circle cx="50" cy="100" r="4.5" fill="rgba(201,168,106,.5)"/>`
+    : `<path d="M16 11 H184 Q189 11 189 16 V84 Q189 89 184 89 H16 Q11 89 11 84 V16 Q11 11 16 11 Z M42 50 L100 26 L158 50 L100 74 Z" fill="none" stroke="rgba(201,168,106,.4)" stroke-width="1.6"/>
+       <path d="M70 50 L100 38 L130 50 L100 62 Z" fill="rgba(201,168,106,.14)" stroke="rgba(201,168,106,.45)" stroke-width="1.4"/>
+       <circle cx="100" cy="50" r="4.5" fill="rgba(201,168,106,.5)"/>`;
+  const rim=orient==="v"
+    ? `<path d="M 8 190 L 8 12 Q 8 7 13 7 L 88 7" fill="none" stroke="rgba(255,238,210,.4)" stroke-width="1.7" stroke-linecap="round"/>`
+    : `<path d="M 12 88 L 12 12 Q 12 7 17 7 L 186 7" fill="none" stroke="rgba(255,238,210,.4)" stroke-width="1.7" stroke-linecap="round"/>`;
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-label="face down">
+    ${orient==="v"
+      ? `<rect x="2.5" y="7" width="95" height="197" rx="8" fill="url(#gBackSide)"/>
+         <rect x="1" y="1" width="98" height="198" rx="8" fill="url(#gBackCham)" stroke="#271A10"/>
+         <rect x="6" y="6" width="88" height="188" rx="6" fill="url(#gBackFace)" stroke="#2E2014" stroke-width="0.8"/>`
+      : `<rect x="2.5" y="7" width="195" height="97" rx="8" fill="url(#gBackSide)"/>
+         <rect x="1" y="1" width="198" height="98" rx="8" fill="url(#gBackCham)" stroke="#271A10"/>
+         <rect x="6" y="6" width="188" height="88" rx="6" fill="url(#gBackFace)" stroke="#2E2014" stroke-width="0.8"/>`}
+    ${rim}${inner}
+  </svg>`;
+}
+function tileEl(a,b,orient,cls){
+  const d=document.createElement("div");
+  d.className="tile "+(cls||""); d.innerHTML=tileSVG(a,b,orient);
+  d.dataset.a=a; d.dataset.b=b; return d;
+}
+function backEl(orient,width){
+  const d=document.createElement("div");
+  d.className="tile"; d.innerHTML=backSVG(orient);
+  d.style.width=width+"px"; return d;
+}
+
+/* ================= match state ================= */
+/* RULES GAPS, later checkpoints, do NOT implement multiplayer yet:
+   - Turn timer 30s (auto pass/AI stand-in on expiry, TBD with Farouk).
+   - Seat token reconnect: temporary Free4Talk participant IDs change,
+     so a seat needs a private reconnect token held by OWNER.
+   - OWNER leave: no automatic ownership transfer in Free4Talk;
+     pause with clear message vs handoff still to decide/test.
+   - Tied blocked round opener: highest double again (agreed fix).
+   - Match target 101: already decided by Farouk, all modes.
+   - Viewers in BOTH targets: viewer gets public state only, never
+     any hand. Standalone rooms use a 6-digit room code; promotion
+     of a viewer into a vacant seat needs the playing players'
+     approval. (Farouk, 2026-12-27, later checkpoints.) */
+const BW=52, BL=104, OV=2;           // board tile width/length, seam overlap
+/* Size hierarchy (Farouk's rule): hand 100% > board ~85% > opponents
+   ~63% of hand and ALWAYS smaller than board tiles, but never
+   slivers. ONE proportional unit drives everything: the hand scales
+   with the viewport (up on wide screens, down on short ones) instead
+   of staying fixed while the board/opponents shrink around it.
+   Free4Talk's iframe is roughly fixed, but the standalone site is
+   not, so proportions must hold at ANY size. */
+/* Master unit --u from the CONTAINER size (the iframe in Free4Talk,
+   the window standalone), not vw/vh: Free4Talk's stage is roughly
+   fixed, and this keeps proportions identical wherever embedded. */
+const stageSize=()=>({w:document.documentElement.clientWidth||window.innerWidth,
+                      h:document.documentElement.clientHeight||window.innerHeight});
+/* Tier hysteresis (6px): layout tiers (hand rows, portrait, compact
+   opponents) only flip after crossing a threshold by >6px, so
+   browser-bar / iframe-height oscillation (598->600->599->601)
+   cannot flip seats portrait/landscape repeatedly. */
+const _hyst={};
+function hyst(key,cond,marginPx){
+  const prev=_hyst[key];
+  if(prev===undefined||Math.abs(marginPx)>6) _hyst[key]=!!cond;
+  return _hyst[key];
+}
+const handRows=()=>{const {w:vw}=stageSize();
+  const n=(typeof hand!=="undefined"&&hand)?hand.length:7;
+  /* Min readable/touchable hand tile 28px, gap 4: 21 tiles on a
+     320px stage need 3 rows (7/row), never 21px slivers. */
+  const perRowMax=Math.max(1,Math.floor((vw-28+4)/(28+4)));
+  const need=Math.min(3,Math.max(1,Math.ceil(n/perRowMax)));
+  const width1=(vw-28-(n-1)*4)/Math.max(1,n);
+  const rows=Math.max(need,(n>12||(n>7&&width1<34))?2:1);
+  return hyst("handRows"+n,rows>1,width1-34)?rows:1;};
+const handWidthPx=()=>{
+  const {w:vw,h:vh}=stageSize();
+  const n=(typeof hand!=="undefined"&&hand)?hand.length:7;
+  const rows=handRows(), perRow=Math.ceil(n/rows);
+  const widthFit=(vw-28-(perRow-1)*4)/perRow; // gap 4
+  let u=vw>vh ? Math.min(vw/14, vh/(rows===3?19:rows===2?15:12), widthFit)
+              : Math.min(widthFit, vh/(rows===3?20:rows===2?16:14));
+  /* Cap 60 (56-60 consensus); two-row cap 44 so dock stays compact.
+     Touch-target floor ~36px wherever width/height allow it. */
+  u=Math.min(rows===3?36:rows===2?44:60,u);
+  if(widthFit>=36&&vh/(rows===3?20:rows===2?16:14)>=36) u=Math.max(u,Math.min(36,widthFit));
+  /* 28px floor only when width AND height allow (hand21@320x568:
+     3 rows x 28 fits; short stages shrink instead of crushing felt). */
+  const floor=(widthFit>=28&&vh/(rows===3?20:rows===2?16:14)>=28)?28:24;
+  return Math.max(floor,Math.min(u,widthFit));
+};
+const setUnit=()=>{const u=handWidthPx()+"px";
+  document.body.style.setProperty("--u",u);
+  document.body.style.setProperty("--hand-w",u);};
+const pileWidthPx=()=>Math.max(46,Math.min(78,handWidthPx()*1.12));
+/* Language design (Farouk): Arabic is the default, English is
+   optional. First visit shows a blurred choice screen, the choice
+   persists in localStorage, and the toggle works anytime. This is
+   a PER-PLAYER LOCAL preference only: it is never put in game
+   state, projections, or any synced payload, so players in one
+   room can each use their own language. All UI is single-language
+   per choice, except the redeal and team-block vote messages,
+   which stay bilingual Arabic-first as Farouk asked. The board
+   and hand stay physical LTR in both languages. */
+const LANG_KEY="classicDominoLang";
+let lang="ar", langChoicePending=false;
+const I18N={
+ ar:{title:"دومينو",sub:"دومينو مصري · قاموس القهوة",
+  catalog:"قاموس القهوة",toggle:"English",toggleLabel:"English",
+  soundOn:"🔊 الصوت شغال",muted:"🔇 الصوت مقفول",
+  modes:{cpu:"ضد الكمبيوتر","2p":"لاعبين","3p":"تلاتة","4p":"أربعة · فريقين"},
+  meta:{cpu:"الأول لـ101 · ضد الكمبيوتر","2p":"الأول لـ101 · سحب",
+    "3p":"الأول لـ101 · بَلَاطَة بره","4p":"الأول لـ101 · فريقين"},
+  computer:"الكمبيوتر",yourTeam:"فريقك",boneyard:"السحب",
+  drawNote:"اسحب من<br>الطرف المنور",drawTitle:"اسحب قطعة الطرف",
+  tiles:n=>n+" قطع",firstTo:"الأول لـ101",room:"روم",
+  lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
+  round:"جولة",openEnds:(l,r)=>`الطرفين <b>${l} · ${r}</b>`,
+  yourTurn:"دورك",openRound:"دورك، افتح الجولة",opens:n=>n+" بيفتح",
+  left:"شمال",right:"يمين",cancel:"إلغاء",panEnd:"روح للطرف ده",
+  panOther:"روح للطرف التاني"},
+ en:{title:"Domino",sub:"Egyptian domino · How to Play",
+  catalog:"How to Play",toggle:"عربي",toggleLabel:"عربي",
+  soundOn:"🔊 Sound on",muted:"🔇 Muted",
+  modes:{cpu:"Vs Computer","2p":"2 Players","3p":"3 Players","4p":"4 Players · Teams"},
+  meta:{cpu:"First to 101 · Vs Computer","2p":"First to 101 · Boneyard",
+    "3p":"First to 101 · Balata out","4p":"First to 101 · Teams"},
+  computer:"Computer",yourTeam:"your team",boneyard:"Boneyard",
+  drawNote:"draw from<br>glowing end",drawTitle:"Draw the end tile",
+  tiles:n=>n+" tiles",firstTo:"First to 101",room:"Room",
+  lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
+  round:"Round",openEnds:(l,r)=>`Open ends <b>${l} · ${r}</b>`,
+  yourTurn:"your turn",openRound:"Your turn, open the round",opens:n=>n+" opens",
+  left:"LEFT",right:"RIGHT",cancel:"Cancel",panEnd:"Pan to this end",
+  panOther:"Pan to the other end"}
+};
+const L10n=()=>I18N[lang]||I18N.ar;
+const computerName=()=>L10n().computer;
+const displayName=n=>n==="Computer"?computerName():n;
+function persistLang(){ try{localStorage.setItem(LANG_KEY,lang);}catch(e){} }
+function storedLang(){ try{const v=localStorage.getItem(LANG_KEY);
+  return v==="ar"||v==="en"?v:null;}catch(e){return null;} }
+function applyLanguage(updateGame=true){
+  const L=L10n();
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.title=L.title+", by Farouk";
+  document.getElementById("titleText").textContent=L.title;
+  document.getElementById("subText").textContent=L.sub;
+  const catBtn=document.getElementById("catalogBtn");
+  catBtn.title=L.catalog; catBtn.setAttribute("aria-label",L.catalog);
+  const langBtn=document.getElementById("langBtn");
+  langBtn.textContent=L.toggle; langBtn.setAttribute("aria-label",L.toggleLabel);
+  const muteBtn=document.getElementById("mute");
+  muteBtn.textContent=muted?L.muted:L.soundOn;
+  document.querySelectorAll("#modes [data-mode]").forEach(b=>{
+    b.textContent=L.modes[b.dataset.mode];});
+  document.getElementById("langOverlay").classList.toggle("open",langChoicePending);
+  if(updateGame&&typeof render==="function"&&typeof hand!=="undefined"&&hand) render();
+  if(document.getElementById("catalogOverlay").classList.contains("open"))
+    renderCatalog();
+}
+function setLanguage(next){
+  lang=next==="en"?"en":"ar";
+  langChoicePending=false;
+  persistLang();
+  applyLanguage(true);
+}
+function initLanguage(){
+  const saved=storedLang();
+  if(saved){ lang=saved; langChoicePending=false; }
+  else{ lang="ar"; langChoicePending=true; }
+  applyLanguage(false);
+}
+document.getElementById("langOverlay").addEventListener("click",e=>{
+  const b=e.target.closest("[data-choose-lang]"); if(!b) return;
+  setLanguage(b.dataset.chooseLang);
+});
+/* Score HUD uses player names, never generic Us/Them. Names come automatically from each
+   player's Free4Talk profile; target 2 uses the names players enter
+   on the standalone site. Teams show both partners + team score;
+   non-team modes show every player + their own score. */
+const MODES={
+  cpu:{note:"Vs Computer, you alone against the computer, 7 tiles each. The boneyard stands face-down in a row on the side, draw in order from the glowing end.",
+       seats:[["top","Computer",7,""]],scoreRows:[["Farouk",47],["Computer",38]],meta:"First to 101 · Vs Computer",boneyard:true},
+  "2p":{note:"2 Players, head to head, 7 tiles each, 14 face-down in the side row. Can't play? Draw in order from the end until you can.",
+       seats:[["top","Ahmed",7,""]],scoreRows:[["Farouk",47],["Ahmed",38]],meta:"First to 101 · Boneyard",boneyard:true},
+  "3p":{note:"3 Players, everyone alone. بَلَاطَة (0-0) is removed, 9 tiles each, no boneyard. Stuck? Pass.",
+       seats:[["left","Ahmed",9,""],["right","Sara",9,""]],scoreRows:[["Farouk",47],["Ahmed",38],["Sara",29]],meta:"First to 101 · بَلَاطَة out",boneyard:false},
+  "4p":{note:"4 Players · Teams, partners opposite, 7 tiles each, all 28 dealt, no boneyard. Only the opposing team's pips count.",
+       seats:[["top","Ahmed",6,"your team"],["left","Sara",7,""],["right","Omar",5,""]],
+       scoreRows:[["Farouk + Ahmed",47],["Sara + Omar",38]],meta:"First to 101 · Teams",boneyard:false}
+};
+let mode="cpu";
+let placements,endsState,hand,boneyardCount;
+/* ================= rules engine + Vs Computer (checkpoint 2) =================
+   Pure-ish core shared by the UI. One state
+   object per match; transport (Free4Talk / standalone rooms) later
+   only sends intents into these same transitions. */
+let G=null, gameToken=0;
+const tileKey=t=>Math.min(t[0],t[1])+"-"+Math.max(t[0],t[1]);
+const pips=t=>t[0]+t[1];
+const handPips=h=>h.reduce((a,t)=>a+pips(t),0);
+/* Dealing/boneyard order: TRUE random shuffle, no fixed order, no
+   repeats (Farouk). Crypto-grade Fisher-Yates over the 28 unique
+   double-six tiles; the boneyard is the shuffled remainder, drawn
+   in order from its one glowing end. A seeded rng is injected ONLY
+   for reproducibility. */
+function cryptoRandInt(n){ // uniform 0..n-1, rejection sampling
+  const limit=Math.floor(4294967296/n)*n, buf=new Uint32Array(1);
+  do{ crypto.getRandomValues(buf); }while(buf[0]>=limit);
+  return buf[0]%n;
+}
+function shuffledDeck(rng){
+  const d=[]; for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)d.push([a,b]);
+  for(let i=d.length-1;i>0;i--){
+    const j=rng?Math.floor(rng()*(i+1)):cryptoRandInt(i+1);
+    [d[i],d[j]]=[d[j],d[i]];}
+  return d;
+}
+/* Redeal rule, APPROVED by Farouk (2026-12-27): 5+ doubles
+   (بفات) in one hand, any mode, BEFORE the first tile: the holder
+   may choose «معايا خمس بفات يا نجم، وزّع تاني» (redeal the whole
+   round, scores/round number unchanged) or keep playing. Optional,
+   never forced; if both holders qualify each is offered in turn.
+   The computer may claim too. Catalogued in قاموس القهوة AR+EN. */
+const REDEAL_DOUBLES_THRESHOLD=5;
+/* Farouk: when redeal is pressed/claimed, the message shows to
+   everyone ONCE for 5 seconds, then the redeal happens. */
+const REDEAL_ANNOUNCE_MS=5000;
+const countDoubles=h=>h.filter(t=>t[0]===t[1]).length;
+const redealNeeded=h=>countDoubles(h)>=REDEAL_DOUBLES_THRESHOLD;
+function newMatchState(){return {scores:[0,0],round:0,hands:[[],[]],boneyard:[],
+  chain:[],turn:0,phase:"playing",forced:null,opener:0,lastWinner:null,
+  voids:[new Set(),new Set()],message:"",roundResult:null,
+  openerMode:"highest",redeal:null,redealDeclined:[false,false]};}
+function openingTile(hands){
+  let best=null; // highest double first (دُش 6-6 down to بَلَاطَة)
+  hands.forEach((h,pl)=>h.forEach(t=>{ if(t[0]===t[1]&&(!best||t[0]>best.tile[0]))
+    best={player:pl,tile:t}; }));
+  if(best) return best;
+  hands.forEach((h,pl)=>h.forEach(t=>{ // no double dealt: largest tile
+    if(!best||pips(t)>pips(best.tile)||(pips(t)===pips(best.tile)&&Math.max(...t)>Math.max(...best.tile)))
+      best={player:pl,tile:t}; }));
+  return best;
+}
+function beginPlayState(st){
+  st.redeal=null; st.phase="playing";
+  if(st.openerMode==="winner"&&st.lastWinner!==null){
+    st.turn=st.opener=st.lastWinner; st.forced=null; // winner opens any tile
+  }else{
+    const o=openingTile(st.hands);
+    st.turn=st.opener=o.player; st.forced=tileKey(o.tile);
+  }
+}
+/* Offer the redeal choice to the first qualifying holder who has
+   not declined this deal; play is blocked (phase "redeal") until
+   they choose. Returns true when an offer is pending. */
+function offerRedealState(st){
+  for(let pl=0;pl<st.hands.length;pl++){
+    if(!st.redealDeclined[pl]&&redealNeeded(st.hands[pl])){
+      st.redeal={player:pl,count:countDoubles(st.hands[pl])};
+      st.phase="redeal"; st.turn=pl; st.forced=null;
+      return true;
+    }
+  }
+  beginPlayState(st);
+  return false;
+}
+function dealRoundState(st,rng){
+  const deck=shuffledDeck(rng);
+  st.hands=[deck.slice(0,7),deck.slice(7,14)];
+  st.boneyard=deck.slice(14); // shuffled remainder; draw pops the glowing end
+  st.chain=[]; st.roundResult=null;
+  st.voids=[new Set(),new Set()];
+  st.redealDeclined=[false,false];
+  offerRedealState(st);
+  return st;
+}
+function startRoundState(st,rng,openerMode){
+  st.openerMode=openerMode; st.round++;
+  return dealRoundState(st,rng);
+}
+/* Holder's choice. Accept: whole round redealt (same round number,
+   scores untouched, opener rule re-applies to the new deal, a fresh
+   5+ hand may claim again). Decline: offer passes to the other
+   holder if they qualify, otherwise play begins. */
+function resolveRedealState(st,accept,rng){
+  if(st.phase!=="redeal"||!st.redeal||st.chain.length) return false;
+  if(accept){ dealRoundState(st,rng); return true; }
+  st.redealDeclined[st.redeal.player]=true;
+  offerRedealState(st);
+  return true;
+}
+const stateEnds=st=>st.chain.length?{L:st.chain[0][0],R:st.chain[st.chain.length-1][1]}:null;
+function legalMoves(st,pl){
+  const e=stateEnds(st), out=[];
+  st.hands[pl].forEach((t,i)=>{
+    if(st.forced&&tileKey(t)!==st.forced) return;
+    if(!e){out.push({idx:i,tile:t,side:"R"});return;}
+    if(t[0]===e.L||t[1]===e.L) out.push({idx:i,tile:t,side:"L"});
+    if(t[0]===e.R||t[1]===e.R) out.push({idx:i,tile:t,side:"R"});
+  });
+  return out;
+}
+function applyMoveState(st,pl,idx,side){
+  const mv=legalMoves(st,pl).find(m=>m.idx===idx&&m.side===side);
+  if(!mv||st.turn!==pl||st.phase!=="playing") return false;
+  const t=st.hands[pl].splice(idx,1)[0];
+  st.forced=null;
+  if(!st.chain.length) st.chain.push([t[0],t[1]]);
+  else if(side==="R"){const e=stateEnds(st).R; st.chain.push([e,t[0]===e?t[1]:t[0]]);}
+  else{const e=stateEnds(st).L; st.chain.unshift([t[0]===e?t[1]:t[0],e]);}
+  st.lastSide=side;
+  if(st.hands[pl].length===0){ endRoundState(st,pl,"finished"); return true; }
+  st.turn=1-pl;
+  return true;
+}
+function drawState(st,pl){ // ordered draw from the one glowing end
+  if(st.turn!==pl||st.phase!=="playing"||!st.boneyard.length) return null;
+  if(legalMoves(st,pl).length) return null; // must play if able
+  const t=st.boneyard.pop(); st.hands[pl].push(t); return t;
+}
+function passState(st,pl){
+  if(st.turn!==pl||st.phase!=="playing") return false;
+  if(legalMoves(st,pl).length||st.boneyard.length) return false;
+  const e=stateEnds(st); if(e){st.voids[pl].add(e.L);st.voids[pl].add(e.R);}
+  if(!legalMoves(st,1-pl).length){ // both stuck, boneyard empty: قفلة
+    const a=handPips(st.hands[0]),b=handPips(st.hands[1]);
+    endRoundState(st,a===b?null:(a<b?0:1),"blocked"); return true;
+  }
+  st.turn=1-pl; return true;
+}
+function endRoundState(st,winner,kind){
+  let pts=0;
+  if(winner!==null){ pts=handPips(st.hands[1-winner]); st.scores[winner]+=pts; }
+  st.lastWinner=winner;
+  st.roundResult={winner,kind,pts,
+    left:[handPips(st.hands[0]),handPips(st.hands[1])]};
+  st.phase=(winner!==null&&st.scores[winner]>=101)?"matchEnd":"roundEnd";
+}
+/* Computer: honest heuristic. Sees only its own hand, the public
+   chain, tile counts and public pass-voids, never the human hand
+   or the boneyard order. Sheds heavy tiles/doubles, keeps flexible
+   numbers, leaves ends it can answer, blocks numbers the opponent
+   has publicly shown they lack (by passing). */
+function cpuChoose(st,pl){
+  const moves=legalMoves(st,pl); if(!moves.length) return null;
+  const oppVoid=st.voids[1-pl];
+  let best=null,bestScore=-1e9;
+  for(const m of moves){
+    const rest=st.hands[pl].filter((_,i)=>i!==m.idx);
+    if(!rest.length) return m; // finish now
+    const e=stateEnds(st);
+    const newEnd=!e?m.tile[1]:(m.tile[0]===(m.side==="L"?e.L:e.R)?m.tile[1]:m.tile[0]);
+    const otherEnd=!e?m.tile[0]:(m.side==="L"?e.R:e.L);
+    const distinct=new Set(rest.flat()).size;
+    const answer=rest.filter(t=>t.includes(newEnd)||t.includes(otherEnd)).length;
+    let sc=pips(m.tile)*2+(m.tile[0]===m.tile[1]?7:0)+distinct*3+answer*2.5;
+    if(oppVoid.has(newEnd)) sc+=8;
+    if(oppVoid.has(otherEnd)) sc+=4;
+    if(newEnd===otherEnd) sc+=3; // both ends same: control
+    sc+=Math.random()*0.6; // tiny tie-break variety only
+    if(sc>bestScore){bestScore=sc;best=m;}
+  }
+  return best;
+}
+function syncGameGlobals(){
+  chainSeq=G.chain.map(t=>t.slice());
+  hand=G.hands[0].map(t=>t.slice());
+  boneyardCount=G.boneyard.length;
+  boneyardReserve=boneyardCount>0||G.phase==="playing";
+  lastMoveSide=G.lastSide||"R";
+  rowLen=chooseRowLen();
+  const built=buildChain(chainSeq,rowLen);
+  placements=built.placements; endsState=built.ends;
+}
+const DOUBLE_AR=["بَلَاطَة","هَبِيك","دُوبَارَة","دُوسَة","دُرجي","دَبْش","دُش"];
+const DOUBLE_EN=["Balata","Habik","Dobara","Dosa","Durgi","Dabsh","Dosh"];
+const tileName=t=>t[0]===t[1]
+  ? (lang==="ar"?DOUBLE_AR[t[0]]:DOUBLE_EN[t[0]])+" "+t[0]+"-"+t[1]
+  : t[0]+"|"+t[1];
+function gameMessage(){
+  if(!G) return "";
+  const ar=lang==="ar";
+  if(G.phase==="redeal"&&G.redeal)
+    return G.redeal.player===0
+      ? `<b dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني؟</b> Five doubles, your call.`
+      : `<b dir="rtl" lang="ar">الكمبيوتر: معايا خمس بفات يا نجم، وزّع تاني</b>, Five doubles, champ, deal again.`;
+  if(G.phase==="matchEnd"){
+    const w=G.scores[0]>=101?"Farouk":computerName();
+    return ar
+      ? `<b>${w} كسب الماتش ${G.scores[0]}-${G.scores[1]}.</b> <button data-game="newmatch">ماتش جديد</button>`
+      : `<b>${w} wins the match ${G.scores[0]}-${G.scores[1]}.</b> <button data-game="newmatch">New match</button>`;
+  }
+  if(G.phase==="roundEnd"){
+    const r=G.roundResult;
+    if(ar){
+      const who=r.winner===null?"قفلة، تعادل، مفيش نقط":
+        (r.kind==="blocked"?"قفلة، ":"")+(r.winner===0?"Farouk":computerName())+
+        ` خد ${r.pts} (فاضل ${r.left[0]} قصاد ${r.left[1]})`;
+      return `<b>جولة ${G.round}: ${who}.</b> النتيجة ${G.scores[0]}-${G.scores[1]}. `+
+        `<button data-game="nextround">الجولة اللي بعدها</button>`;
+    }
+    const who=r.winner===null?"Blocked, tied hands, no points":
+      (r.kind==="blocked"?"Blocked, ":"")+(r.winner===0?"Farouk":"Computer")+
+      ` takes ${r.pts} (left ${r.left[0]} vs ${r.left[1]})`;
+    return `<b>Round ${G.round}: ${who}.</b> Score ${G.scores[0]}-${G.scores[1]}. `+
+      `<button data-game="nextround">Next round</button>`;
+  }
+  if(G.turn===1) return ar?`<b>الكمبيوتر بيفكر…</b>`:`<b>Computer is thinking…</b>`;
+  const moves=legalMoves(G,0);
+  if(G.forced) return ar
+    ? `<b>انت بتفتح بـ${tileName(G.hands[0].find(t=>tileKey(t)===G.forced))}.</b> اسحبها على الطاولة.`
+    : `<b>You open with ${tileName(G.hands[0].find(t=>tileKey(t)===G.forced))}.</b> Drag it to the table.`;
+  if(!G.chain.length) return ar
+    ? `<b>انت كسبت الجولة اللي فاتت، افتح بأي قطعة.</b>`
+    : `<b>You won the last round, open with any tile.</b>`;
+  if(moves.length) return ar
+    ? `<b>دورك.</b> اسحب قطعة منورة ناحية طرف مفتوح.`
+    : `<b>Your turn.</b> Drag a highlighted tile toward an open end.`;
+  if(G.boneyard.length) return ar
+    ? `<b>مفيش قطعة تنفع، اسحب بالترتيب من طرف السحب المنور.</b>`
+    : `<b>No playable tile, draw in order from the glowing boneyard end.</b>`;
+  return ar
+    ? `<b>مفيش قطعة تنفع والسحب خلص.</b> <button data-game="pass">عدّي</button>`
+    : `<b>No playable tile and the boneyard is empty.</b> <button data-game="pass">Pass</button>`;
+}
+function afterHumanAction(){
+  syncGameGlobals(); render();
+  if(G.phase!=="playing"){ playSound(G.phase==="matchEnd"?"win":"pass"); return; }
+  if(G.turn===1) setTimeout(()=>cpuTurn(gameToken),650);
+}
+function humanPlay(idx,side){
+  if(!G||G.turn!==0) return false;
+  if(!applyMoveState(G,0,idx,side)){ playSound("invalid"); render(); return false; }
+  playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
+  afterHumanAction(); return true;
+}
+function cpuTurn(token){
+  if(!G||token!==gameToken||mode!=="cpu"||G.phase!=="playing"||G.turn!==1) return;
+  const step=()=>{
+    if(!G||token!==gameToken||G.phase!=="playing"||G.turn!==1) return;
+    const mv=cpuChoose(G,1);
+    if(mv){
+      applyMoveState(G,1,mv.idx,mv.side); playSound("place");
+      syncGameGlobals(); render();
+      if(G.phase!=="playing") playSound(G.phase==="matchEnd"?"win":"pass");
+      return;
+    }
+    if(G.boneyard.length){ drawState(G,1); playSound("draw");
+      syncGameGlobals(); render(); setTimeout(step,550); return; }
+    passState(G,1); playSound("pass");
+    syncGameGlobals(); render();
+    if(G.phase!=="playing") playSound(G.phase==="matchEnd"?"win":"pass");
+  };
+  step();
+}
+/* After any deal/redeal decision: show the offer, let the computer
+   claim its own 5+ hand after a beat (same front message, no
+   buttons), or start play. Token guards stale timers. */
+function proceedAfterDeal(){
+  syncGameGlobals(); render();
+  const token=gameToken;
+  if(G.phase==="redeal"&&G.redeal){
+    if(G.redeal.announcing) return; // message already showing, once
+    if(G.redeal.player===1){
+      G.redeal.announcing=true; render(); // show to everyone, 5 seconds
+      setTimeout(()=>{
+        if(!G||token!==gameToken||mode!=="cpu"||G.phase!=="redeal"||
+           !G.redeal||G.redeal.player!==1) return;
+        gameToken++; // cancel any stale cpu timers
+        resolveRedealState(G,true,null); // then the redeal happens
+        playSound("draw");
+        proceedAfterDeal();
+      },REDEAL_ANNOUNCE_MS);
+    }
+    return; // human holder: buttons decide
+  }
+  if(G.phase==="playing"&&G.turn===1)
+    setTimeout(()=>cpuTurn(token),800);
+}
+function startGameRound(openerMode){
+  gameToken++;
+  startRoundState(G,null,openerMode); // crypto shuffle
+  proceedAfterDeal();
+}
+document.getElementById("redealOverlay").addEventListener("click",e=>{
+  const b=e.target.closest("[data-redeal]"); if(!b) return;
+  if(MP){ if(MP.phase!=="redeal"||!MP.redeal||MP.redeal.player!==0||
+      MP.redeal.announcing) return;
+    if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+      f4tIntent("redeal",{accept:b.dataset.redeal==="yes"});
+      if(b.dataset.redeal==="yes"){MP.redeal.announcing=true;render();}
+      return; }
+    if(b.dataset.redeal!=="yes"){ mpToken++;
+      if(mpResolveRedeal(MP,false,null)){ playSound("place"); mpProceed(); }
+      return; }
+    MP.redeal.announcing=true; render(); // message to everyone, 5 seconds
+    if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner) f4tBroadcast();
+    const token=mpToken;
+    setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="redeal"||
+        !MP.redeal||MP.redeal.player!==0) return;
+      mpToken++; mpResolveRedeal(MP,true,null); // then redeal happens
+      playSound("draw"); mpProceed(); },REDEAL_ANNOUNCE_MS);
+    return; }
+  if(!G) return;
+  if(G.phase!=="redeal"||!G.redeal||G.redeal.player!==0||
+     G.redeal.announcing) return;
+  const accept=b.dataset.redeal==="yes";
+  if(!accept){ gameToken++;
+    if(resolveRedealState(G,false,null)){ playSound("place"); proceedAfterDeal(); }
+    return; }
+  G.redeal.announcing=true; render(); // message to everyone, 5 seconds
+  const token=gameToken;
+  setTimeout(()=>{ if(!G||token!==gameToken||G.phase!=="redeal"||
+      !G.redeal||G.redeal.player!==0) return;
+    gameToken++; resolveRedealState(G,true,null); // then redeal happens
+    playSound("draw"); proceedAfterDeal(); },REDEAL_ANNOUNCE_MS);
+});
+document.getElementById("hint").addEventListener("click",e=>{
+  const mb=e.target.closest("[data-mp]");
+  if(mb&&MP){
+    if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+      if(mb.dataset.mp==="pass") f4tIntent("pass",{});
+      return; }
+    if(mb.dataset.mp==="pass"){ if(mpPass(MP,0)){playSound("pass");mpProceed();} }
+    else if(mb.dataset.mp==="nextround"){
+      mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
+      mpProceed(); }
+    else if(mb.dataset.mp==="newmatch") mpStartMatch();
+    return;
+  }
+  const b=e.target.closest("[data-game]"); if(!b||!G) return;
+  if(b.dataset.game==="pass"){ if(passState(G,0)){playSound("pass");afterHumanAction();} }
+  else if(b.dataset.game==="nextround")
+    startGameRound(G.lastWinner===null?"highest":"winner");
+  else if(b.dataset.game==="newmatch"){ G=newMatchState(); startGameRound("highest"); }
+});
+
+
+/* ================= checkpoint 3: multiplayer 2/3/4 =================
+   Local simulation of the authoritative architecture. ONE authority
+   state; clients/viewers NEVER receive it whole. Every recipient
+   gets mpProject(state, recipient): a player sees only their own
+   hand, everyone sees the public chain/scores/names/counts, a
+   viewer sees public state only, no hand, no boneyard order.
+   Intents (play/draw/pass/vote/promotion) are validated here:
+   role, turn, tile ownership, revision. Transports later only
+   carry intents in and projections out.
+   Farouk decisions (2026-12-27):
+   - Five of one suit (خمسة من باب واحد) PLAYS, no redeal. Only
+     five doubles redeal. Catalogued AR+EN.
+   - Team block vote BEFORE the match, seated players only
+     (viewers never vote), majority wins, 2-2 = قفل على إيد,
+     fixed for the whole match.
+   - Blocked scoring: full opponents' pips, tie = 0, both rules.
+   - Viewer promotion into a vacant seat only with ALL playing
+     players' approval. Standalone room code: 6 digits. */
+let MP=null, mpToken=0;
+const MP_CFG={
+  "2p":{players:2,hand:7,teams:false,names:["Farouk","Ahmed"]},
+  "3p":{players:3,hand:9,teams:false,names:["Farouk","Ahmed","Sara"]},
+  "4p":{players:4,hand:7,teams:true,names:["Farouk","Sara","Ahmed","Omar"]}
+};
+const mpTeamOf=seat=>seat%2; // 4P: seats 0+2 vs 1+3
+function mpRoomCode(rng){ // standalone: exactly 6 digits, easy to say aloud
+  let c=""; for(let i=0;i<6;i++) c+=rng?Math.floor(rng()*10):cryptoRandInt(10);
+  return c;
+}
+const maxSuitCount=h=>Math.max(0,...[0,1,2,3,4,5,6].map(v=>
+  h.filter(t=>t[0]===v||t[1]===v).length));
+function mpNewMatch(modeKey,names,viewers,rng){
+  const cfg=MP_CFG[modeKey];
+  const st={mode:modeKey,cfg,revision:0,round:0,phase:"playing",
+    players:(names||cfg.names).slice(0,cfg.players).map((name,seat)=>({
+      id:"seat"+seat,name,seat,role:"player",vacant:false,
+      team:cfg.teams?mpTeamOf(seat):null})),
+    viewers:(viewers||[]).map((name,i)=>({id:"viewer"+i,name,role:"viewer"})),
+    hands:[],boneyard:[],chain:[],turn:0,forced:null,opener:0,
+    scores:cfg.teams?[0,0]:Array(cfg.players).fill(0),
+    lastWinner:null,openerMode:"highest",roundResult:null,lastSide:"R",
+    voids:Array.from({length:cfg.players},()=>new Set()),
+    passes:0,redeal:null,redealDeclined:Array(cfg.players).fill(false),
+    teamBlockRule:null,votes:{},promotion:null,
+    roomCode:mpRoomCode(rng),transport:"local-simulation"};
+  if(cfg.teams) st.phase="vote"; // vote first, then deal
+  return st;
+}
+/* Vote: seated players only, pre-match only, once. Majority wins;
+   2-2 defaults to قفل على إيد. Result is fixed for the match. */
+function mpVote(st,seat,choice){
+  if(st.phase!=="vote"||st.teamBlockRule) return false;
+  const pl=st.players[seat];
+  if(!pl||pl.role!=="player"||pl.vacant) return false; // viewers never vote
+  if(choice!=="hand"&&choice!=="hands") return false;
+  st.votes[seat]=choice; st.revision++;
+  if(Object.keys(st.votes).length===st.cfg.players){
+    const hands=Object.values(st.votes).filter(v=>v==="hands").length;
+    st.teamBlockRule=hands>st.cfg.players/2?"hands":"hand"; // 2-2 -> hand
+    st.phase="dealing";
+  }
+  return true;
+}
+function mpDeck(st,rng){
+  let d=shuffledDeck(rng);
+  if(st.mode==="3p") d=d.filter(t=>!(t[0]===0&&t[1]===0)); // بَلَاطَة out
+  return d;
+}
+function mpBeginPlay(st){
+  st.redeal=null; st.phase="playing"; st.passes=0;
+  if(st.openerMode==="winner"&&st.lastWinner!==null){
+    // winner seat opens; team win -> the finisher/lowest seat recorded
+    st.turn=st.opener=st.lastWinnerSeat; st.forced=null;
+  }else{
+    const o=openingTile(st.hands);
+    st.turn=st.opener=o.player; st.forced=tileKey(o.tile);
+  }
+}
+function mpOfferRedeal(st){ // five DOUBLES only; five of a suit plays
+  for(let pl=0;pl<st.cfg.players;pl++){
+    if(!st.redealDeclined[pl]&&redealNeeded(st.hands[pl])){
+      st.redeal={player:pl,count:countDoubles(st.hands[pl])};
+      st.phase="redeal"; st.turn=pl; st.forced=null; return true;
+    }
+  }
+  mpBeginPlay(st); return false;
+}
+function mpDeal(st,rng){
+  const deck=mpDeck(st,rng), n=st.cfg.players, hs=st.cfg.hand;
+  st.hands=Array.from({length:n},(_,i)=>deck.slice(i*hs,(i+1)*hs));
+  st.boneyard=deck.slice(n*hs);
+  st.chain=[]; st.roundResult=null; st.passes=0;
+  st.voids=Array.from({length:n},()=>new Set());
+  st.redealDeclined=Array(n).fill(false);
+  st.revision++;
+  mpOfferRedeal(st);
+  return st;
+}
+function mpStartRound(st,rng,openerMode){
+  st.openerMode=openerMode; st.round++; return mpDeal(st,rng);
+}
+function mpResolveRedeal(st,accept,rng){
+  if(st.phase!=="redeal"||!st.redeal||st.chain.length) return false;
+  if(accept) return !!mpDeal(st,rng);
+  st.redealDeclined[st.redeal.player]=true;
+  mpOfferRedeal(st); return true;
+}
+const mpEnds=st=>st.chain.length?{L:st.chain[0][0],R:st.chain[st.chain.length-1][1]}:null;
+function mpLegal(st,pl){
+  const e=mpEnds(st),out=[];
+  (st.hands[pl]||[]).forEach((t,i)=>{
+    if(st.forced&&tileKey(t)!==st.forced) return;
+    if(!e){out.push({idx:i,tile:t,side:"R"});return;}
+    if(t[0]===e.L||t[1]===e.L) out.push({idx:i,tile:t,side:"L"});
+    if(t[0]===e.R||t[1]===e.R) out.push({idx:i,tile:t,side:"R"});
+  });
+  return out;
+}
+function mpScoreIndex(st,seat){ return st.cfg.teams?mpTeamOf(seat):seat; }
+function mpOpponentPips(st,seat){
+  return st.hands.reduce((a,h,i)=>
+    (st.cfg.teams?mpTeamOf(i)!==mpTeamOf(seat):i!==seat)?a+handPips(h):a,0);
+}
+function mpEndRound(st,winnerSeat,kind){
+  let pts=0,winner=null;
+  if(winnerSeat!==null){
+    winner=mpScoreIndex(st,winnerSeat);
+    pts=mpOpponentPips(st,winnerSeat); // full opponents, partner never counts
+    st.scores[winner]+=pts;
+    st.lastWinner=winner; st.lastWinnerSeat=winnerSeat;
+  }else{ st.lastWinner=null; st.lastWinnerSeat=null; }
+  st.roundResult={winner,winnerSeat,kind,pts,
+    left:st.hands.map(handPips),
+    rule:st.cfg.teams?st.teamBlockRule:null};
+  st.phase=(winner!==null&&st.scores[winner]>=101)?"matchEnd":"roundEnd";
+  st.revision++;
+}
+/* Blocked قفلة resolution. Non-team: lowest hand, tie = 0.
+   Team قفل على إيد: lowest SINGLE hand's team wins (tie across
+   teams = 0; both lowest on same team = that team wins).
+   Team قفل على إيدين: lowest team total, tie = 0. */
+function mpResolveBlocked(st){
+  const left=st.hands.map(handPips);
+  if(!st.cfg.teams){
+    const min=Math.min(...left);
+    const low=left.map((v,i)=>v===min?i:-1).filter(i=>i>=0);
+    return low.length===1?low[0]:null;
+  }
+  if(st.teamBlockRule==="hands"){
+    const tot=[left[0]+left[2],left[1]+left[3]];
+    return tot[0]===tot[1]?null:(tot[0]<tot[1]?0:1);
+  }
+  const min=Math.min(...left);
+  const low=left.map((v,i)=>v===min?i:-1).filter(i=>i>=0);
+  const teams=new Set(low.map(mpTeamOf));
+  return teams.size===1?low[0]:null;
+}
+function mpApply(st,seat,idx,side){
+  if(st.phase!=="playing"||st.turn!==seat) return false;
+  const pl=st.players[seat];
+  if(!pl||pl.role!=="player"||pl.vacant) return false;
+  const mv=mpLegal(st,seat).find(m=>m.idx===idx&&m.side===side);
+  if(!mv) return false;
+  const t=st.hands[seat].splice(idx,1)[0];
+  st.forced=null; st.passes=0; st.lastSide=side; st.revision++;
+  if(!st.chain.length) st.chain.push([t[0],t[1]]);
+  else if(side==="R"){const e=mpEnds(st).R;st.chain.push([e,t[0]===e?t[1]:t[0]]);}
+  else{const e=mpEnds(st).L;st.chain.unshift([t[0]===e?t[1]:t[0],e]);}
+  if(st.hands[seat].length===0){ mpEndRound(st,seat,"finished"); return true; }
+  st.turn=(seat+1)%st.cfg.players;
+  return true;
+}
+function mpDraw(st,seat){ // 2P ordered draw from the one end
+  if(st.phase!=="playing"||st.turn!==seat||!st.boneyard.length) return null;
+  if(mpLegal(st,seat).length) return null; // must play if able
+  const t=st.boneyard.pop(); st.hands[seat].push(t); st.revision++;
+  return t;
+}
+function mpPass(st,seat){
+  if(st.phase!=="playing"||st.turn!==seat) return false;
+  if(mpLegal(st,seat).length||st.boneyard.length) return false;
+  const e=mpEnds(st); if(e){st.voids[seat].add(e.L);st.voids[seat].add(e.R);}
+  st.passes++; st.revision++;
+  if(st.passes>=st.cfg.players){ // everyone stuck: قفلة
+    mpEndRound(st,mpResolveBlocked(st),"blocked"); return true;
+  }
+  st.turn=(seat+1)%st.cfg.players;
+  return true;
+}
+/* Per-recipient filtered projection, the ONLY thing a client or
+   viewer ever receives. Player: own hand only. Viewer: no hand.
+   Nobody: boneyard order/identities, opponents' tiles. */
+function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"viewer",id}
+  const isPlayer=recipient&&recipient.role==="player"&&
+    st.players[recipient.seat]&&st.players[recipient.seat].role==="player";
+  return {
+    mode:st.mode,revision:st.revision,round:st.round,phase:st.phase,
+    roomCode:st.roomCode,teamBlockRule:st.teamBlockRule,
+    votes:{...st.votes},scores:st.scores.slice(),
+    chain:st.chain.map(t=>t.slice()),turn:st.turn,forced:st.forced,
+    boneyardCount:st.boneyard.length,
+    players:st.players.map((p,i)=>({name:p.name,seat:p.seat,team:p.team,
+      role:p.role,vacant:p.vacant,participantId:p.participantId||null,
+      ai:!!p.ai,count:st.hands[i]?st.hands[i].length:0})),
+    viewers:st.viewers.map(v=>({name:v.name,role:"viewer",
+      participantId:v.participantId||v.id||null})),
+    hand:isPlayer?st.hands[recipient.seat].map(t=>t.slice()):null,
+    redeal:st.redeal?{player:st.redeal.player,count:st.redeal.count,
+      announcing:!!st.redeal.announcing}:null,lastSide:st.lastSide||"R",
+    promotion:st.promotion?{viewerId:st.promotion.viewerId,
+      seat:st.promotion.seat,approvals:[...st.promotion.approvals]}:null,
+    roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null
+  };
+}
+/* Viewer promotion: vacant seat + request + approval of ALL
+   remaining playing players. Viewer inherits seat/team/hand. */
+function mpVacate(st,seat){
+  if(!st.players[seat]) return false;
+  st.players[seat].vacant=true; st.revision++; return true;
+}
+function mpRequestPromotion(st,viewerId,seat){
+  const v=st.viewers.find(x=>x.id===viewerId);
+  if(!v||!st.players[seat]||!st.players[seat].vacant||st.promotion) return false;
+  st.promotion={viewerId,seat,approvals:new Set()}; st.revision++;
+  return true;
+}
+function mpApprovePromotion(st,seat){
+  const pr=st.promotion; if(!pr) return false;
+  const pl=st.players[seat];
+  if(!pl||pl.role!=="player"||pl.vacant||seat===pr.seat) return false;
+  pr.approvals.add(seat); st.revision++;
+  const needed=st.players.filter(p=>p.role==="player"&&!p.vacant&&p.seat!==pr.seat)
+    .map(p=>p.seat);
+  if(needed.every(s=>pr.approvals.has(s))){
+    const vi=st.viewers.findIndex(v=>v.id===pr.viewerId);
+    const v=st.viewers.splice(vi,1)[0];
+    st.players[pr.seat]={id:v.id,participantId:v.participantId||v.id,
+      name:v.name,seat:pr.seat,role:"player",ai:false,
+      vacant:false,team:st.cfg.teams?mpTeamOf(pr.seat):null};
+    st.promotion=null; st.revision++;
+    return "promoted";
+  }
+  return "pending";
+}
+/* Honest AI for simulated seats: own hand + public chain/counts/
+   pass-voids only (same spirit as cpuChoose, N players). */
+function mpChoose(st,pl){
+  const moves=mpLegal(st,pl); if(!moves.length) return null;
+  let best=null,bestScore=-1e9;
+  for(const m of moves){
+    const rest=st.hands[pl].filter((_,i)=>i!==m.idx);
+    if(!rest.length) return m;
+    const e=mpEnds(st);
+    const newEnd=!e?m.tile[1]:(m.tile[0]===(m.side==="L"?e.L:e.R)?m.tile[1]:m.tile[0]);
+    const otherEnd=!e?m.tile[0]:(m.side==="L"?e.R:e.L);
+    const distinct=new Set(rest.flat()).size;
+    const answer=rest.filter(t=>t.includes(newEnd)||t.includes(otherEnd)).length;
+    let sc=pips(m.tile)*2+(m.tile[0]===m.tile[1]?7:0)+distinct*3+answer*2.5;
+    if(newEnd===otherEnd) sc+=3;
+    sc+=Math.random()*0.6;
+    if(sc>bestScore){bestScore=sc;best=m;}
+  }
+  return best;
+}
+/* ---- MP local-simulation UI adapter (seat 0 = Farouk) ---- */
+function mpSyncGlobals(){
+  chainSeq=MP.chain.map(t=>t.slice());
+  hand=(MP.hands[0]||[]).map(t=>t.slice());
+  boneyardCount=MP.boneyard.length;
+  boneyardReserve=MP.mode==="2p";
+  lastMoveSide=MP.lastSide||"R";
+  rowLen=chooseRowLen();
+  const built=buildChain(chainSeq,rowLen);
+  placements=built.placements; endsState=built.ends;
+}
+function mpSeatsForRender(){
+  const pos=MP.mode==="2p"?{1:"top"}:MP.mode==="3p"?{1:"left",2:"right"}
+    :{1:"left",2:"top",3:"right"};
+  return MP.players.slice(1).map(p=>[pos[p.seat],p.name,
+    MP.hands[p.seat]?MP.hands[p.seat].length:0,
+    MP.cfg.teams?(p.team===0?L10n().yourTeam:""):"",p.participantId||null]);
+}
+function mpScoreRows(){
+  if(MP.cfg.teams) return [
+    [MP.players[0].name+" + "+MP.players[2].name,MP.scores[0]],
+    [MP.players[1].name+" + "+MP.players[3].name,MP.scores[1]]];
+  return MP.players.map((p,i)=>[p.name,MP.scores[i]]);
+}
+function mpMessage(){
+  const ar=lang==="ar";
+  if(MP.phase==="vote"){
+    const cast=Object.keys(MP.votes).length;
+    return `<b dir="rtl" lang="ar">القفلة على إيد ولا على إيدين؟</b> `+
+      `<span dir="rtl" lang="ar">تصويت ${cast}/${MP.cfg.players}، المشاهدين ما بيصوتوش، 2-2 يعني قفل على إيد</span> · `+
+      `Vote ${cast}/${MP.cfg.players}, viewers don't vote, 2-2 = one hand`;
+  }
+  if(MP.phase==="redeal"&&MP.redeal)
+    return MP.redeal.player===0
+      ? `<b dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني؟</b> Five doubles, your call.`
+      : `<b>${MP.players[MP.redeal.player].name}:</b> <span dir="rtl" lang="ar">معايا خمس بفات يا نجم، وزّع تاني</span>, Five doubles, champ, deal again.`;
+  if(MP.phase==="matchEnd"){
+    const w=MP.cfg.teams
+      ? (MP.scores[0]>=101?mpScoreRows()[0][0]:mpScoreRows()[1][0])
+      : MP.players[MP.scores.findIndex(v=>v>=101)].name;
+    return ar
+      ? `<b>${w} كسب الماتش ${MP.scores.join("-")}.</b> <button data-mp="newmatch">ماتش جديد</button>`
+      : `<b>${w} wins the match ${MP.scores.join("-")}.</b> <button data-mp="newmatch">New match</button>`;
+  }
+  if(MP.phase==="roundEnd"){
+    const r=MP.roundResult;
+    if(ar){
+      const who=r.winner===null?"قفلة، تعادل، مفيش نقط":
+        (r.kind==="blocked"?"قفلة، ":"")+
+        (MP.cfg.teams?mpScoreRows()[r.winner][0]:MP.players[r.winner].name)+
+        ` خد ${r.pts} (فاضل ${r.left.join(" قصاد ")})`;
+      return `<b>جولة ${MP.round}: ${who}.</b> النتيجة ${MP.scores.join("-")}. `+
+        `<button data-mp="nextround">الجولة اللي بعدها</button>`;
+    }
+    const who=r.winner===null?"Blocked, tied, no points":
+      (r.kind==="blocked"?"Blocked, ":"")+
+      (MP.cfg.teams?mpScoreRows()[r.winner][0]:MP.players[r.winner].name)+
+      ` takes ${r.pts} (left ${r.left.join(" vs ")})`;
+    return `<b>Round ${MP.round}: ${who}.</b> Score ${MP.scores.join("-")}. `+
+      `<button data-mp="nextround">Next round</button>`;
+  }
+  if(MP.turn!==0) return ar
+    ? `<b>${MP.players[MP.turn].name} بيفكر…</b>`
+    : `<b>${MP.players[MP.turn].name} is thinking…</b>`;
+  if(MP.forced) return ar
+    ? `<b>انت بتفتح بـ${tileName(MP.hands[0].find(t=>tileKey(t)===MP.forced))}.</b> اسحبها على الطاولة.`
+    : `<b>You open with ${tileName(MP.hands[0].find(t=>tileKey(t)===MP.forced))}.</b> Drag it to the table.`;
+  if(!MP.chain.length) return ar
+    ? `<b>انت كسبت الجولة اللي فاتت، افتح بأي قطعة.</b>`
+    : `<b>You won the last round, open with any tile.</b>`;
+  if(mpLegal(MP,0).length) return ar
+    ? `<b>دورك.</b> اسحب قطعة منورة ناحية طرف مفتوح.`
+    : `<b>Your turn.</b> Drag a highlighted tile toward an open end.`;
+  if(MP.boneyard.length) return ar
+    ? `<b>مفيش قطعة تنفع، اسحب بالترتيب من طرف السحب المنور.</b>`
+    : `<b>No playable tile, draw in order from the glowing boneyard end.</b>`;
+  return ar
+    ? `<b>مفيش قطعة تنفع.</b> <button data-mp="pass">عدّي</button>`
+    : `<b>No playable tile.</b> <button data-mp="pass">Pass</button>`;
+}
+function mpProceed(){
+  mpSyncGlobals(); render();
+  if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner) f4tBroadcast();
+  const token=mpToken;
+  if(MP.phase==="vote") return; // human vote completes it
+  if(MP.phase==="redeal"&&MP.redeal){
+    if(MP.redeal.announcing) return; // message already showing, once
+    if(MP.redeal.player!==0&&
+       !(typeof F4T!=="undefined"&&F4T.active&&
+         !MP.players[MP.redeal.player].ai)){
+      MP.redeal.announcing=true; render(); // show to everyone, 5 seconds
+      if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner) f4tBroadcast();
+      setTimeout(()=>{
+        if(!MP||token!==mpToken||MP.phase!=="redeal"||!MP.redeal) return;
+        mpToken++; mpResolveRedeal(MP,true,null); // then redeal happens
+        playSound("draw"); mpProceed();
+      },REDEAL_ANNOUNCE_MS);
+    }
+    return;
+  }
+  if(MP.phase==="playing"&&MP.turn!==0&&
+     !(typeof F4T!=="undefined"&&F4T.active&&!MP.players[MP.turn].ai))
+    setTimeout(()=>mpAiTurn(token),700);
+}
+function mpAiTurn(token){
+  if(!MP||token!==mpToken||MP.phase!=="playing"||MP.turn===0) return;
+  const seat=MP.turn, mv=mpChoose(MP,seat);
+  if(mv){ mpApply(MP,seat,mv.idx,mv.side); playSound("place"); }
+  else if(MP.boneyard.length){ mpDraw(MP,seat); playSound("draw");
+    mpSyncGlobals(); render();
+    setTimeout(()=>mpAiTurn(token),500); return; }
+  else { mpPass(MP,seat); playSound("pass"); }
+  mpProceed();
+}
+function mpHumanPlay(idx,side){
+  if(!MP||MP.turn!==0) return false;
+  if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+    const t=MP.hands[0][idx]; if(!t) return false;
+    f4tIntent("play",{tile:tileKey(t),side}); playSound("place");
+    if(navigator.vibrate)navigator.vibrate(12);
+    return true; }
+  if(!mpApply(MP,0,idx,side)){ playSound("invalid"); render(); return false; }
+  playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
+  mpProceed(); return true;
+}
+function mpStartMatch(){
+  mpToken++;
+  MP=mpNewMatch(mode,null,["Viewer"],null);
+  if(MP.phase==="vote"){
+    // simulated seated players vote first; Farouk's vote completes it
+    mpVote(MP,1,"hands"); mpVote(MP,2,"hand"); mpVote(MP,3,"hands");
+    chainSeq=[]; hand=[]; boneyardCount=0; boneyardReserve=false;
+    rowLen=chooseRowLen();
+    const built=buildChain(chainSeq,rowLen);
+    placements=built.placements; endsState=built.ends;
+    render(); return;
+  }
+  mpStartRound(MP,null,"highest");
+  mpProceed();
+}
+document.getElementById("voteOverlay").addEventListener("click",e=>{
+  const b=e.target.closest("[data-vote]"); if(!b||!MP||MP.phase!=="vote") return;
+  if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+    f4tIntent("vote",{choice:b.dataset.vote});
+    MP.votes[0]=b.dataset.vote; render(); return; }
+  if(mpVote(MP,0,b.dataset.vote)){
+    playSound("place");
+    if(MP.phase==="dealing") mpStartRound(MP,null,"highest");
+    mpProceed();
+  }
+});
+
+
+/* One continuous snake: endpoint-anchored. Each tile's entry edge
+   touches the previous tile's exit edge; corner tiles bridge the
+   rows flush. No stacked rows, no gaps (2px seam overlap). */
+/* The snake wraps to fit the felt aspect (like a real table):
+   wide felt -> long rows, narrow -> more turns. Variant is chosen
+   at deal/reset time; logical values/ends are identical.
+   PURE RECOMPUTE: placements are derived from the moves list
+   (chainSeq, L->R oriented values) from scratch every render , 
+   no cumulative offsets, so a 28-tile chain cannot drift. */
+const ROW_LENS=[5,7,10,4];
+function turnsFor(rowLen,n){
+  const turns={}; let i=rowLen, horiz="W";
+  while(i<n){ turns[i]="S"; if(i+1<n) turns[i+1]=horiz;
+    horiz=horiz==="W"?"E":"W"; i+=rowLen+1; }
+  return turns;
+}
+let chainSeq=[], rowLen=5, lastMoveSide="R", boneyardReserve=false;
+const _chainCache=new Map();
+function buildChain(seq,rowLen){
+  const _key=(seq||chainSeq).map(t=>t.join("-")).join(",")+"|"+(rowLen||5);
+  if(_chainCache.has(_key)) return _chainCache.get(_key);
+  const _out=buildChainRaw(seq,rowLen);
+  if(_chainCache.size>24)_chainCache.clear();
+  _chainCache.set(_key,_out); return _out;
+}
+function buildChainRaw(seq,rowLen){
+  seq=seq||chainSeq; rowLen=rowLen||5;
+  if(!seq.length) return {placements:[],ends:{
+    L:{exit:{x:0,y:0},dir:{x:-1,y:0},value:null},
+    R:{exit:{x:0,y:0},dir:{x:1,y:0},value:null}}};
+  const turns=turnsFor(rowLen,seq.length);
+  const DIRS={E:{x:1,y:0},W:{x:-1,y:0},S:{x:0,y:1},N:{x:0,y:-1}};
+  const [fa,fb]=seq[0], fdbl=fa===fb;
+  let dir=DIRS.E;
+  const out=[{cx:0,cy:0,orient:fdbl?"v":"h",va:fa,vb:fb}];
+  let exit={x:fdbl?BW/2:BL/2,y:0};
+  for(let i=1;i<seq.length;i++){
+    const [entry,exitVal]=seq[i], turn=turns[i];
+    let cx,cy,orient,va,vb;
+    if(turn){
+      const nd=DIRS[turn];
+      const prevLast={x:exit.x-dir.x*BW/2,y:exit.y-dir.y*BW/2};
+      const firstHalf={x:prevLast.x+dir.x*BW,y:prevLast.y+dir.y*BW};
+      cx=firstHalf.x+nd.x*BW/2; cy=firstHalf.y+nd.y*BW/2;
+      orient=nd.x?"h":"v";
+      if(orient==="h"){ if(nd.x>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
+      else{ if(nd.y>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
+      exit={x:cx+nd.x*BL/2,y:cy+nd.y*BL/2};
+      dir=nd;
+    }else if(entry===exitVal){ // double, crosswise
+      cx=exit.x+dir.x*(BW/2-OV); cy=exit.y+dir.y*(BW/2-OV);
+      orient=dir.x?"v":"h"; va=vb=entry;
+      exit={x:cx+dir.x*BW/2,y:cy+dir.y*BW/2};
+    }else{
+      cx=exit.x+dir.x*(BL/2-OV); cy=exit.y+dir.y*(BL/2-OV);
+      orient=dir.x?"h":"v";
+      if(orient==="h"){ if(dir.x>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
+      else{ if(dir.y>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
+      exit={x:cx+dir.x*BL/2,y:cy+dir.y*BL/2};
+    }
+    out.push({cx,cy,orient,va,vb});
+  }
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  out.forEach(p=>{
+    const w=p.orient==="v"?BW:BL, h=p.orient==="v"?BL:BW;
+    minX=Math.min(minX,p.cx-w/2);maxX=Math.max(maxX,p.cx+w/2);
+    minY=Math.min(minY,p.cy-h/2);maxY=Math.max(maxY,p.cy+h/2);
+  });
+  const shx=-(minX+maxX)/2, shy=-(minY+maxY)/2;
+  out.forEach(p=>{p.cx+=shx;p.cy+=shy;});
+  const first=out[0];
+  return {placements:out,ends:{
+    L:{exit:{x:first.cx-(fdbl?BW:BL)/2,y:first.cy},dir:{x:-1,y:0},value:seq[0][0]},
+    R:{exit:{x:exit.x+shx,y:exit.y+shy},dir:{x:dir.x,y:dir.y},value:seq[seq.length-1][1]}
+  }};
+}
+function chooseRowLen(){
+  setUnit();
+  const felt=document.getElementById("felt");
+  const W=felt.clientWidth||800,H=felt.clientHeight||450;
+  const opp=handWidthPx()*0.82*0.80;
+  const seats=MODES[mode].seats;
+  const rectW=W-(seats.some(s=>s[0]==="left")?2*opp+18:12)
+              -(seats.some(s=>s[0]==="right")?2*opp+18:(boneyardReserve?pileWidthPx()+26:12));
+  const rectH=H-(seats.some(s=>s[0]==="top")?44+opp:52)-34;
+  let best=5,bestBs=-1;
+  /* Long chain on a small felt (28 @ 400x300): cap lanes at 3
+     (rowLen>=9) and let the camera pan, instead of many thin lanes
+     shrinking tiles below readability.
+     Lanes-cap-3 sufficiency (28 tiles, rowLen=10): turns fall at
+     indices 10 and 21, so the chain is exactly 3 horizontal lanes
+     (10 + 11 + 7 tiles incl. corner tiles) joined by 2 vertical
+     corner segments, no 4th lane can appear. Lane pitch is
+     BL+BW=156 units, so chain height <= 2*156+BW+thickness = 370
+     units and width <= 11*BL = 1144 units before doubles (which
+     only shorten a lane, BW<BL), bounded, overlap-free (verified
+     in self-test), and any excess over the play rect is camera
+     pan at the 34px board floor, never further shrink. */
+  const lanes=chainSeq.length>=24&&(W<=520||H<=360)?ROW_LENS.filter(rl=>rl>=9):ROW_LENS;
+  lanes.forEach(rl=>{
+    const b=buildChain(chainSeq,rl);
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    b.placements.forEach(p=>{const w=p.orient==="v"?BW:BL,h=p.orient==="v"?BL:BW;
+      minX=Math.min(minX,p.cx-w/2);maxX=Math.max(maxX,p.cx+w/2);
+      minY=Math.min(minY,p.cy-h/2);maxY=Math.max(maxY,p.cy+h/2);});
+    const cw=maxX-minX+BL, ch=maxY-minY+BL;
+    const bs=Math.max(Math.min(rectW/cw,rectH/ch),Math.min(rectW/ch,rectH/cw));
+    if(bs>bestBs){bestBs=bs;best=rl;}
+  });
+  return best;
+}
+function reset(){
+  if(mode==="cpu"){
+    G=newMatchState(); MP=null; mpToken++; startGameRound("highest");
+    return;
+  }
+  G=null; gameToken++; mpStartMatch();
+}
+const ends=()=>chainSeq.length?({L:endsState.L.value,R:endsState.R.value}):({L:null,R:null});
+const playable=t=>{
+  if(MP){ if(MP.phase!=="playing"||MP.turn!==0) return false;
+    if(MP.forced&&tileKey(t)!==MP.forced) return false;
+    if(!chainSeq.length) return true; }
+  if(G){ if(G.phase!=="playing"||G.turn!==0) return false;
+    if(G.forced&&tileKey(t)!==G.forced) return false;
+    if(!chainSeq.length) return true; }
+  const e=ends();return t[0]===e.L||t[1]===e.L||t[0]===e.R||t[1]===e.R;};
+/* Layout: gameplay first. Seat strips (top partner row, side
+   columns, boneyard) are reserved OUTSIDE the chain area; the snake
+   is centered and scaled inside the remaining play rect only, so no
+   board tile ever sits under/behind opponent backs. */
+let boardScale=1, LAYOUT=null;
+function chainBBox(){
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  placements.forEach(p=>{
+    const w=p.orient==="v"?BW:BL, h=p.orient==="v"?BL:BW;
+    minX=Math.min(minX,p.cx-w/2);maxX=Math.max(maxX,p.cx+w/2);
+    minY=Math.min(minY,p.cy-h/2);maxY=Math.max(maxY,p.cy+h/2);
+  });
+  return {w:maxX-minX,h:maxY-minY};
+}
+/* Portrait/narrow felt: rotate the whole snake 90° so it uses the
+   tall space instead of being crushed horizontally. Logical game
+   state is untouched; only rendering transforms. */
+function xform(p){
+  if(!LAYOUT||!LAYOUT.rot) return p;
+  return {cx:-p.cy, cy:p.cx,
+    orient:p.orient==="v"?"h":"v",
+    va:p.orient==="v"?p.vb:p.va,
+    vb:p.orient==="v"?p.va:p.vb};
+}
+function computeLayout(){
+  const felt=document.getElementById("felt");
+  const W=felt.clientWidth,H=felt.clientHeight;
+  const handW=handWidthPx();
+  setUnit();
+  const seats=MODES[mode].seats;
+  const portrait=hyst("portrait",W<H*1.05,W-H*1.05); // 6px hysteresis
+  const hasTop=seats.some(([pos])=>pos==="top");
+  // Portrait: side seats move to the top corners, so they no longer
+  // reserve side strips, the chain gets the full width.
+  const hasLeft=!portrait&&seats.some(([pos])=>pos==="left");
+  const hasRight=!portrait&&seats.some(([pos])=>pos==="right");
+  const hasSideTop=portrait&&seats.some(([pos])=>pos!=="top");
+  const maxSide=portrait?0:Math.max(0,...seats.filter(([pos])=>pos!=="top").map(s2=>s2[2]));
+  const bb=chainBBox();
+  // Opponent short side ~63% of hand: readable real tiles at every
+  // size. Iterate so it also stays below the ACTUAL board tile.
+  const topCount=Math.max(0,...seats.filter(s=>s[0]==="top").map(s=>s[2]));
+  let opp=handW*0.82*0.80, bs=1, rect=null, rot=false, topFlat=true;
+  for(let i=0;i<4;i++){
+    const oppR=Math.max(opp,14); // reserve for actual rendered backs
+    const leftR=hasLeft?2*oppR+18:12;
+    const rightR=hasRight?2*oppR+18:(boneyardReserve?pileWidthPx()+26:12);
+    // Top backs lie flat (height = short side) to save vertical
+    // space, unless the flat row would crush them, then they stand.
+    topFlat=!hasTop||((W-leftR-rightR)*0.96/(2*topCount)>=opp*0.85);
+    const short=H<300;
+    const backH=Math.max(hasTop?(topFlat?opp:2*opp):0, hasSideTop?opp:0);
+    const seatTop=(stageSize().w<stageSize().h*1.05)?(stageSize().w<360||stageSize().h<420?62:82):7; // CSS portrait offset, below named HUD
+    /* Reserve the named score HUD too: board/seat labels start
+       below it instead of sliding underneath at iframe sizes. */
+    const topR=(hasTop||hasSideTop||hasLeft||hasRight)
+      ? Math.max((short?(H>=240?72:30):(portrait?118:54))+backH+(short?2:8),
+                 seatTop+27+backH+6)  // actual seat extent incl. label
+      : (short?30:52);
+    const botR=short?16:34;
+    rect={x0:leftR,y0:topR,x1:W-rightR,y1:H-botR};
+    const rectW=rect.x1-rect.x0, rectH=rect.y1-rect.y0;
+    rot=rectW<rectH*0.95 && bb.w>bb.h;
+    const chainW=(rot?bb.h:bb.w)+BL, chainH=(rot?bb.w:bb.h)+BL; // ghost room
+    /* Board floor ~34px short side (pips stay readable); below the
+       fit scale the camera pans to the active end instead of
+       shrinking further. Scale only ever down, never above 1. */
+    /* Board floor ONLY raises scale (34px min short side); it never
+       lowers a larger fit scale. Excess is handled by camera pan. */
+    bs=Math.max(34/BW,Math.min(1,(0.82*handW)/BW, rectW/chainW, rectH/chainH));
+    const wide=W>=900;
+    const cap=(BW*bs)*(wide?0.70:0.80); // wide: opp ~0.70x board
+    const colCap=maxSide?(H-76)/maxSide-3:1e9;
+    const next=Math.max(12,Math.min(handW*0.82*0.80,cap,colCap,wide?34:1e9));
+    if(Math.abs(next-opp)<0.5){opp=next;break;}
+    opp=next;
+  }
+  boardScale=bs;
+  /* Camera pan: if the floored chain exceeds the play rect, center
+     the ACTIVE end (last played side) and clamp so the chain still
+     covers the rect, no empty gap, no further shrink. */
+  const bb2=chainBBox();
+  const dispW=(rot?bb2.h:bb2.w)*bs, dispH=(rot?bb2.w:bb2.h)*bs;
+  const rectW=rect.x1-rect.x0, rectH=rect.y1-rect.y0;
+  let pan={x:0,y:0};
+  /* Auto-pan to the ACTIVE end at turn start (render after a move /
+     reset), keeping a 28px margin around it inside the play rect
+     whenever the chain geometry allows. */
+  const PAN_MARGIN=28;
+  if(dispW>rectW||dispH>rectH){
+    const st=endsState[lastMoveSide]||endsState.R;
+    const ae=rot?{x:-st.exit.y,y:st.exit.x}:st.exit;
+    const mx=Math.max(0,(dispW-rectW)/2),my=Math.max(0,(dispH-rectH)/2);
+    const wantX=-ae.x*bs, wantY=-ae.y*bs;
+    pan.x=dispW>rectW?Math.max(-mx-PAN_MARGIN,Math.min(mx+PAN_MARGIN,wantX)):0;
+    pan.y=dispH>rectH?Math.max(-my-PAN_MARGIN,Math.min(my+PAN_MARGIN,wantY)):0;
+    // clamp so active end keeps margin from rect edges if possible
+    const ax=rectW/2+pan.x+ae.x*bs, ay=rectH/2+pan.y+ae.y*bs;
+    if(dispW>rectW){ if(ax<PAN_MARGIN)pan.x+=PAN_MARGIN-ax;
+                     if(ax>rectW-PAN_MARGIN)pan.x-=(ax-(rectW-PAN_MARGIN)); }
+    if(dispH>rectH){ if(ay<PAN_MARGIN)pan.y+=PAN_MARGIN-ay;
+                     if(ay>rectH-PAN_MARGIN)pan.y-=(ay-(rectH-PAN_MARGIN)); }
+  }
+  LAYOUT={opp,rect,W,H,hasTop,hasLeft,hasRight,rot,handW,topFlat,portrait,pan,
+          panning:pan.x!==0||pan.y!==0};
+  return LAYOUT;
+}
+let camExtra={x:0,y:0}; // drag-near-edge auto-pan offset (reset each render/turn)
+const boardOrigin=()=>{
+  if(!LAYOUT) computeLayout();
+  const r=LAYOUT.rect;
+  return {x:(r.x0+r.x1)/2+LAYOUT.pan.x+camExtra.x,y:(r.y0+r.y1)/2+LAYOUT.pan.y+camExtra.y};
+};
+
+function render(){
+  camExtra={x:0,y:0}; // edge auto-pan offset resets each turn/render
+  const m=MODES[mode];
+  const scoreEl=document.getElementById("score"); scoreEl.innerHTML="";
+  const scoreRows=(MP?mpScoreRows():G?[["Farouk",G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
+    .map(([names,pts])=>[names.split(" + ").map(displayName).join(" + "),pts]);
+  scoreRows.forEach(([names,pts])=>{
+    const row=document.createElement("div"); row.className="score-row";
+    const nm=document.createElement("span"); nm.className="score-names"; nm.textContent=names; nm.title=names;
+    const sc=document.createElement("b"); sc.textContent=pts;
+    row.append(nm,sc); scoreEl.appendChild(row);
+  });
+  document.getElementById("hudmeta").textContent=MP
+    ? `${L10n().firstTo} · ${typeof F4T!=="undefined"&&F4T.active?"Free4Talk":L10n().room+" "+MP.roomCode}`+
+      (MP.cfg.teams&&MP.teamBlockRule?` · ${MP.teamBlockRule==="hands"?L10n().lockHands:L10n().lockHand}`:"")+
+      (MP.viewers.length?` · 👁 ${MP.viewers.length}`:"")
+    : L10n().meta[mode];
+  document.getElementById("modenote").textContent=L10n().meta[mode];
+  const e=ends();
+  document.getElementById("turnpill").innerHTML=MP
+    ? (MP.phase==="vote"?(lang==="ar"?"تصويت القفلة":"Block vote")
+       : MP.phase!=="playing"?`${L10n().round} ${MP.round} · ${MP.scores.join("-")}`
+       : !chainSeq.length?(MP.turn===0?L10n().openRound:L10n().opens(MP.players[MP.turn].name))
+       : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${MP.turn===0?L10n().yourTurn:MP.players[MP.turn].name}`)
+    : G
+    ? (G.phase!=="playing"?`${L10n().round} ${G.round} · ${G.scores[0]}-${G.scores[1]}`
+       : !chainSeq.length?(G.turn===0?L10n().openRound:L10n().opens(computerName()))
+       : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${G.turn===0?L10n().yourTurn:computerName()}`)
+    : `${L10n().openEnds(e.L,e.R)}${lang==="ar"?"، ":", "}${L10n().yourTurn}`;
+  if(MP) document.getElementById("hint").innerHTML=mpMessage();
+  else if(G) document.getElementById("hint").innerHTML=gameMessage();
+  document.getElementById("mecount").textContent=L10n().tiles(hand.length);
+  /* Redeal front message: Arabic main, chic English underneath.
+     Buttons only for the human holder; the computer's claim shows
+     the same card (attributed) and resolves itself after a beat. */
+  const ro=document.getElementById("redealOverlay");
+  const rd=MP&&MP.phase==="redeal"?MP.redeal:G&&G.phase==="redeal"?G.redeal:null;
+  ro.classList.toggle("open",!!rd);
+  if(rd){
+    document.getElementById("redealWho").innerHTML=
+      rd.player===0
+        ? `<span dir="rtl" lang="ar">فاروق · إيدك</span> · Farouk, your hand`
+        : `<span dir="rtl" lang="ar">${MP?MP.players[rd.player].name:"الكمبيوتر"} بيقول</span> · ${MP?MP.players[rd.player].name:"Computer"} says`;
+    document.getElementById("redealBtns").style.display=
+      rd.player===0&&!rd.announcing?"flex":"none";
+  }
+  const vo=document.getElementById("voteOverlay");
+  const showVote=!!(MP&&MP.phase==="vote"&&
+    !(typeof F4T!=="undefined"&&F4T.active&&
+      (F4T.assignment?.role==="viewer"||MP.votes[0]!==undefined)));
+  vo.classList.toggle("open",showVote);
+  if(showVote){
+    const cast=Object.entries(MP.votes).map(([seat,v])=>
+      MP.players[seat].name+": "+(v==="hands"?"إيدين":"إيد")).join(" · ");
+    document.getElementById("voteTally").innerHTML=
+      `<span dir="rtl" lang="ar">${cast} · فاروق: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
+      `${cast} · Farouk: ?, majority wins, 2-2 = one hand, viewers don't vote`;
+  }
+
+  /* board snake, placements recomputed pure from chainSeq */
+  const built=buildChain(chainSeq,rowLen);
+  placements=built.placements; endsState=built.ends;
+  const board=document.getElementById("board");
+  const inner=document.getElementById("boardInner"); inner.innerHTML="";
+  computeLayout(); const bs=boardScale;
+  const R=LAYOUT.rect;
+  board.style.left=R.x0+"px"; board.style.top=R.y0+"px";
+  board.style.width=(R.x1-R.x0)+"px"; board.style.height=(R.y1-R.y0)+"px";
+  /* GPU pan: cached placements, one translate3d on the inner layer */
+  inner.style.transform=`translate3d(${LAYOUT.pan.x+camExtra.x}px,${LAYOUT.pan.y+camExtra.y}px,0)`;
+  const o={x:(R.x0+R.x1)/2,y:(R.y0+R.y1)/2}; // tile coords pre-pan
+  placements.forEach((p0,i)=>{
+    const p=xform(p0);
+    const el=tileEl(p.va,p.vb,p.orient);
+    const w=(p.orient==="v"?BW:BL)*bs, faceH=(p.orient==="v"?BL:BW)*bs;
+    el.style.width=w+"px";
+    el.style.left=(o.x-R.x0+p.cx*bs-w/2)+"px";
+    el.style.top=(o.y-R.y0+p.cy*bs-faceH/2)+"px";
+    el.style.zIndex=i+1;
+    inner.appendChild(el);
+  });
+
+  /* Off-screen other-end indicator: when panning hides the far
+     end, point to it (arrow + value) at the rect edge. */
+  document.querySelectorAll(".end-indicator").forEach(el=>el.remove());
+  if(LAYOUT.panning){
+    const otherSide=lastMoveSide==="R"?"L":"R";
+    const st=endsState[otherSide];
+    const oe=LAYOUT.rot?{x:-st.exit.y,y:st.exit.x}:st.exit;
+    const sx=o.x+LAYOUT.pan.x+oe.x*bs, sy=o.y+LAYOUT.pan.y+oe.y*bs;
+    if(sx<R.x0||sx>R.x1||sy<R.y0||sy>R.y1){
+      const ind=document.createElement("button"); ind.className="end-indicator";
+      ind.title=L10n().panEnd;
+      ind.addEventListener("click",()=>{lastMoveSide=otherSide;render();});
+      const arrow=sx<R.x0?"◀":sx>R.x1?"▶":sy<R.y0?"▲":"▼";
+      ind.textContent=arrow+" "+st.value;
+      ind.dataset.side=otherSide;
+      ind.style.left=Math.max(R.x0+4,Math.min(R.x1-52,sx-22))+"px";
+      ind.style.top=Math.max(R.y0+4,Math.min(R.y1-34,sy-14))+"px";
+      document.getElementById("felt").appendChild(ind);
+    }
+  }
+
+  if(LAYOUT.panning&&!document.querySelector(".end-indicator")){
+    const otherSide=lastMoveSide==="R"?"L":"R";
+    const ind=document.createElement("button"); ind.className="end-indicator";
+    ind.textContent="⇄ "+endsState[otherSide].value; ind.dataset.side=otherSide;
+    ind.title=L10n().panOther;
+    ind.style.right="10px"; ind.style.bottom="42px";
+    ind.addEventListener("click",()=>{lastMoveSide=otherSide;render();});
+    document.getElementById("felt").appendChild(ind);
+  }
+
+  /* Opponent rows: backs side by side, NO overlap. Short side is
+     ~63% of hand AND capped below the actual board tile short side;
+     row/column fit caps keep them inside the felt at any size. */
+  const seats=document.getElementById("seats"); seats.innerHTML="";
+  (MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid],si)=>{ const count=G?G.hands[1].length:(MP?count0:count0);
+    // Portrait: side seats relocate to the top corners.
+    const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
+                 :(LAYOUT.portrait&&pos==="right")?"topright":pos;
+    const s=document.createElement("div");
+    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?G.turn===1&&G.phase==="playing":si===0)?" turn":"");
+    const gap=3;
+    let short=LAYOUT.opp;
+    let flat=pos!=="top"||LAYOUT.topFlat;
+    if(pos==="top") // top row fits play width, flat or standing
+      short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.96-(count-1)*gap)/((flat?2:1)*count));
+    /* Compact stack+count fallback: never slivers. Below ~22px (or
+       portrait top corners) show 3 overlapped backs at a readable
+       size; the badge carries the true count. */
+    /* Count-only is DISCARDED: always show 3 backs (min 14px short
+       side) + count badge, even on tiny felts. 6px hysteresis on
+       the compact tier so it cannot flicker on resize jitter. */
+    const compact=hyst("compact"+pos,
+      (LAYOUT.portrait&&pos!=="top")||short<22||(pos!=="top"&&count>=8),short-22);
+    if(compact) short=Math.min(Math.max(short,Math.min(32,LAYOUT.handW*0.82*0.80)),
+                               Math.max(14,BW*boardScale*(LAYOUT.W>=900?0.70:0.80)),
+                               Math.max(14,LAYOUT.opp)); // never exceed reserved strip
+    short=Math.max(14,short);
+    /* Silhouette threshold (documented): 1-tile silhouette + count
+       ONLY when compact AND 3 backs at the 14px minimum cannot fit
+       the seat strip, top seat: play-rect width < 96px flat
+       (3x28+12) or < 54px standing (3x14+12); side seat: play-rect
+       height < 96px (3x28+12). At/above those, always 3 backs +
+       count. Compact itself engages below 22px short side, in
+       portrait top corners, or for 9+ tile side columns. */
+    const stripFit=pos==="top"
+      ? (LAYOUT.rect.x1-LAYOUT.rect.x0)>=3*(flat?28:14)+12
+      : (LAYOUT.rect.y1-LAYOUT.rect.y0)>=3*28+12;
+    if(compact&&pos==="top") flat=true; // 3 compact backs lie flat, fit top strip
+    const shown=compact?(stripFit?Math.min(3,count):1):count;
+    const w=flat?short*2:short;
+    const orient=flat?"h":"v";
+    let tiles="";
+    for(let i=0;i<shown;i++)
+      tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
+    const col=pos!=="top"&&!LAYOUT.portrait;
+    s.innerHTML=`<div class="who${si===0?" turnring":""}"><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${count}</span></div>
+      <div class="opp-row${col?" col":""}${compact?" stack":""}" style="--stack-overlap:${Math.round(short*0.95)}px">${tiles}</div>`;
+    s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
+    if(typeof F4T!=="undefined"&&F4T.active&&pid){
+      const nm=s.querySelector(".name"); nm.textContent="";
+      nm.appendChild(f4tProfileFrame(pid,"avatar","f4t-avatar"));
+      nm.appendChild(f4tProfileFrame(pid,"name","f4t-name")); }
+    if(col) s.style.top=((LAYOUT.rect.y0+LAYOUT.rect.y1)/2)+"px";
+    seats.appendChild(s);
+  });
+
+  /* boneyard: ordered row on the side, draw in order from ONE end */
+  const by=document.getElementById("boneyard"); by.innerHTML="";
+  if((MP?MP.mode==="2p":m.boneyard)&&boneyardReserve){
+    const wrap=document.createElement("div"); wrap.className="boneyard";
+    wrap.innerHTML=`<div class="who">${L10n().boneyard} <span class="badge" id="bycount">${boneyardCount}</span></div><div class="pile" id="pile"></div><div class="draw-note">${L10n().drawNote}</div>`;
+    by.appendChild(wrap);
+    const pile=wrap.querySelector("#pile");
+    const feltH=document.getElementById("felt").clientHeight;
+    // Same proportional unit as everything else; standing tiles
+    // overlap in depth (visible slice each) so the ordered row
+    // fits any felt height without shrinking to slivers.
+    const pileW=pileWidthPx(), tileH=pileW*0.53;
+    const slice=Math.max(9,Math.min(tileH,(feltH-150)/Math.max(1,boneyardCount)));
+    for(let i=0;i<boneyardCount;i++){
+      const isEnd=i===boneyardCount-1;
+      const el=backEl("h",pileW);
+      el.classList.add(isEnd?"draw-end":"inert");
+      if(i>0) el.style.marginTop=(-(tileH-slice))+"px";
+      el.style.zIndex=i+1;
+      if(isEnd){ el.title=L10n().drawTitle; el.addEventListener("pointerdown",ev=>startDraw(ev,el)); }
+      pile.appendChild(el);
+    }
+  }
+
+  /* hand */
+  const h=document.getElementById("hand"); h.innerHTML="";
+  h.classList.toggle("two-rows",handRows()===2);
+  h.classList.toggle("three-rows",handRows()===3);
+  if(typeof F4T!=="undefined"&&F4T.active&&MP){
+    // Score names are Free4Talk profile iframes, never scraped text.
+    const rows=[...scoreEl.querySelectorAll(".score-row")];
+    const groups=MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i]);
+    rows.forEach((row,ri)=>{ const nm=row.querySelector(".score-names");
+      nm.textContent=""; (groups[ri]||[]).forEach((seat,gi)=>{
+        if(gi) nm.appendChild(document.createTextNode(" + "));
+        const pid=MP.players[seat]?.participantId;
+        if(pid) nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
+        else nm.appendChild(document.createTextNode(MP.players[seat]?.name||"")); }); });
+    const me=document.getElementById("meName");
+    if(F4T.me?.id&&me.dataset.pid!==F4T.me.id){ me.dataset.pid=F4T.me.id;
+      me.textContent=""; me.appendChild(f4tProfileFrame(F4T.me.id,"avatar","f4t-avatar"));
+      me.appendChild(f4tProfileFrame(F4T.me.id,"name","f4t-name")); }
+    f4tRenderStatus();
+  }
+  hand.forEach((t,i)=>{
+    const el=tileEl(t[0],t[1],"v",playable(t)?"playable":"dim");
+    el.dataset.idx=i;
+    if(playable(t)) el.addEventListener("pointerdown",ev=>startDrag(ev,el,t,i));
+    h.appendChild(el);
+  });
+}
+
+/* ================= physical sounds v2 (Web Audio, quiet, randomized) ================= */
+let AC=null,muted=false;
+/* iOS/iframe audio: resume AudioContext on the FIRST touch/click/key
+   INSIDE this iframe document (a gesture in the Free4Talk parent
+   does not unlock audio here). */
+function unlockAudio(){ try{ac();}catch(e){} }
+["pointerdown","touchend","keydown"].forEach(t=>
+  document.addEventListener(t,unlockAudio,{once:true,capture:true,passive:true}));
+const rndF=()=>1+(Math.random()*0.1-0.05);
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended") AC.resume(); return AC; }
+function noiseBuf(ctx,dur){ const b=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);
+  const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+function env(ctx,t,peak,decay){ const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+decay); return g; }
+const SND={
+  place(){ const ctx=ac(),t=ctx.currentTime;
+    const src=ctx.createBufferSource(); src.buffer=noiseBuf(ctx,0.05);
+    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=2000*rndF(); bp.Q.value=1.1;
+    src.connect(bp).connect(env(ctx,t,0.20,0.055)).connect(ctx.destination); src.start(t);
+    const o=ctx.createOscillator(); o.type="triangle"; o.frequency.value=200*rndF();
+    o.connect(env(ctx,t,0.22,0.09)).connect(ctx.destination); o.start(t); o.stop(t+0.12); },
+  draw(){ const ctx=ac(),t=ctx.currentTime;
+    const src=ctx.createBufferSource(); src.buffer=noiseBuf(ctx,0.28);
+    const lp=ctx.createBiquadFilter(); lp.type="lowpass";
+    lp.frequency.setValueAtTime(900*rndF(),t); lp.frequency.exponentialRampToValueAtTime(2600,t+0.16);
+    lp.frequency.exponentialRampToValueAtTime(700,t+0.27);
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(0.07,t+0.09); g.gain.linearRampToValueAtTime(0.0001,t+0.28);
+    src.connect(lp).connect(g).connect(ctx.destination); src.start(t); },
+  pass(){ const ctx=ac(),t=ctx.currentTime;
+    const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=160*rndF();
+    o.connect(env(ctx,t,0.20,0.11)).connect(ctx.destination); o.start(t); o.stop(t+0.14);
+    const src=ctx.createBufferSource(); src.buffer=noiseBuf(ctx,0.03);
+    const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=900;
+    src.connect(lp).connect(env(ctx,t,0.08,0.04)).connect(ctx.destination); src.start(t); },
+  win(){ const ctx=ac(),t=ctx.currentTime;
+    [440,660].forEach((f,i)=>{ const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=f*rndF();
+      const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1800;
+      o.connect(lp).connect(env(ctx,t+i*0.14,0.10,0.55)).connect(ctx.destination);
+      o.start(t+i*0.14); o.stop(t+i*0.14+0.6); }); },
+  invalid(){ const ctx=ac(),t=ctx.currentTime;
+    const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=130*rndF();
+    o.connect(env(ctx,t,0.13,0.10)).connect(ctx.destination); o.start(t); o.stop(t+0.13); }
+};
+function playSound(name){ if(muted||(typeof F4T!=="undefined"&&F4T.minimized)) return false; SND[name](); return true; }
+
+/* ================= drag & drop to the snake ends ================= */
+let activeDragCancel=null; // resize/blur/pointer-leaving cancels cleanly
+function ghostSpec(side,t){
+  if(!chainSeq.length){
+    if(side!=="R") return null;
+    const dbl=t[0]===t[1];
+    return {cx:0,cy:0,orient:dbl?"v":"h",va:t[0],vb:t[1],along:dbl?BW:BL,other:t[1]};
+  }
+  const st=endsState[side], endVal=st.value, dir=st.dir;
+  if(t[0]!==endVal&&t[1]!==endVal) return null;
+  const other=t[0]===endVal?t[1]:t[0];
+  const dbl=t[0]===t[1];
+  const along=dbl?BW:BL;
+  const cx=st.exit.x+dir.x*(along/2-OV), cy=st.exit.y+dir.y*(along/2-OV);
+  const orient=dbl?(dir.x?"v":"h"):(dir.x?"h":"v");
+  let va,vb;
+  if(dbl){va=vb=endVal;}
+  else if(orient==="h"){ if(dir.x>0){va=endVal;vb=other;}else{va=other;vb=endVal;} }
+  else{ if(dir.y>0){va=endVal;vb=other;}else{va=other;vb=endVal;} }
+  return {cx,cy,orient,va,vb,along,other};
+}
+function startDrag(ev,el,t,idx){
+  ev.preventDefault(); ac();
+  const r=el.getBoundingClientRect();
+  const clone=tileEl(t[0],t[1],"v","dragclone");
+  clone.style.width=r.width+"px";
+  clone.style.left=r.left+"px"; clone.style.top=r.top+"px";
+  clone.style.transform="scale(1.06) rotate(-2deg)";
+  document.body.appendChild(clone);
+  el.classList.add("src");
+  const dx=ev.clientX-r.left,dy=ev.clientY-r.top;
+  const board=document.getElementById("board"), o=boardOrigin();
+  const ghosts={};
+  ["L","R"].forEach(side=>{
+    const spec=ghostSpec(side,t);
+    if(!spec) return;
+    const disp=xform(spec); // screen orientation (portrait rotation)
+    const g=document.createElement("div"); g.className="ghost"; g.id="ghost"+side;
+    const w=(disp.orient==="v"?BW:BL)*boardScale, faceH=(disp.orient==="v"?BL:BW)*boardScale;
+    g.style.width=w+"px"; g.style.height=faceH+"px";
+    g.style.left=(o.x-LAYOUT.rect.x0+disp.cx*boardScale-w/2)+"px";
+    g.style.top=(o.y-LAYOUT.rect.y0+disp.cy*boardScale-faceH/2)+"px";
+    g.appendChild(tileEl(disp.va,disp.vb,disp.orient));
+    document.getElementById("boardInner").appendChild(g);
+    ghosts[side]={g,spec,disp};
+  });
+  /* Drag BY DIRECTION (Farouk): no need to carry the tile all the
+     way to the end. Lift it and lean toward a side, the nearest /
+     directional legal end lights up early, and on release the tile
+     flies there itself. Tiny/ambiguous drag springs back. */
+  const startX=ev.clientX,startY=ev.clientY;
+  const tileCx=r.left+r.width/2,tileCy=r.top+r.height/2;
+  for(const side in ghosts){
+    const gr=ghosts[side].g.getBoundingClientRect();
+    ghosts[side].cx=gr.left+gr.width/2; ghosts[side].cy=gr.top+gr.height/2;
+    ghosts[side].rect=gr;
+  }
+  let hot=null, ambiguous=false;
+  function pickEnd(e2){
+    ambiguous=false;
+    const dx=e2.clientX-startX,dy=e2.clientY-startY;
+    const disp=Math.hypot(dx,dy);
+    if(disp<16) return null; // tiny drag never commits
+    let best=null,bestScore=-1e9,bestAngle=9,near=null,bestOff=false;
+    for(const side in ghosts){
+      const g=ghosts[side];
+      const dist=Math.hypot(e2.clientX-g.cx,e2.clientY-g.cy);
+      // carried ONTO an end (inside its rect +14px): that end wins.
+      // A generous radius mis-picks when both ends stack on one side.
+      const vx0=g.cx-tileCx,vy0=g.cy-tileCy,vl0=Math.hypot(vx0,vy0)||1;
+      const ang0=Math.acos(Math.max(-1,Math.min(1,(dx*vx0+dy*vy0)/(disp*vl0))));
+      if(ang0<0.08&&e2.clientX>g.rect.left-14&&e2.clientX<g.rect.right+14&&
+         e2.clientY>g.rect.top-14&&e2.clientY<g.rect.bottom+14) near=side;
+      if(dy>-24&&disp<40) continue; // not lifted/committed yet
+      // alignment of drag vector with direction to this end,
+      // plus a lean bonus: left lean -> left end, right -> right
+      const vx=g.cx-tileCx,vy=g.cy-tileCy,vl=Math.hypot(vx,vy)||1;
+      const align=disp?(dx*vx+dy*vy)/(disp*vl):0;
+      // lean toward the PHYSICAL side that end is on (ends move
+      // as the snake wraps; L/R labels don't mean screen sides)
+      const lean=((g.cx>=tileCx?dx:-dx))/Math.max(1,disp);
+      // Angle between drag direction and direction to the end:
+      // distinguishes ends stacked on the same side (top vs bottom
+      // row) where distance alone would pick the wrong one.
+      const angleDiff=Math.acos(Math.max(-1,Math.min(1,align)));
+      let score=-angleDiff*20+lean*0.5-dist/250;
+      /* Off-screen end + lean toward its side wins: when panning
+         hides the far end, a clear left/right lean is the player's
+         intent even if the near end is angularly closer. */
+      /* Only when the pointer actually reaches that edge: a
+         mid-stage drag still aims angularly at the visible end,
+         even if both ends happen to lie to the same side. */
+      let off=false;
+      if(g.cx<0&&e2.clientX<32){score+=12;off=true;}
+      if(g.cx>innerWidth&&e2.clientX>innerWidth-32){score+=12;off=true;}
+      if(g.cy<0&&e2.clientY<32){score+=12;off=true;}
+      if(g.cy>innerHeight&&e2.clientY>innerHeight-32){score+=12;off=true;}
+      g._off=off;
+      g._score=score;
+      if(score>bestScore){bestScore=score;best=side;bestAngle=angleDiff;bestOff=g._off;}
+    }
+    if(near) return near;
+    /* Dual-end ambiguity: if both ends are almost equally aligned
+       and the lean is weak, commit to neither, spring back. */
+    const scores=Object.values(ghosts).map(g=>g._score).filter(v=>v!==undefined);
+    if(scores.length===2&&Math.abs(scores[0]-scores[1])<1.2){ambiguous=true;return null;} // ambiguous -> picker on release
+    // commit only when clearly directional (within ~18° of an end);
+    // a lean toward an off-screen end commits at a wider angle,
+    // since its exact direction cannot be aimed at visually
+    if(best&&(dy<=-24||disp>=40)&&bestAngle<(bestOff?0.95:0.32)) return best;
+    return null;
+  }
+  /* Edge auto-pan: pan is frozen during a normal drag, EXCEPT the
+     player dwells 300ms within 32px of a board edge (or drags onto
+     the off-screen end indicator), then the camera pans 8px/frame
+     toward that edge so the far end becomes reachable mid-drag.
+     Pointer capture stays on the tile throughout; leaving the tile
+     or crossing seat/board boundaries never cancels. */
+  let edgeDir=null,edgeSince=0,panRaf=0,lastPos=null;
+  function panStep(){
+    panRaf=0;
+    if(settled||!edgeDir) return;
+    if(performance.now()-edgeSince>=300){
+      const br2=board.getBoundingClientRect();
+      camExtra.x=Math.max(-br2.width,Math.min(br2.width,camExtra.x+edgeDir.x*8));
+      camExtra.y=Math.max(-br2.height,Math.min(br2.height,camExtra.y+edgeDir.y*8));
+      const inner=document.getElementById("boardInner");
+      inner.style.transform=`translate3d(${LAYOUT.pan.x+camExtra.x}px,${LAYOUT.pan.y+camExtra.y}px,0)`;
+      for(const side in ghosts){ // ghost screen pos moves with pan
+        const gr=ghosts[side].g.getBoundingClientRect();
+        ghosts[side].cx=gr.left+gr.width/2; ghosts[side].cy=gr.top+gr.height/2;
+        ghosts[side].rect=gr;
+      }
+      if(lastPos){ hot=pickEnd(lastPos);
+        for(const side in ghosts) ghosts[side].g.classList.toggle("hot",side===hot); }
+    }
+    panRaf=requestAnimationFrame(panStep);
+  }
+  function trackEdge(e2){
+    lastPos=e2;
+    const br=board.getBoundingClientRect();
+    let dir=null;
+    const ind=document.querySelector(".end-indicator");
+    if(ind){ const ir=ind.getBoundingClientRect();
+      if(e2.clientX>=ir.left&&e2.clientX<=ir.right&&e2.clientY>=ir.top&&e2.clientY<=ir.bottom)
+        dir={x:ir.left+ir.width/2<br.left+br.width/2?1:-1,y:0}; }
+    if(!dir){
+      if(e2.clientX<br.left+32&&e2.clientX>=br.left-8) dir={x:1,y:0};
+      else if(e2.clientX>br.right-32&&e2.clientX<=br.right+8) dir={x:-1,y:0};
+      else if(e2.clientY<br.top+32&&e2.clientY>=br.top-8) dir={x:0,y:1};
+      else if(e2.clientY>br.bottom-32&&e2.clientY<=br.bottom+8) dir={x:0,y:-1};
+    }
+    if(dir&&( !edgeDir||dir.x!==edgeDir.x||dir.y!==edgeDir.y)){
+      edgeDir=dir; edgeSince=performance.now();
+      if(!panRaf) panRaf=requestAnimationFrame(panStep);
+    }else if(!dir){ edgeDir=null; }
+  }
+  function move(e2){
+    clone.style.left=(e2.clientX-dx)+"px"; clone.style.top=(e2.clientY-dy)+"px";
+    trackEdge(e2);
+    hot=pickEnd(e2);
+    for(const side in ghosts)
+      ghosts[side].g.classList.toggle("hot",side===hot);
+    clone.style.transform=hot?"scale(1.1) rotate(0deg)":"scale(1.06) rotate(-2deg)";
+  }
+  let settled=false;
+  function cleanup(){
+    window.removeEventListener("pointermove",move);
+    window.removeEventListener("pointerup",up);
+    window.removeEventListener("pointercancel",cancel);
+    el.removeEventListener("lostpointercapture",cancel);
+    edgeDir=null; if(panRaf)cancelAnimationFrame(panRaf); panRaf=0;
+    if(activeDragCancel===cancel) activeDragCancel=null;
+  }
+  function cancel(){ // pointercancel / capture loss / resize / blur ONLY:
+    // pointerleave (tile, board, seat, iframe edge) never cancels a
+    // captured drag. Tile returns, never places.
+    if(settled) return; settled=true; cleanup();
+    clone.style.transition="left .2s ease-out, top .2s ease-out, transform .2s";
+    clone.style.left=r.left+"px"; clone.style.top=r.top+"px"; clone.style.transform="scale(1)";
+    setTimeout(()=>{clone.remove();render();},210);
+  }
+  function up(eUp){
+    if(settled) return;
+    /* Pointerup OUTSIDE the stage/iframe: tile returns, no place,
+       no picker (capture delivered the up; it is not a commit). */
+    if(eUp&&(eUp.clientX<0||eUp.clientY<0||
+             eUp.clientX>innerWidth||eUp.clientY>innerHeight)){
+      cancel(); return;
+    }
+    /* Dual-end picker ONLY on tap-no-drag (<16px, tile matches both
+       ends) or a genuinely ambiguous committed drag (both ends
+       equally aligned). A directional drag always decides by its
+       direction and never sees the picker. */
+    if(!hot&&eUp&&Object.keys(ghosts).length===2){
+      const dxu=eUp.clientX-startX,dyu=eUp.clientY-startY;
+      const dispU=Math.hypot(dxu,dyu);
+      if(dispU<16||(ambiguous&&dyu<=-24&&dispU>=40)){
+        settled=true; cleanup();
+        const picker=document.createElement("div"); picker.className="end-picker";
+        picker.innerHTML=`<button data-pick="L">◀ ${L10n().left} ${endsState.L.value}</button>
+                          <button data-pick="R">${L10n().right} ${endsState.R.value} ▶</button>
+                          <button data-pick="" aria-label="${L10n().cancel}">✕</button>`;
+        document.body.appendChild(picker);
+        picker.querySelectorAll("[data-pick]").forEach(btn=>
+          btn.addEventListener("click",()=>{
+            picker.remove();
+            if(!btn.dataset.pick){clone.remove();render();return;}
+            hot=btn.dataset.pick;
+            clone.remove();
+            if(MP){ mpHumanPlay(idx,hot); return; }
+            if(G){ humanPlay(idx,hot); return; }
+            const spec=ghosts[hot].spec, st=endsState[hot];
+            if(hot==="R") chainSeq.push([st.value,spec.other]);
+            else chainSeq.unshift([spec.other,st.value]);
+            lastMoveSide=hot; hand.splice(idx,1);
+            playSound("place"); render();
+          }));
+        return;
+      }
+    }
+    settled=true; cleanup();
+    if(hot){
+      const spec=ghosts[hot].spec, disp=ghosts[hot].disp, st=endsState[hot], gr=ghosts[hot].rect;
+      // fly to the end itself, turning to the placed orientation
+      clone.innerHTML=tileSVG(disp.va,disp.vb,disp.orient);
+      clone.style.transition="left .18s cubic-bezier(.2,.8,.25,1), top .18s cubic-bezier(.2,.8,.25,1), width .18s, transform .18s";
+      clone.style.width=gr.width+"px";
+      clone.style.left=gr.left+"px"; clone.style.top=gr.top+"px";
+      clone.style.transform="scale(1) rotate(0deg)";
+      setTimeout(()=>{
+        clone.remove();
+        if(MP){ mpHumanPlay(idx,hot); return; }
+            if(G){ humanPlay(idx,hot); return; }
+        if(hot==="R") chainSeq.push([st.value,spec.other]);
+        else chainSeq.unshift([spec.other,st.value]);
+        lastMoveSide=hot;
+        hand.splice(idx,1);
+        playSound("place");
+        if(navigator.vibrate) navigator.vibrate(12);
+        render();
+        if(!G) document.getElementById("hint").innerHTML=
+          lang==="ar"
+            ? `<b>نزلت ${spec.va}|${spec.vb}.</b> الطرفين بقوا ${ends().L} · ${ends().R}. اسحب قطعة منورة تانية ناحية طرف.`
+            : `<b>Placed ${spec.va}|${spec.vb}.</b> New open ends ${ends().L} · ${ends().R}. Drag another highlighted tile toward an end.`;
+      },190);
+    }else{
+      playSound("invalid");
+      clone.style.transition="left .22s ease-out, top .22s ease-out, transform .22s";
+      clone.style.left=r.left+"px"; clone.style.top=r.top+"px"; clone.style.transform="scale(1)";
+      setTimeout(()=>{clone.remove();render();},230);
+    }
+  }
+  try{el.setPointerCapture(ev.pointerId);}catch(e){}
+  activeDragCancel=cancel;
+  window.addEventListener("pointermove",move);
+  window.addEventListener("pointerup",up);
+  window.addEventListener("pointercancel",cancel);
+  el.addEventListener("lostpointercapture",cancel);
+}
+
+/* ================= draw in order from the boneyard end ================= */
+function startDraw(ev,el){
+  ev.preventDefault(); ac();
+  if(boneyardCount<=0) return;
+  if(G&&(G.phase!=="playing"||G.turn!==0||legalMoves(G,0).length)){
+    playSound("invalid"); return; } // must play if able
+  if(MP&&(MP.phase!=="playing"||MP.turn!==0||mpLegal(MP,0).length)){
+    playSound("invalid"); return; }
+  const r=el.getBoundingClientRect();
+  const clone=backEl("v",r.width);
+  clone.className="tile dragclone";
+  clone.style.left=r.left+"px"; clone.style.top=r.top+"px";
+  clone.style.transform="scale(1.05)";
+  document.body.appendChild(clone);
+  el.style.opacity="0";
+  const dx=ev.clientX-r.left,dy=ev.clientY-r.top;
+  function move(e2){
+    clone.style.left=(e2.clientX-dx)+"px"; clone.style.top=(e2.clientY-dy)+"px";
+  }
+  let settled=false;
+  function cleanup(){
+    window.removeEventListener("pointermove",move);
+    window.removeEventListener("pointerup",up);
+    window.removeEventListener("pointercancel",cancel);
+    el.removeEventListener("lostpointercapture",cancel);
+    if(activeDragCancel===cancel) activeDragCancel=null;
+  }
+  function cancel(){ if(settled) return; settled=true; cleanup();
+    clone.remove(); render(); } // draw not consumed
+  function up(){
+    if(settled) return; settled=true; cleanup();
+    const handEl=document.getElementById("hand");
+    const hr=handEl.getBoundingClientRect();
+    playSound("draw");
+    clone.style.transition="left .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1), width .38s, transform .38s";
+    clone.style.left=(hr.right-10)+"px";
+    clone.style.top=(hr.top+4)+"px";
+    clone.style.width=(document.querySelector(".hand .tile")?.getBoundingClientRect().width||handWidthPx())+"px";
+    clone.style.transform="rotate(0deg)";
+    setTimeout(()=>{
+      clone.remove();
+      if(MP){ if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+          f4tIntent("draw",{}); return; }
+        mpDraw(MP,0); playSound("draw"); mpProceed(); return; }
+      if(G){ const drawn=drawState(G,0); playSound("draw");
+        syncGameGlobals(); render(); return; }
+    },400);
+  }
+  try{el.setPointerCapture(ev.pointerId);}catch(e){}
+  activeDragCancel=cancel;
+  window.addEventListener("pointermove",move);
+  window.addEventListener("pointerup",up);
+  window.addEventListener("pointercancel",cancel);
+  el.addEventListener("lostpointercapture",cancel);
+}
+
+/* ================= controls ================= */
+document.getElementById("modes").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.mode){
+    if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner) return;
+    mode=b.dataset.mode;
+    if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner){
+      document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
+      f4tOwnerStart(mode); return; }
+    document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
+    reset(); }
+});
+
+/* ================= قاموس القهوة / How to Play catalog ================= */
+const NUM_NAMES=[
+  ["أَبْيَض","Abyad"],["يِك","Yak"],["دُو","Do"],["سِه","Seh"],
+  ["جِهَار","Jahar"],["بِيش","Bish"],["شِيش","Shish"]];
+const DOUBLE_NAMES=[
+  [0,"بَلَاطَة","Balata"],[1,"هَبِيك","Habik"],[2,"دُوبَارَة","Dobara"],
+  [3,"دُوسَة","Dosa"],[4,"دُرجي","Durgi"],[5,"دَبْش","Dabsh"],[6,"دُش","Dosh"]];
+function nameCards(list,ar){
+  return `<div class="name-grid">`+list.map(([v,nm,tr])=>
+    `<div class="name-card"><div data-minitile="${v}"></div>
+     <div class="nm" dir="rtl" lang="ar">${nm}</div>${ar?"":`<div class="tr">${tr}</div>`}
+     <div class="val">${v}-${v}</div></div>`).join("")+`</div>`;
+}
+function catalogHTML(){
+  if(lang==="ar") return `
+    <h2>قاموس القهوة</h2>
+    <div class="cat-sub">دومينو مصري كلاسيك · by Farouk</div>
+    <div class="cat-lang"><button data-lang="ar" class="on">عربي</button><button data-lang="en">English</button></div>
+    <h3>أسماء الأرقام</h3>
+    <div class="name-grid">${NUM_NAMES.map(([nm,tr],v)=>
+      `<div class="name-card"><div data-minitile="${v}"></div><div class="nm">${nm}</div>
+       <div class="val">${v}</div></div>`).join("")}</div>
+    <h3>البفات</h3>
+    ${nameCards(DOUBLE_NAMES,true)}
+    <div class="cat-note"><p>خد بالك: دُش 6-6 هو أعلى بفة، وبَلَاطَة 0-0 هي البيضا.</p></div>
+    <h3>الأوضاع</h3>
+    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور.</p>
+    <p><b>لاعبين:</b> وش لوش، سبع قطع لكل واحد، و14 قطعة على ضهرها في صف السحب. مش عارف تلعب؟ اسحب بالترتيب من الطرف لحد ما تلاقي قطعة تنفع.</p>
+    <p><b>تلاتة:</b> كل واحد لوحده. بَلَاطَة بتتشال بره، وتسع قطع لكل واحد، ومفيش سحب. وقفت؟ عدّي.</p>
+    <p><b>أربعة · فريقين:</b> اتنين واتنين، الشريك قدامك، سبع قطع لكل واحد والـ28 كلهم بيتوزعوا. وقفت؟ عدّي.</p>
+    <h3>اللعب والحساب</h3>
+    <p>أول جولة بيفتح صاحب أعلى بفة، ودُش أولهم، وبعد كده اللي كسب الجولة اللي فاتت بيفتح بأي قطعة. البفة بتتحط بالعرض. كل دور قطعة واحدة على طرف من الطرفين، والرقم اللي يلمس لازم يبقى زيه. لو معاك قطعة تنفع لازم تلعبها، مفيش تعدية وانت تقدر.</p>
+    <p>الجولة بتخلص لما حد يخلّص قطعه، أو لما تبقى قفلة ومحدش يعرف يلعب. اللي يخلّص بياخد نقط اللي فاضلة في إيد الخصوم. في الفريقين نقط الشريك ما بتتحسبش، الخصوم بس. في القفلة أقل إيد هي اللي تكسب وتاخد نقط الخصوم، والتعادل مفيهوش نقط. الماتش لأول واحد يوصل <b>101</b>.</p>
+    <h3>إعادة التوزيع · خمس بفات</h3>
+    <p>لو جالك <b>خمس بفات أو أكتر</b> في إيدك، في أي وضع، وقبل ما تنزل أول قطعة، من حقك تقول: <b>«معايا خمس بفات يا نجم، وزّع تاني»</b> وتتوزع الجولة من الأول من غير ما النقط تتغير. ولو عايز تكمل بإيدك زي ما هي، كمّل, القرار قرار صاحب الإيد، والكمبيوتر كمان من حقه يطلبها. أول ما تتطلب، الرسالة بتظهر للكل مرة واحدة خمس ثواني، وبعدها التوزيع بيتعاد.</p>
+    <h3>خمسة من باب واحد</h3>
+    <p>لو جالك <b>خمس قطع من باب واحد</b>، يعني خمسة من نفس الرقم، دي <b>بتتلعب عادي ومفيهاش إعادة توزيع</b>, دي قوة وتحكم في الباب، مش إيد وحشة. الإعادة للخمس بفات بس.</p>
+    <h3>القفلة في الفريقين · تصويت</h3>
+    <p>قبل الماتش، الأربعة اللي بيلعبوا بيصوتوا: <b>قفل على إيد</b> يعني أخف إيد واحدة فريقها يكسب، ولا <b>قفل على إيدين</b> يعني مجموع إيدين كل فريق والأقل يكسب. الأغلبية تكسب، ولو التصويت 2-2 يبقى قفل على إيد، والقاعدة بتثبت طول الماتش. المشاهدين ما بيصوتوش. في الحالتين الفريق الكسبان بياخد نقط الفريق الخصم كاملة، والتعادل مفيهوش نقط.</p>
+    <h3>المشاهدين وكود الروم</h3>
+    <p>المشاهد بيتفرج على الطاولة والنتايج بس، ومش بيشوف إيد أي لاعب. لو كرسي فضي، المشاهد ما يدخلش مكانه غير بموافقة اللي بيلعبوا كلهم. وعلى الموقع المستقل، الروم ليها <b>كود من 6 أرقام</b> تبعته لصحابك يدخلوا بيه.</p>
+    <h3>التحكم</h3>
+    <p>امسك القطعة المنورة في إيدك واسحبها وحطها على الطرف المنور اللي ينفعها، وسيبها هتنطق مكانها. لو سيبتها في مكان غلط هترجع إيدك. والسحب: امسك القطعة اللي في طرف صف السحب المنور، هي بس اللي بتتسحب وبالترتيب.</p>
+    <div class="cat-sign">دومينو · by Farouk</div>`;
+  return `
+    <h2>How to Play</h2>
+    <div class="cat-sub">Egyptian domino · by Farouk</div>
+    <div class="cat-lang"><button data-lang="ar">عربي</button><button data-lang="en" class="on">English</button></div>
+    <h3>Number names</h3>
+    <div class="name-grid">${NUM_NAMES.map(([nm,tr],v)=>
+      `<div class="name-card"><div data-minitile="${v}"></div><div class="nm" dir="rtl" lang="ar">${nm}</div>
+       <div class="tr">${tr}</div><div class="val">${v}</div></div>`).join("")}</div>
+    <h3>The doubles</h3>
+    ${nameCards(DOUBLE_NAMES,false)}
+    <div class="cat-note"><p>Note: Dosh 6-6 is the highest double; Balata 0-0 is the blank.</p></div>
+    <h3>Modes</h3>
+    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row.</p>
+    <p><b>2 Players:</b> head to head, 7 tiles each, 14 face-down in the draw row. Can't play? Draw in order from the end until you can.</p>
+    <p><b>3 Players:</b> everyone alone. The Balata (0-0) is removed, 9 tiles each, no boneyard. Stuck? Pass.</p>
+    <p><b>4 Players · Teams:</b> two against two, partner opposite, 7 tiles each, all 28 dealt. Stuck? Pass.</p>
+    <h3>Play &amp; scoring</h3>
+    <p>First round: the highest double opens, Dosh first. After that, the previous round's winner opens with any tile. Doubles sit crosswise. One tile per turn on either open end, touching numbers must match. If you can play, you must, no passing while you hold a playable tile.</p>
+    <p>A round ends when someone plays their last tile, or blocked (قفلة) when nobody can play. The finisher scores the pips left in the opponents' hands. In teams, only the opposing team's pips count, never your partner's. Blocked: the lowest hand wins and scores the opponents' pips; a tie scores nothing. First to <b>101</b> wins the match.</p>
+    <h3>Redeal · five doubles</h3>
+    <p>If you are dealt <b>five or more doubles</b> (بفات), in any mode, before the first tile is played, you may say <b>“Five doubles, champ, deal again”</b> and the round is redealt with the score unchanged. Or keep your hand and play on, the choice is the holder's, and the computer may claim it too. Once claimed, the message shows to everyone once for five seconds, then the redeal happens.</p>
+    <h3>Five of one suit</h3>
+    <p>Dealt <b>five tiles of one number</b> (خمسة من باب واحد)? <b>It plays, no redeal.</b> Holding the suit is strength and control, not a broken hand. Only five doubles redeal.</p>
+    <h3>Team block · the vote</h3>
+    <p>Before the match, the four seated players vote: <b>قفل على إيد</b> (blocked on one hand, the lowest single hand's team wins) or <b>قفل على إيدين</b> (blocked on both hands, the lowest team total wins). Majority wins; a 2-2 vote means قفل على إيد, and the rule stays fixed for the whole match. Viewers never vote. Either way the winning team scores the opposing team's full pips, and a tie scores nothing.</p>
+    <h3>Viewers &amp; room code</h3>
+    <p>A viewer watches the table and scores only, never any player's hand. If a seat empties, a viewer takes it only with every playing player's approval. On the standalone site, each room has a <b>6-digit code</b> you send your friends to join.</p>
+    <h3>Controls</h3>
+    <p>Grab a highlighted tile in your hand, drag it onto a glowing open end, and let go, it snaps into place. Drop it anywhere else and it springs back. To draw, take the glowing end tile of the boneyard row, only that tile, always in order.</p>
+    <div class="cat-sign">Domino · by Farouk</div>`;
+}
+function renderCatalog(){
+  const cat=document.getElementById("catalog");
+  cat.dir=lang==="ar"?"rtl":"ltr"; cat.lang=lang;
+  document.getElementById("catalogBody").innerHTML=catalogHTML();
+  document.querySelectorAll("[data-minitile]").forEach(el=>{
+    const v=+el.dataset.minitile;
+    const t=tileEl(v,v,"v"); el.replaceWith(t);
+  });
+  document.querySelectorAll(".cat-lang button").forEach(b=>
+    b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
+}
+function openCatalog(){ renderCatalog();
+  document.getElementById("catalogOverlay").classList.add("open"); }
+function closeCatalog(){
+  document.getElementById("catalogOverlay").classList.remove("open"); }
+document.getElementById("catalogBtn").addEventListener("click",openCatalog);
+document.getElementById("catalogClose").addEventListener("click",closeCatalog);
+document.getElementById("catalogOverlay").addEventListener("click",e=>{
+  if(e.target.id==="catalogOverlay") closeCatalog(); });
+document.getElementById("langBtn").addEventListener("click",()=>{
+  setLanguage(lang==="ar"?"en":"ar"); });
+document.getElementById("mute").addEventListener("click",e=>{
+  muted=!muted; e.target.textContent=muted?L10n().muted:L10n().soundOn; e.target.classList.toggle("muted",muted); });
+
+let resizeT=null;
+const relayout=()=>{if(activeDragCancel)activeDragCancel();clearTimeout(resizeT);resizeT=setTimeout(()=>{rowLen=chooseRowLen();render();},120);};
+window.addEventListener("blur",()=>{if(activeDragCancel)activeDragCancel();});
+window.addEventListener("resize",relayout);
+/* Container-driven: re-solve whenever the stage (iframe/window) resizes. */
+if(window.ResizeObserver) new ResizeObserver(relayout).observe(document.body);
+
+
+/* ================= checkpoint 4: Free4Talk integration =================
+   Verified official rules only. Listener validates source and
+   origin, READY is sent once, OWNER is authoritative, guests send
+   intents only, OWNER replies with targeted TCP per-recipient
+   projections (player: own hand only, viewer: public only).
+   Names/avatars are official profile iframes, the app never gets
+   name text. No login, no name entry, no ads, no tracking, no
+   external calls besides the official profile iframe. Language
+   and mute stay local to this client and are never synced.
+   OWNER leaving pauses with a clear message, there is no unsafe
+   automatic ownership migration. A guest seat stays vacant for a
+   grace period, a viewer may take it only with every playing
+   player's approval, otherwise an AI stand-in keeps the match. */
+const F4T_ORIGIN="https://www.free4talk.com";
+const F4T={active:false,embedded:window.parent!==window,readySent:false,
+  parentReady:false,me:null,participants:[],displayMode:"NORMAL",
+  minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
+  started:false,modeKey:null,graceTimers:{},rejected:0};
+function f4tPost(msg){
+  if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
+}
+function f4tSendReady(){
+  if(F4T.readySent||!F4T.embedded) return;
+  F4T.readySent=true; f4tPost({cmd:"READY"});
+}
+function f4tProfileFrame(id,type,cls){
+  const f=document.createElement("iframe");
+  f.className=cls; f.title=type==="avatar"?"Free4Talk avatar":"Free4Talk name";
+  f.setAttribute("sandbox","allow-scripts allow-same-origin");
+  f.loading="lazy";
+  f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
+    "&id="+encodeURIComponent(id)+
+    (type==="name"?"&fontSize=13px&fontWeight=bold&color=%23f7efdd":"");
+  return f;
+}
+function f4tIntent(action,payload){
+  if(!F4T.ownerId) return false;
+  f4tPost({cmd:"MESSAGE",protocol:"TCP",to:F4T.ownerId,
+    data:{type:"INTENT",action,revision:MP?MP.revision:null,...(payload||{})}});
+  return true;
+}
+function f4tAssignmentFor(id){
+  if(!MP) return {role:"viewer",seat:null};
+  const seat=MP.players.findIndex(p=>p.participantId===id);
+  if(seat>=0) return {role:"player",seat};
+  return {role:"viewer",seat:null};
+}
+function f4tBroadcast(){
+  if(!F4T.owner||!MP) return;
+  for(const part of F4T.participants){
+    if(part.id===F4T.me.id) continue;
+    const assignment=f4tAssignmentFor(part.id);
+    const state=mpProject(MP,assignment.role==="player"
+      ?{role:"player",seat:assignment.seat}:{role:"viewer",id:part.id});
+    f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
+      data:{type:"STATE",ownerId:F4T.me.id,assignment,state}});
+  }
+}
+function f4tAiVote(){
+  if(!MP||MP.phase!=="vote") return;
+  MP.players.forEach((p,seat)=>{ if(p.ai&&MP.votes[seat]===undefined)
+    mpVote(MP,seat,seat%2?"hands":"hand"); });
+  if(MP.phase==="dealing") mpStartRound(MP,null,"highest");
+}
+function f4tOwnerStart(modeKey){
+  if(!F4T.owner) return;
+  const count=F4T.participants.length;
+  if(modeKey==="cpu"&&count>1) modeKey=count>=4?"4p":count===3?"3p":"2p";
+  if(modeKey==="cpu"){ // alone in the room: Vs Computer, no guests
+    F4T.modeKey="cpu"; F4T.assignment={role:"player",seat:0};
+    mode="cpu"; G=newMatchState(); MP=null; mpToken++;
+    startGameRound("highest"); f4tRenderStatus(); return;
+  }
+  mode=modeKey; F4T.modeKey=modeKey; G=null; gameToken++; mpToken++;
+  const cfg=MP_CFG[modeKey];
+  const ordered=[F4T.me,...F4T.participants.filter(p=>p.id!==F4T.me.id)];
+  MP=mpNewMatch(modeKey,Array.from({length:cfg.players},(_,i)=>"P"+(i+1)),
+    [],null);
+  MP.transport="free4talk"; MP.roomCode=""; // no standalone code here
+  MP.players.forEach((p,seat)=>{
+    const part=ordered[seat];
+    p.participantId=part?part.id:null;
+    p.ai=!part; p.vacant=false;
+    p.name=part?"P"+(seat+1):"AI";
+  });
+  MP.viewers=ordered.slice(cfg.players).map(part=>({
+    id:part.id,participantId:part.id,name:"Viewer",role:"viewer"}));
+  F4T.assignment={role:"player",seat:0};
+  F4T.started=true; F4T.paused=false;
+  document.getElementById("f4tPaused").classList.remove("open");
+  if(MP.phase==="vote"){ f4tAiVote();
+    chainSeq=[]; hand=MP.hands[0]||[]; boneyardCount=0; boneyardReserve=false;
+    rowLen=chooseRowLen(); const built=buildChain(chainSeq,rowLen);
+    placements=built.placements; endsState=built.ends;
+    render(); f4tBroadcast(); return; }
+  mpStartRound(MP,null,"highest");
+  mpProceed();
+}
+function f4tApplyProjection(state,assignment){
+  const n=MP_CFG[state.mode].players;
+  const rotation=assignment&&assignment.role==="player"?assignment.seat:0;
+  const order=Array.from({length:n},(_,i)=>(rotation+i)%n);
+  const cfg=MP_CFG[state.mode];
+  const rotSeat=s=>s===null||s===undefined?null:(s-rotation+n)%n;
+  MP={mode:state.mode,cfg,revision:state.revision,round:state.round,
+    phase:state.phase,transport:"free4talk",roomCode:"",
+    teamBlockRule:state.teamBlockRule,
+    votes:Object.fromEntries(Object.entries(state.votes||{})
+      .map(([seat,v])=>[rotSeat(+seat),v])),
+    scores:cfg.teams?(rotation%2?[state.scores[1],state.scores[0]]
+      :state.scores.slice()):order.map(s=>state.scores[s]),
+    players:order.map((s,i)=>({...state.players[s],seat:i,
+      team:cfg.teams?i%2:null})),
+    viewers:state.viewers||[],
+    hands:order.map((s,i)=>i===0&&state.hand?state.hand.map(t=>t.slice())
+      :Array.from({length:state.players[s].count},()=>[0,0])),
+    boneyard:Array.from({length:state.boneyardCount},()=>[0,0]),
+    chain:state.chain.map(t=>t.slice()),turn:rotSeat(state.turn),
+    forced:state.forced,lastSide:state.lastSide||"R",
+    redeal:state.redeal?{...state.redeal,player:rotSeat(state.redeal.player)}:null,
+    promotion:state.promotion?{...state.promotion,
+      seat:rotSeat(state.promotion.seat),
+      approvals:(state.promotion.approvals||[]).map(rotSeat)}:null,
+    roundResult:state.roundResult?{...state.roundResult,
+      winner:state.roundResult.winner===null?null
+        :(cfg.teams?(rotation%2?1-state.roundResult.winner
+          :state.roundResult.winner):rotSeat(state.roundResult.winner)),
+      winnerSeat:rotSeat(state.roundResult.winnerSeat),
+      left:order.map(s=>state.roundResult.left[s])}:null,
+    voids:Array.from({length:n},()=>new Set()),
+    redealDeclined:Array(n).fill(false),passes:0,
+    lastWinner:null,lastWinnerSeat:null,openerMode:"highest"};
+  mode=state.mode; G=null; F4T.assignment=assignment; F4T.paused=false;
+  document.getElementById("f4tPaused").classList.remove("open");
+  mpSyncGlobals(); render();
+}
+function f4tRenderStatus(){
+  const el=document.getElementById("f4tStatus"); if(!el) return;
+  el.classList.toggle("open",F4T.active);
+  if(!F4T.active){ el.innerHTML=""; return; }
+  const ar=lang==="ar";
+  const role=F4T.owner?"OWNER":(F4T.assignment?.role==="viewer"
+    ?(ar?"مشاهد":"Viewer"):(ar?"لاعب":"Player"));
+  el.innerHTML="";
+  const txt=document.createElement("span");
+  txt.textContent="Free4Talk · "+role+" · "+F4T.participants.length+
+    (F4T.minimized?" · 🔇":"");
+  el.appendChild(txt);
+  // Viewer asks for a vacant seat; playing players approve.
+  if(MP&&F4T.assignment?.role==="viewer"&&!MP.promotion){
+    const seat=MP.players.findIndex(p=>p.vacant);
+    if(seat>=0){ const b=document.createElement("button");
+      b.textContent=ar?"اطلب الكرسي الفاضي":"Request vacant seat";
+      b.addEventListener("click",()=>{
+        if(F4T.owner) return;
+        f4tIntent("promotionRequest",{seat}); });
+      el.appendChild(b); }
+  }
+  if(MP&&MP.promotion&&F4T.assignment?.role==="player"){
+    const b=document.createElement("button");
+    b.textContent=ar?"وافق على دخول المشاهد":"Approve viewer";
+    b.addEventListener("click",()=>{
+      if(F4T.owner){ f4tOwnerApprovePromotion(0); }
+      else f4tIntent("promotionApprove",{}); });
+    el.appendChild(b);
+  }
+}
+function f4tOwnerApprovePromotion(seat){
+  if(!MP||!MP.promotion) return false;
+  const r=mpApprovePromotion(MP,seat);
+  if(r){ mpProceed(); return true; }
+  return false;
+}
+function f4tHandleIntent(from,data){
+  if(!F4T.owner||!MP||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
+  if(data.revision!==null&&data.revision!==undefined&&
+     data.revision!==MP.revision){ F4T.rejected++; f4tBroadcast(); return false; }
+  const assignment=f4tAssignmentFor(from);
+  const seat=assignment.seat;
+  let ok=false;
+  switch(data.action){
+    case "play": {
+      if(seat===null) break;
+      const idx=MP.hands[seat].findIndex(t=>tileKey(t)===data.tile);
+      ok=idx>=0&&mpApply(MP,seat,idx,data.side); break; }
+    case "draw": ok=seat!==null&&!!mpDraw(MP,seat); break;
+    case "pass": ok=seat!==null&&mpPass(MP,seat); break;
+    case "vote":
+      ok=seat!==null&&mpVote(MP,seat,data.choice);
+      if(ok&&MP.phase==="dealing") mpStartRound(MP,null,"highest");
+      break;
+    case "redeal": {
+      if(seat===null||MP.phase!=="redeal"||!MP.redeal||
+         MP.redeal.player!==seat||MP.redeal.announcing) break;
+      if(!data.accept){ ok=mpResolveRedeal(MP,false,null); break; }
+      MP.redeal.announcing=true; ok=true;
+      render(); f4tBroadcast(); // message to everyone, 5 seconds
+      const token=mpToken;
+      setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="redeal")return;
+        mpToken++; mpResolveRedeal(MP,true,null); mpProceed(); },
+        REDEAL_ANNOUNCE_MS);
+      return true; }
+    case "promotionRequest":
+      ok=assignment.role==="viewer"&&
+        mpRequestPromotion(MP,from,data.seat); break;
+    case "promotionApprove":
+      ok=seat!==null&&mpApprovePromotion(MP,seat)!==false; break;
+    default: break;
+  }
+  if(ok) mpProceed(); else { F4T.rejected++; f4tBroadcast(); }
+  return ok;
+}
+function f4tParticipantsChanged(next){
+  const prev=new Map(F4T.participants.map(p=>[p.id,p]));
+  const now=new Map(next.map(p=>[p.id,p]));
+  F4T.participants=next;
+  const ownerPart=next.find(p=>p.role==="OWNER");
+  if(ownerPart) F4T.ownerId=ownerPart.id;
+  if(!F4T.active) return;
+  if(F4T.owner&&MP){
+    // New joiners become viewers until a seat opens with approval.
+    for(const part of next){
+      if(part.id===F4T.me.id||prev.has(part.id)) continue;
+      const back=MP.players.find(p=>p.participantId===part.id);
+      if(back){ back.vacant=false; back.ai=false;
+        clearTimeout(F4T.graceTimers[part.id]); }
+      else if(!MP.viewers.some(v=>v.participantId===part.id))
+        MP.viewers.push({id:part.id,participantId:part.id,
+          name:"Viewer",role:"viewer"});
+    }
+    for(const part of prev.values()){
+      if(now.has(part.id)||part.id===F4T.me.id) continue;
+      const seat=MP.players.findIndex(p=>p.participantId===part.id);
+      if(seat>=0){ // grace period, then AI stand-in
+        MP.players[seat].vacant=true; MP.revision++;
+        clearTimeout(F4T.graceTimers[part.id]);
+        F4T.graceTimers[part.id]=setTimeout(()=>{
+          if(!MP||!MP.players[seat].vacant||
+             MP.players[seat].participantId!==part.id) return;
+          MP.players[seat].vacant=false; MP.players[seat].ai=true;
+          MP.players[seat].name="AI"; MP.revision++; mpProceed();
+        },30000);
+      }else{
+        MP.viewers=MP.viewers.filter(v=>v.participantId!==part.id);
+        if(MP.promotion&&MP.promotion.viewerId===part.id) MP.promotion=null;
+        MP.revision++;
+      }
+    }
+    render(); f4tBroadcast();
+  }else if(!F4T.owner&&F4T.ownerId&&!now.has(F4T.ownerId)){
+    // OWNER left: pause clearly, never auto-migrate ownership.
+    F4T.paused=true;
+    document.getElementById("f4tPausedAr").textContent=
+      "الماتش واقف، صاحب الروم خرج";
+    document.getElementById("f4tPausedEn").textContent=
+      "Match paused, the room owner left";
+    document.getElementById("f4tPaused").classList.add("open");
+    f4tRenderStatus();
+  }
+}
+function f4tMaybeStart(){
+  if(!F4T.me||!F4T.participants.length||!F4T.parentReady) return;
+  F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
+  if(F4T.owner) F4T.ownerId=F4T.me.id;
+  document.querySelector(".mode-bar").style.display=F4T.owner?"":"none";
+  if(F4T.owner&&!F4T.started){
+    const count=F4T.participants.length;
+    f4tOwnerStart(mode!=="cpu"?mode:
+      count>=4?"4p":count===3?"3p":count===2?"2p":"cpu");
+  }else f4tRenderStatus();
+}
+function f4tOnMessage(event){
+  if(!event||event.source!==window.parent||event.origin!==F4T_ORIGIN){
+    F4T.rejected++; return; }
+  const data=event.data;
+  if(!data||typeof data!=="object"||Array.isArray(data)){
+    F4T.rejected++; return; }
+  switch(data.cmd){
+    case "ME":
+      if(data.data&&typeof data.data.id==="string")
+        F4T.me={id:data.data.id,role:data.data.role};
+      else if(data.me&&typeof data.me.id==="string") F4T.me=data.me;
+      else if(typeof data.id==="string")
+        F4T.me={id:data.id,role:data.role};
+      f4tMaybeStart(); break;
+    case "PARTICIPANT_LIST": {
+      const list=Array.isArray(data.participants)?data.participants
+        :Array.isArray(data.list)?data.list
+        :Array.isArray(data.data)?data.data:null;
+      if(list) f4tParticipantsChanged(list.filter(p=>p&&
+        typeof p.id==="string").map(p=>({id:p.id,role:p.role})));
+      f4tMaybeStart(); break; }
+    case "DISPLAY_MODE": {
+      const dm=data.mode||data.displayMode||data.data;
+      F4T.displayMode=dm; F4T.minimized=dm==="MINIMIZED";
+      if(F4T.minimized&&AC){ try{AC.suspend();}catch(e){} }
+      f4tRenderStatus(); break; }
+    case "READY": F4T.parentReady=true; f4tMaybeStart(); break;
+    case "MESSAGE": {
+      const from=data.from, inner=data.data;
+      if(typeof from!=="string"||!inner||typeof inner!=="object"){
+        F4T.rejected++; break; }
+      if(F4T.owner) f4tHandleIntent(from,inner);
+      else if(inner.type==="STATE"&&inner.state){
+        F4T.ownerId=inner.ownerId||F4T.ownerId;
+        f4tApplyProjection(inner.state,inner.assignment);
+      }
+      break; }
+    default: F4T.rejected++; break;
+  }
+}
+window.addEventListener("message",f4tOnMessage);
+f4tSendReady(); // listener registered first, READY once
+
+initLanguage();
+reset();
+</script>
+</body>
+</html>
