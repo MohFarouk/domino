@@ -459,14 +459,29 @@
     background:#fff8ea;color:#5c4126;border-radius:999px;padding:4px 10px;cursor:pointer}
   .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
   .f4t-profile iframe{border:0;background:transparent;pointer-events:none}
-  .f4t-avatar{width:24px;height:24px;border-radius:50%;overflow:hidden;flex:0 0 auto}
-  .f4t-name{width:92px;height:20px}
-  .score-names .f4t-name{width:76px;height:18px}
-  .me .f4t-name{width:104px;height:22px}
+  .f4t-avatar{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
+  .f4t-name{width:118px;height:22px;flex:0 1 auto}
+  .score-names .f4t-name{width:124px;height:22px}
+  .me .f4t-name{width:118px;height:24px}
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
 
+  /* Wide Free4Talk iframe polish: table fills stage, dock hugs hand,
+     felt gets a subtle centre medallion instead of empty green. */
+  @media (min-width:760px) and (min-aspect-ratio:11/10){
+    .wrap{width:min(1080px,100%);max-height:min(76dvh,calc((min(100vw,1080px) - 28px)*0.62))}
+    .dock{width:min(760px,calc(100% - 28px));padding:5px 14px 6px}
+    header{padding:2px 16px 0}.mode-bar{padding:1px 8px}
+    .hud{min-width:216px;padding:7px 12px}
+    .boneyard{right:16px;top:58px}
+    .seat.left,.seat.right{top:62%}
+  }
+  .felt::before{content:"";position:absolute;left:50%;top:52%;width:min(46vmin,420px);aspect-ratio:1;
+    transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
+    border:1px solid rgba(201,168,106,.08);
+    background:radial-gradient(circle,rgba(201,168,106,.055) 0%,transparent 62%)}
+  .score-names{display:inline-flex;align-items:center;gap:2px;overflow:visible}
   /* Chic type everywhere (Farouk / Claude style): Amiri Arabic, Georgia English. No external fonts. */
   html[dir=rtl] body,html[dir=rtl] button,html[dir=rtl] input,html[dir=rtl] select,html[dir=rtl] textarea{
     font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
@@ -855,11 +870,11 @@ const handWidthPx=()=>{
   const n=(typeof hand!=="undefined"&&hand)?hand.length:7;
   const rows=handRows(), perRow=Math.ceil(n/rows);
   const widthFit=(vw-28-(perRow-1)*4)/perRow; // gap 4
-  let u=vw>vh ? Math.min(vw/14, vh/(rows===3?19:rows===2?15:12), widthFit)
+  let u=vw>vh ? Math.min(vw/14, vh/(rows===3?19:rows===2?15:12.8), widthFit)
               : Math.min(widthFit, vh/(rows===3?20:rows===2?16:14));
   /* Cap 60 (56-60 consensus); two-row cap 44 so dock stays compact.
      Touch-target floor ~36px wherever width/height allow it. */
-  u=Math.min(rows===3?36:rows===2?44:60,u);
+  u=Math.min(rows===3?36:rows===2?44:64,u);
   if(widthFit>=36&&vh/(rows===3?20:rows===2?16:14)>=36) u=Math.max(u,Math.min(36,widthFit));
   /* 28px floor only when width AND height allow (hand21@320x568:
      3 rows x 28 fits; short stages shrink instead of crushing felt). */
@@ -869,7 +884,7 @@ const handWidthPx=()=>{
 const setUnit=()=>{const u=handWidthPx()+"px";
   document.body.style.setProperty("--u",u);
   document.body.style.setProperty("--hand-w",u);};
-const pileWidthPx=()=>Math.max(46,Math.min(78,handWidthPx()*1.12));
+const pileWidthPx=()=>Math.max(42,Math.min(70,handWidthPx()*1.0));
 /* Language design (Farouk): Arabic is the default, English is
    optional. First visit shows a blurred choice screen, the choice
    persists in localStorage, and the toggle works anytime. This is
@@ -2079,7 +2094,7 @@ function computeLayout(){
   // Opponent short side ~63% of hand: readable real tiles at every
   // size. Iterate so it also stays below the ACTUAL board tile.
   const topCount=Math.max(0,...seats.filter(s=>s[0]==="top").map(s=>s[2]));
-  let opp=handW*0.82*0.80, bs=1, rect=null, rot=false, topFlat=true;
+  let opp=handW*0.72, bs=1, rect=null, rot=false, topFlat=true;
   for(let i=0;i<4;i++){
     const oppR=Math.max(opp,14); // reserve for actual rendered backs
     const leftR=hasLeft?2*oppR+18:12;
@@ -2106,11 +2121,11 @@ function computeLayout(){
        shrinking further. Scale only ever down, never above 1. */
     /* Board floor ONLY raises scale (34px min short side); it never
        lowers a larger fit scale. Excess is handled by camera pan. */
-    bs=Math.max(34/BW,Math.min(1,(0.82*handW)/BW, rectW/chainW, rectH/chainH));
+    bs=Math.max(36/BW,Math.min(1.12,(0.98*handW)/BW, rectW/chainW, rectH/chainH));
     const wide=W>=900;
-    const cap=(BW*bs)*(wide?0.70:0.80); // wide: opp ~0.70x board
+    const cap=(BW*bs)*(wide?0.78:0.80); // wide: opp ~0.78x board
     const colCap=maxSide?(H-76)/maxSide-3:1e9;
-    const next=Math.max(12,Math.min(handW*0.82*0.80,cap,colCap,wide?34:1e9));
+    const next=Math.max(12,Math.min(handW*0.72,cap,colCap,wide?40:1e9));
     if(Math.abs(next-opp)<0.5){opp=next;break;}
     opp=next;
   }
@@ -2374,16 +2389,18 @@ function render(){
   const h=document.getElementById("hand"); h.innerHTML="";
   h.classList.toggle("two-rows",handRows()===2);
   h.classList.toggle("three-rows",handRows()===3);
-  if(typeof F4T!=="undefined"&&F4T.active&&MP){
+  if(typeof F4T!=="undefined"&&F4T.active){
     // Score names are Free4Talk profile iframes, never scraped text.
+    // Solo Vs Computer (MP null) still shows the owner profile.
     const rows=[...scoreEl.querySelectorAll(".score-row")];
-    const groups=MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i]);
+    const groups=MP?(MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i])):[[0],[]];
     rows.forEach((row,ri)=>{ const nm=row.querySelector(".score-names");
+      if(!MP&&ri===1) return; // Computer label stays text
       nm.textContent=""; (groups[ri]||[]).forEach((seat,gi)=>{
         if(gi) nm.appendChild(document.createTextNode(teamJoin()));
-        const pid=MP.players[seat]?.participantId;
+        const pid=MP?MP.players[seat]?.participantId:(seat===0?F4T.me?.id:null);
         if(pid) nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
-        else nm.appendChild(document.createTextNode(displayName(MP.players[seat]?.name||""))); }); });
+        else nm.appendChild(document.createTextNode(displayName(MP?MP.players[seat]?.name||"":playerName()))); }); });
     const me=document.getElementById("meName");
     if(F4T.me?.id&&me.dataset.pid!==F4T.me.id){ me.dataset.pid=F4T.me.id;
       me.textContent=""; me.appendChild(f4tProfileFrame(F4T.me.id,"avatar","f4t-avatar"));
@@ -2925,10 +2942,10 @@ function f4tProfileFrame(id,type,cls){
   const f=document.createElement("iframe");
   f.className=cls; f.title=type==="avatar"?"Free4Talk avatar":"Free4Talk name";
   f.setAttribute("sandbox","allow-scripts allow-same-origin");
-  f.loading="lazy";
+  f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(id)+
-    (type==="name"?"&fontSize=13px&fontWeight=bold&color=%23f7efdd":"");
+    (type==="name"?"&fontSize=14px&fontWeight=bold&color=%23f7efdd":"");
   return f;
 }
 function f4tIntent(action,payload){
@@ -3036,8 +3053,12 @@ function f4tApplyProjection(state,assignment){
 }
 function f4tRenderStatus(){
   const el=document.getElementById("f4tStatus"); if(!el) return;
-  el.classList.toggle("open",F4T.active);
-  if(!F4T.active){ el.innerHTML=""; return; }
+  const needsAction=F4T.active&&(F4T.minimized||
+    (MP&&F4T.assignment?.role==="viewer"&&!MP.promotion&&
+      MP.players.some(p=>p.vacant))||
+    (MP&&MP.promotion&&F4T.assignment?.role==="player"));
+  el.classList.toggle("open",!!needsAction);
+  if(!needsAction){ el.innerHTML=""; return; }
   const ar=lang==="ar";
   const role=F4T.owner?"OWNER":(F4T.assignment?.role==="viewer"
     ?(ar?"مشاهد":"Viewer"):(ar?"لاعب":"Player"));
