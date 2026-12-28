@@ -953,6 +953,22 @@
     body .seat .who .name{max-width:58px}
     body .seat .f4t-name{min-width:36px}
   }
+  /* Council fixes final layer: this block is the authoritative
+     narrow-header rule. Earlier stacked blocks stay untouched so
+     restored dimensions at normal sizes cannot regress; at 320px
+     the header wraps into two short rows instead of overflowing
+     and crowding the felt (was ~115px tall). */
+  @media (max-width:359px){
+    header{flex-wrap:wrap;gap:3px;padding:1px 5px 0;min-height:0}
+    header h1{font-size:14px}
+    .game-controls{gap:3px;flex-wrap:wrap;justify-content:flex-end}
+    .game-controls button{min-height:24px;padding:1px 5px}
+    html[dir=rtl] .game-controls button{font-size:11px;line-height:1.3}
+    header .hud{width:148px;max-width:148px;padding:1px 5px;gap:4px}
+    header .hud .score-row{min-height:17px}
+    body header .score-names .f4t-name{width:74px;min-width:48px}
+    .mode-bar{min-height:28px}
+  }
 </style>
 </head>
 <body>
@@ -1346,12 +1362,17 @@ const I18N={
 };
 const L10n=()=>I18N[lang]||I18N.ar;
 const computerName=()=>L10n().computer;
+const cleanName=n=>String(n||"").replace(/[<>&"']/g,"").trim().slice(0,20);
 const displayName=n=>{
   if(n==="Computer"||n==="AI") return computerName();
   if(n==="You") return playerName();
   const m=/^(?:Player |P)([1-9])$/.exec(n||"");
   if(m) return lang==="ar"?"لاعب "+m[1]:"Player "+m[1];
-  return n;};
+  /* Any other name (standalone entry today, any future capture
+     path) is sanitized before it can reach innerHTML. Free4Talk
+     profile names never pass through here: they stay inside the
+     official sandboxed profile iframe. */
+  return cleanName(n)||(lang==="ar"?"لاعب 1":"Player 1");};
 /* Two builds from one source (split folders):
    - free4talk: names automatic from the room profile, NO name
      entry anywhere, team names shown as فلان وفلان.
@@ -1361,7 +1382,6 @@ const displayName=n=>{
 const BUILD=(typeof window!=="undefined"&&window.DOMINO_BUILD==="standalone")
   ?"standalone":"free4talk";
 let standaloneRoomCode="";
-const cleanName=n=>String(n||"").replace(/[<>&"']/g,"").trim().slice(0,20);
 const playerName=()=>lang==="ar"?"لاعب 1":"Player 1";
 const teamJoin=()=>lang==="ar"?" و":" and ";
 function initLobby(){ /* Free4Talk: names automatic, no name entry */ }
@@ -2202,7 +2222,7 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
       ai:!!p.ai,count:st.hands[i]?st.hands[i].length:0})),
     viewers:st.viewers.map(v=>({name:v.name,role:"viewer",
       participantId:v.participantId||v.id||null})),
-    hand:isPlayer?st.hands[recipient.seat].map(t=>t.slice()):null,
+    hand:isPlayer?(st.hands[recipient.seat]||[]).map(t=>t.slice()):null,
     redeal:(st.redeal&&(st.redeal.announcing||
       (isPlayer&&recipient.seat===st.redeal.player)))
       ?{player:st.redeal.player,count:st.redeal.count,
@@ -2215,7 +2235,7 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
        becomes public so all tiles flip face up before the next
        deal. During play this is null and no hand ever leaks. */
     revealedHands:(st.phase==="roundEnd"||st.phase==="matchEnd")
-      ?st.hands.map(h=>h.map(t=>t.slice())):null
+      ?st.hands.map(h=>(h||[]).map(t=>t.slice())):null
   };
 }
 /* Viewer promotion: vacant seat + request + approval of ALL
@@ -2943,7 +2963,7 @@ function render(){
     const col=pos!=="top"&&!LAYOUT.portrait;
     const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     s.innerHTML=`<div class="who"><span class="turn-lamp${seatTurn?" lit":""}" aria-hidden="true"></span><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${reveal?revealPips:count}</span></div>
-      <div class="opp-row${col?" col":""}${compact?" stack":""}" style="--stack-overlap:${Math.round(short*0.95)}px">${tiles}</div>`;
+      <div class="opp-row${col?" col":""}${compact?" stack":""}" data-stack="${Math.round(short*0.95)}">${tiles}</div>`;
     s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
     s.querySelectorAll("[data-face]").forEach(el=>{
       const [a,b]=el.dataset.face.split(",").map(Number);
@@ -3647,7 +3667,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -3657,18 +3677,51 @@ function f4tSendReady(force){
 }
 function f4tSessionId(){
   if(!F4T.sessionId){
+    /* Owner epoch: page-load time on the OWNER device. A refresh
+       mints a larger epoch, so guests can tell a genuine owner
+       restart (accept, reset to the new lobby/state) from a stale
+       replay of the old session (smaller epoch, reject). Epochs
+       are only ever compared against the same owner's epochs. */
+    F4T.ownerEpoch=Date.now();
     const rnd=(window.crypto&&crypto.getRandomValues)
       ?crypto.getRandomValues(new Uint32Array(2)).join("-")
       :Math.random().toString(36).slice(2)+"-"+Date.now().toString(36);
-    F4T.sessionId=(F4T.me?.id||"owner")+":"+rnd;
+    F4T.sessionId=(F4T.me?.id||"owner")+":"+F4T.ownerEpoch+":"+rnd;
   }
   return F4T.sessionId;
 }
+function f4tResetGuestTable(){
+  MP=null; G=null; chainSeq=[]; hand=[]; boneyardCount=0;
+  boneyardReserve=false; F4T.privateHand=null; F4T.assignment=null;
+  F4T.gameId=null; F4T.helloRev=-1; F4T.paused=false; F4T.started=false;
+  document.getElementById("f4tPaused")?.classList.remove("open");
+  render();
+}
 function f4tAcceptSession(inner,allowNew){
   const sid=inner&&inner.sessionId;
-  if(!sid||typeof sid!=="string") return false;
-  if(!F4T.ownerSession||F4T.ownerSession===sid){ F4T.ownerSession=sid; return true; }
-  if(allowNew&&!MP){ F4T.ownerSession=sid; F4T.gameId=null; F4T.privateHand=null; return true; }
+  const epoch=inner&&Number.isInteger(inner.ownerEpoch)?inner.ownerEpoch:0;
+  if(!sid||typeof sid!=="string"||!epoch) return false;
+  /* Session is bound to the verified owner id, never free-floating. */
+  if(!sid.startsWith(String(inner.ownerId)+":"+epoch+":")) return false;
+  if(F4T.ownerChanged){
+    /* Platform participant list named a new OWNER: old table is
+       gone, accept the new owner's session as a fresh baseline. */
+    F4T.ownerChanged=false; F4T.ownerSession=sid;
+    F4T.seenOwnerEpoch=epoch; f4tResetGuestTable(); return true;
+  }
+  if(!F4T.ownerSession||F4T.ownerSession===sid){
+    F4T.ownerSession=sid; F4T.seenOwnerEpoch=Math.max(F4T.seenOwnerEpoch,epoch);
+    return true;
+  }
+  /* Different session from the same verified owner: only a larger
+     epoch is an owner refresh/restart. Reset the stale table and
+     resync from the new lobby/state instead of rejecting forever
+     (the old allowNew&&!MP rule stranded guests after refresh).
+     A smaller/equal epoch is a stale replay: reject. */
+  if(epoch>F4T.seenOwnerEpoch){
+    F4T.ownerSession=sid; F4T.seenOwnerEpoch=epoch;
+    f4tResetGuestTable(); return true;
+  }
   return false;
 }
 /* Canonical participant list. PARTICIPANT_LIST may contain guests
@@ -3694,8 +3747,27 @@ function f4tNoteParticipant(id,role){
     F4T.participants.push({id,role:role||"GUEST"});
 }
 function f4tAcceptOwner(from,inner){
+  /* Platform-bound owner identity, as far as Free4Talk permits:
+     host-assigned sender id (from) must equal the claimed ownerId,
+     must not be me, and must agree with the participant list.
+     If the list names an OWNER, only that id passes; a sender the
+     list shows as GUEST can never claim owner. The one tolerated
+     gap is the observed list that omits the owner entirely: then
+     an unlisted sender may be the owner, but a listed guest may
+     not. No cryptographic claim is made beyond host identity. */
   if(!from||!inner||from!==inner.ownerId) return false;
-  if(F4T.ownerId&&F4T.ownerId!==from) return false;
+  if(!F4T.me||from===F4T.me.id||F4T.owner) return false;
+  const list=F4T.participants||[];
+  const listOwner=list.find(p=>p.role==="OWNER");
+  const sender=list.find(p=>p.id===from);
+  if(listOwner&&listOwner.id!==from) return false;
+  if(sender&&sender.role!=="OWNER") return false;
+  if(F4T.ownerId&&F4T.ownerId!==from){
+    /* Only the platform list itself can move ownership to a new
+       opener; a message alone never can. */
+    if(!listOwner||listOwner.id!==from) return false;
+    F4T.ownerChanged=true;
+  }
   F4T.ownerId=from; f4tNoteParticipant(from,"OWNER");
   return true;
 }
@@ -3727,8 +3799,18 @@ function f4tIntent(action,payload){
   const others=[...new Set([...f4tAllParticipants().map(p=>p.id),
     F4T.ownerId].filter(id=>id&&id!==F4T.me?.id))];
   const to=sensitive||!others.length?F4T.ownerId:others.join("|");
+  /* Every intent is bound to the owner, owner session/epoch and
+     game it was issued in, with a unique id the owner dedupes.
+     Bootstrap joinChoice/hello may carry a null session (sent
+     before the first LOBBY lands); everything else must match. */
+  F4T.intentSeq++;
+  const intentId=(F4T.me?.id||"guest")+":"+Date.now().toString(36)+":"+F4T.intentSeq;
   f4tPost({cmd:"MESSAGE",protocol:"TCP",to,
-    data:{type:"INTENT",action,revision:MP?MP.revision:null,...(payload||{})}});
+    data:{type:"INTENT",action,ownerId:F4T.ownerId,
+      sessionId:F4T.ownerSession||null,
+      ownerEpoch:F4T.seenOwnerEpoch||null,
+      gameId:MP?MP.gameId||null:null,
+      revision:MP?MP.revision:null,intentId,...(payload||{})}});
   return true;
 }
 function f4tAssignmentFor(id){
@@ -3772,7 +3854,7 @@ function f4tBroadcast(){
   const state=mpProject(MP,{role:"viewer",id:null});
   f4tPost({cmd:"MESSAGE",protocol:"TCP",
     to:guests.map(p=>p.id).join("|"),
-    data:{type:"STATE",ownerId:F4T.me.id,sessionId:f4tSessionId(),
+    data:{type:"STATE",ownerId:F4T.me.id,sessionId:f4tSessionId(),ownerEpoch:F4T.ownerEpoch,
       controllerId:F4T.controllerId,roster,assignments,state}});
   /* Private hands: targeted, one recipient each, never in the
      broadcast. A viewer receives no HAND message at all. */
@@ -3781,7 +3863,7 @@ function f4tBroadcast(){
     if(a.role!=="player") continue;
     const mine=mpProject(MP,{role:"player",seat:a.seat});
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"HAND",ownerId:F4T.me.id,sessionId:f4tSessionId(),recipientId:part.id,
+      data:{type:"HAND",ownerId:F4T.me.id,sessionId:f4tSessionId(),ownerEpoch:F4T.ownerEpoch,recipientId:part.id,
         seat:a.seat,revision:MP.revision,gameId:MP.gameId||null,
         hand:mine.hand,forced:mine.forced,redeal:mine.redeal}});
   }
@@ -3852,12 +3934,16 @@ function f4tBroadcastLobby(){
   if(!guests.length) return;
   f4tPost({cmd:"MESSAGE",protocol:"TCP",
     to:guests.map(p=>p.id).join("|"),
-    data:{type:"LOBBY",ownerId:F4T.me.id,sessionId:f4tSessionId(),
+    data:{type:"LOBBY",ownerId:F4T.me.id,sessionId:f4tSessionId(),ownerEpoch:F4T.ownerEpoch,
       controllerId:F4T.controllerId,mode,counts,roster,
       lobby:F4T.lobby,started:!!MP}});
 }
-function f4tTransferControl(){
-  if(!F4T.owner) return false;
+function f4tIsControllerActor(actor){
+  f4tEnsureController();
+  return !!actor&&actor===F4T.controllerId;
+}
+function f4tTransferControl(actor){
+  if(!F4T.owner||!f4tIsControllerActor(actor||F4T.me?.id)) return false;
   const elig=f4tEligibleControllers();
   if(!elig.some(id=>id!==F4T.controllerId)) return false;
   const order=f4tAllParticipants().map(p=>p.id);
@@ -3871,7 +3957,7 @@ function f4tTransferControl(){
   return false;
 }
 function f4tOwnerStart(modeKey,opts){
-  if(!F4T.owner) return false;
+  if(!F4T.owner||!f4tIsControllerActor((opts&&opts.actor)||F4T.me?.id)) return false;
   const now=Date.now();
   if(now-F4T.lastStartAt<1000) return false; // duplicate Start/intent guard
   f4tEnsureController();
@@ -3902,7 +3988,7 @@ function f4tOwnerStart(modeKey,opts){
         showAiFillConfirm(modeKey,humans,seats);
       else if(F4T.controllerId)
         f4tPost({cmd:"MESSAGE",protocol:"TCP",to:F4T.controllerId,
-          data:{type:"START_CONFIRM",ownerId:F4T.me.id,sessionId:f4tSessionId(),
+          data:{type:"START_CONFIRM",ownerId:F4T.me.id,sessionId:f4tSessionId(),ownerEpoch:F4T.ownerEpoch,
             mode:modeKey,humans,seats}});
       f4tRenderStatus(); return false;
     }
@@ -3975,8 +4061,9 @@ function f4tApplyProjection(state,assignment){
      viewer view, never someone else's hand. */
   if(assignment&&assignment.role==="player"){
     const seatPlayer=state.players&&state.players[assignment.seat];
-    if(!seatPlayer||(seatPlayer.participantId&&
-       seatPlayer.participantId!==F4T.me?.id))
+    /* Strict: the seat must be assigned to my exact participant
+       id. An AI/open seat (participantId null) is not mine. */
+    if(!seatPlayer||seatPlayer.participantId!==F4T.me?.id)
       assignment={role:"viewer",seat:null};
   }
   const n=MP_CFG[state.mode].players;
@@ -4223,8 +4310,9 @@ function f4tSyncOwnerSeat(){
    (AI stand-in / open seat), private hand is revoked by the
    per-recipient projection. Promotion by the admin takes an open
    seat at once; with no open seat the request waits for a seat. */
-function f4tAdminRole(targetId,choice){
-  if(!F4T.owner||(choice!=="player"&&choice!=="viewer")) return false;
+function f4tAdminRole(targetId,choice,actor){
+  if(!F4T.owner||!f4tIsControllerActor(actor||F4T.me?.id)||
+     (choice!=="player"&&choice!=="viewer")) return false;
   if(!f4tAllParticipants().some(p=>p.id===targetId)) return false;
   if(choice==="viewer") return f4tOwnerRoleSwitch(targetId,"viewer");
   if(!MP){ F4T.choices[targetId]="player";
@@ -4396,8 +4484,36 @@ function f4tOwnerApprovePromotion(seat){
   if(r){ if(r==="promoted") f4tSyncOwnerSeat(); mpProceed(); return true; }
   return false;
 }
+function f4tValidateIntent(from,data){
+  /* Binding: owner + owner session/epoch + game + revision +
+     unique intent id. Exact replays die on the id, stale replays
+     on session/game/revision, forgeries on owner/session. Only
+     bootstrap joinChoice/hello may arrive sessionless (before the
+     first LOBBY); they can only set the sender's own choice or
+     ask for a resync, and their ids are still deduped. */
+  if(data.ownerId!==F4T.me?.id) return false;
+  if(typeof data.intentId!=="string"||!data.intentId||
+     data.intentId.length>80) return false;
+  const key=from+"|"+data.intentId;
+  if(F4T.seenIntents[key]) return false;
+  const bootstrap=data.action==="joinChoice"||data.action==="hello";
+  const sessionOk=data.sessionId===f4tSessionId()&&
+    data.ownerEpoch===F4T.ownerEpoch;
+  if(!sessionOk&&!(bootstrap&&!data.sessionId&&!MP)) return false;
+  const gameActions=["play","draw","pass","vote","redeal",
+    "promotionRequest","promotionApprove","roleSwitch"];
+  if(gameActions.includes(data.action)){
+    if(!MP||data.gameId!==MP.gameId) return false;
+    if(data.revision!==MP.revision) return false;
+  }else if(MP&&data.gameId&&data.gameId!==MP.gameId) return false;
+  F4T.seenIntents[key]=1; F4T.seenIntentQueue.push(key);
+  while(F4T.seenIntentQueue.length>300)
+    delete F4T.seenIntents[F4T.seenIntentQueue.shift()];
+  return true;
+}
 function f4tHandleIntent(from,data){
-  if(!F4T.owner||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
+  if(!F4T.owner||!data||data.type!=="INTENT"||
+     !f4tValidateIntent(from,data)){F4T.rejected++;return false;}
   /* Host-assigned sender id is trusted identity. If the participant
      list was incomplete, note the sender instead of dropping their
      join/start intent on the floor. */
@@ -4413,15 +4529,15 @@ function f4tHandleIntent(from,data){
       F4T.choices[from]=data.choice;
     f4tEnsureController();
     if(from!==F4T.controllerId){ F4T.rejected++; return false; }
-    if(data.action==="hostTransfer") return f4tTransferControl();
+    if(data.action==="hostTransfer") return f4tTransferControl(from);
     if(data.action==="adminRole")
-      return f4tAdminRole(String(data.targetId||""),data.choice)!==false;
+      return f4tAdminRole(String(data.targetId||""),data.choice,from)!==false;
     if(!MP_CFG[data.mode]) return false;
     mode=data.mode;
     document.querySelectorAll("#modes [data-mode]").forEach(x=>
       x.classList.toggle("on",x.dataset.mode===mode));
     if(data.action==="hostMode"&&F4T.lobby){ f4tRenderStatus(); return true; }
-    f4tOwnerStart(mode,{aiFill:!!data.aiFill}); return true;
+    f4tOwnerStart(mode,{aiFill:!!data.aiFill,actor:from}); return true;
   }
   if(data.action==="hello"){ /* guest missed a message: resync */
     F4T.lobbySig="";
@@ -4438,8 +4554,7 @@ function f4tHandleIntent(from,data){
     return true;
   }
   if(!MP){F4T.rejected++;return false;}
-  if(data.revision!==null&&data.revision!==undefined&&
-     data.revision!==MP.revision){ F4T.rejected++; f4tBroadcast(); return false; }
+  /* revision/game/session already bound in f4tValidateIntent */
   const assignment=f4tAssignmentFor(from);
   const seat=assignment.seat;
   let ok=false;
@@ -4487,7 +4602,11 @@ function f4tParticipantsChanged(next){
   const now=new Map(next.map(p=>[p.id,p]));
   F4T.participants=next;
   const ownerPart=next.find(p=>p.role==="OWNER");
-  if(ownerPart) F4T.ownerId=ownerPart.id;
+  if(ownerPart){
+    if(F4T.ownerId&&F4T.ownerId!==ownerPart.id&&!F4T.owner)
+      F4T.ownerChanged=true; /* new opener: acceptSession resets */
+    F4T.ownerId=ownerPart.id;
+  }
   if(!F4T.active) return;
   if(F4T.owner&&F4T.lobby&&!MP){ f4tRenderStatus(); return; }
   if(F4T.owner&&MP){
@@ -4598,26 +4717,33 @@ function f4tOnMessage(event){
         F4T.rejected++; break; }
       if(F4T.owner){ if(inner.type==="INTENT") f4tHandleIntent(from,inner); }
       else if(inner.type==="HAND"){
-        /* A hand is accepted ONLY by the participant and seat it
-           was addressed to, from the locked owner, for the current
-           game epoch. Misdelivered, stale or wrong-seat hands are
-           ignored; a hand arriving before its STATE is kept pending
-           and merged atomically when that STATE lands. */
-        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,false)||
-           !Array.isArray(inner.hand)||!inner.gameId||
+        /* A hand is accepted ONLY by the participant it was
+           addressed to, from the verified owner/session. A hand
+           arriving before its STATE (or before my assignment is
+           known) is stored PENDING, never applied, and merged
+           only when a STATE proves seat+participant+game+revision
+           all match. Stale revisions and, once my seat is known,
+           wrong-seat hands are rejected outright. */
+        const tilesOk=Array.isArray(inner.hand)&&inner.hand.length<=21&&
+          inner.hand.every(t=>Array.isArray(t)&&t.length===2&&
+            t.every(v=>Number.isInteger(v)&&v>=0&&v<=6));
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,true)||
+           !tilesOk||!inner.gameId||typeof inner.gameId!=="string"||
            !Number.isInteger(inner.revision)||
+           !Number.isInteger(inner.seat)||inner.seat<0||inner.seat>3||
            !F4T.me||inner.recipientId!==F4T.me.id||
-           F4T.assignment?.role!=="player"||
-           inner.seat!==F4T.assignment.seat||
-           !MP||inner.gameId!==MP.gameId||
-           inner.revision!==MP.revision){
+           (MP&&inner.gameId===MP.gameId&&inner.revision<MP.revision)||
+           (MP&&F4T.assignment?.role==="player"&&
+            inner.gameId===MP.gameId&&inner.seat!==F4T.assignment.seat)){
           F4T.rejected++; break; }
         F4T.privateHand={revision:inner.revision,seat:inner.seat,
-          gameId:inner.gameId||null,hand:inner.hand,
+          gameId:inner.gameId,hand:inner.hand.map(t=>t.slice()),
           forced:inner.forced||null,redeal:inner.redeal||null};
         if(MP&&MP.revision===inner.revision&&
-           (!inner.gameId||inner.gameId===MP.gameId)&&
-           F4T.assignment?.role==="player"){
+           inner.gameId===MP.gameId&&
+           F4T.assignment?.role==="player"&&
+           inner.seat===F4T.assignment.seat&&
+           MP.players[0]?.participantId===F4T.me.id){
           MP.hands[0]=inner.hand.map(t=>t.slice());
           MP.forced=inner.forced||null;
           hand=MP.hands[0].map(t=>t.slice());
@@ -4655,6 +4781,13 @@ function f4tOnMessage(event){
            though revision resets. Other owner/session/game is rejected. */
         if(MP&&inner.state.gameId===MP.gameId&&
            inner.state.revision<MP.revision){ F4T.rejected++; break; }
+        /* Same session, older game epoch: a replayed STATE from a
+           previous match must not roll the table back either. */
+        const seqOf=g=>{const m=/:(\d+)$/.exec(g||"");return m?+m[1]:null;};
+        if(MP&&seqOf(inner.state.gameId)!==null&&
+           seqOf(MP.gameId)!==null&&
+           seqOf(inner.state.gameId)<seqOf(MP.gameId)){
+          F4T.rejected++; break; }
         F4T.gameId=inner.state.gameId;
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
@@ -4667,14 +4800,17 @@ function f4tOnMessage(event){
           {role:"viewer",seat:null};
         const state={...inner.state};
         const priv=F4T.privateHand;
-        if(assignment.role!=="player"||
-           (priv&&(priv.seat!==assignment.seat||
-            (priv.gameId&&state.gameId&&priv.gameId!==state.gameId))))
+        /* Pending hand merges ONLY on exact seat + participant +
+           game + revision proof. Anything stale/mismatched is
+           dropped; a future-revision hand stays pending for its
+           STATE. A viewer never retains a private hand. */
+        const seatMine=assignment.role==="player"&&
+          state.players?.[assignment.seat]?.participantId===F4T.me?.id;
+        if(priv&&(!seatMine||priv.seat!==assignment.seat||
+           priv.gameId!==state.gameId||priv.revision<state.revision))
           F4T.privateHand=null;
-        if(assignment.role==="player"&&priv&&
-           priv.seat===assignment.seat&&
-           (!priv.gameId||!state.gameId||priv.gameId===state.gameId)&&
-           priv.revision===state.revision){
+        if(seatMine&&priv&&priv.seat===assignment.seat&&
+           priv.gameId===state.gameId&&priv.revision===state.revision){
           state.hand=priv.hand; state.forced=priv.forced;
           if(priv.redeal) state.redeal=priv.redeal;
         }
