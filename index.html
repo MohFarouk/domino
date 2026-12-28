@@ -63,6 +63,15 @@
   .hud .score b{color:#c9a86a;min-width:2ch;text-align:right}
   .hud .meta{font-size:11.5px;color:#b3a888;margin-top:3px}
   .round-chip{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;background:rgba(201,168,106,.18);border:1px solid rgba(201,168,106,.55);color:#f0d291;font-size:12px;font-weight:700}
+  .turn-banner{position:absolute;top:42px;left:50%;transform:translateX(-50%);z-index:9;
+    display:flex;align-items:center;gap:7px;max-width:min(92%,520px);padding:4px 14px;
+    border-radius:999px;background:rgba(20,30,24,.72);border:1px solid rgba(201,168,106,.65);
+    color:#f7efdd;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none}
+  .turn-banner .f4t-name{width:150px}
+  body.f4t-guest .mode-bar{display:none!important} /* settings: owner only */
+  .join-overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(12,16,13,.55);backdrop-filter:blur(3px)}
+  .join-overlay.open{display:flex}
   .turnpill{position:absolute;top:14px;right:16px;z-index:8;width:14px;height:14px;border-radius:50%;
     background:rgba(232,221,201,.22);border:1px solid rgba(176,141,87,.35);transition:background .2s,box-shadow .2s}
   .turnpill.mine{background:#e6c98a;border-color:#e6c98a;box-shadow:0 0 0 4px rgba(230,201,138,.22),0 0 14px rgba(230,201,138,.65)}
@@ -94,7 +103,7 @@
   .seat.topleft{top:7px;left:10px;text-align:left}
   .seat.topright{top:7px;right:10px;text-align:right}
   @media (max-aspect-ratio:21/20){
-    .seat.top,.seat.topleft,.seat.topright{top:82px} /* below named score HUD */
+    .seat.top,.seat.topleft,.seat.topright{top:7px} /* score list lives in brown header */
     .hud{top:8px;left:8px;padding:6px 9px}.hud .score{font-size:13.5px;gap:1px}.hud .meta{display:none}
   }
   .opp-row.stack .tile{margin-left:0} /* opponent backs never overlap */
@@ -649,6 +658,29 @@
   .hud .round-chip{align-self:flex-start;margin-top:2px}
   @media (max-width:420px){.hud{max-width:min(176px,calc(100% - 12px))}}
 
+  /* Farouk screenshot 2026-12-28: score list inside the felt sat
+     on top of a seat/player name. It now lives in the brown header
+     area above the table, so the felt holds seats and play only.
+     3-4 rows fold into two compact columns so the header stays
+     short and the felt keeps its height. */
+  header{align-items:center}
+  header .hud{position:static;flex:0 1 auto;display:flex;flex-direction:row;
+    align-items:center;gap:8px;max-width:min(440px,100%);padding:3px 9px;
+    border-radius:10px;background:rgba(20,30,24,.34);pointer-events:none}
+  html[dir=rtl] header .hud{margin-inline-start:auto}
+  html[dir=ltr] header .hud{order:-1;margin-right:auto}
+  header .hud .score{display:grid;grid-template-columns:1fr;gap:0 16px}
+  header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr 1fr}
+  header .hud .round-chip{align-self:center;margin-top:0;flex:none}
+  header .score-names .f4t-name{width:96px;height:17px}
+  header .hud .score-names{min-width:0;overflow:hidden}
+  @media (max-width:640px){
+    header .hud{max-width:100%;padding:2px 7px;gap:6px}
+    header .hud .score{font-size:11.5px;gap:0 10px}
+    html[dir=rtl] header .hud .score{font-size:12.5px;line-height:1.3}
+    header .score-names .f4t-name{width:64px;height:16px}
+  }
+
 
 
 /* Embedded font: Amiri (subset, format conversion only).
@@ -766,6 +798,8 @@
     <button id="langBtn" aria-label="English">English</button>
     <button id="mute">الصوت شغال</button>
   </span>
+  <div class="hud"><div class="score" id="score"></div>
+    <div class="meta" id="hudmeta">الأول لـ101</div><div class="round-chip" id="roundChip">الجولة 1</div></div>
 </header>
 
 <div class="mode-bar">
@@ -785,8 +819,7 @@
 </div>
 
 <div class="wrap"><div class="frame"><div class="felt" id="felt">
-  <div class="hud"><div class="score" id="score"></div>
-    <div class="meta" id="hudmeta">الأول لـ101</div><div class="round-chip" id="roundChip">الجولة 1</div></div>
+  <div class="turn-banner" id="turnBanner" aria-live="polite"></div>
   <div class="turnpill" id="turnpill" aria-hidden="true"></div>
   <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
   <div id="seats"></div>
@@ -840,6 +873,16 @@
   </div>
 </div>
 
+<div class="join-overlay" id="joinOverlay" role="dialog" aria-modal="true">
+  <div class="redeal-card">
+    <div class="redeal-ar" dir="rtl" lang="ar">تدخل لاعب ولا متفرج؟</div>
+    <div class="redeal-en" lang="en">Join as a player or a viewer?</div>
+    <div class="redeal-btns">
+      <button class="redeal-yes" data-join="player"><b dir="rtl" lang="ar">لاعب</b><span>Player</span></button>
+      <button class="redeal-no" data-join="viewer"><b dir="rtl" lang="ar">متفرج</b><span>Viewer</span></button>
+    </div>
+  </div>
+</div>
 <div class="f4t-paused" id="f4tPaused" role="alertdialog" aria-modal="true">
   <div class="redeal-card">
     <div class="redeal-ar" id="f4tPausedAr" dir="rtl" lang="ar">الماتش واقف، صاحب الروم خرج</div>
@@ -1276,7 +1319,7 @@ function applyMoveState(st,pl,idx,side){
   if(!st.chain.length) st.chain.push([t[0],t[1]]);
   else if(side==="R"){const e=stateEnds(st).R; st.chain.push([e,t[0]===e?t[1]:t[0]]);}
   else{const e=stateEnds(st).L; st.chain.unshift([t[0]===e?t[1]:t[0],e]);}
-  st.lastSide=side;
+  st.lastSide=side; st.lastEvent={type:"play",seat:pl,tile:[t[0],t[1]],side};
   if(st.hands[pl].length===0){ endRoundState(st,pl,"finished"); return true; }
   st.turn=1-pl;
   return true;
@@ -1289,6 +1332,7 @@ function drawState(st,pl){ // ordered draw from the one glowing end
 function passState(st,pl){
   if(st.turn!==pl||st.phase!=="playing") return false;
   if(legalMoves(st,pl).length||st.boneyard.length) return false;
+  st.lastEvent={type:"pass",seat:pl};
   const e=stateEnds(st); if(e){st.voids[pl].add(e.L);st.voids[pl].add(e.R);}
   if(!legalMoves(st,1-pl).length){ // both stuck, boneyard empty: قفلة
     const a=handPips(st.hands[0]),b=handPips(st.hands[1]);
@@ -1364,7 +1408,7 @@ function commentaryHTML(){
   if(!G||G.phase!=="playing"||G.turn!==0||legalMoves(G,0).length) return "";
   return G.boneyard.length
     ? `<b>${ar?"اسحب من برة":"Draw from the boneyard"}</b>`
-    : passBtn("data-game");
+    : `<b>${ar?"معنديش، هيعدي":"No move, auto pass"}</b>`;
 }
 /* Alert / banner buttons forward to the hint buttons, one handler
    for pass, next round and new match everywhere. */
@@ -1590,11 +1634,14 @@ function gameMessage(){
   if(G.phase==="roundEnd")
     return `<button data-game="nextround">${ar?"جولة جديدة":"New round"}</button>`;
   if(G.phase==="playing"&&G.turn===0&&!legalMoves(G,0).length&&!G.boneyard.length)
-    return `<button data-game="pass">${ar?"عدّي":"Pass"}</button>`;
+    return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
 }
 function afterHumanAction(){
   syncGameGlobals(); render();
+  if(G.phase==="playing"&&G.turn===0&&!legalMoves(G,0).length&&!G.boneyard.length){
+    const tok=gameToken; setTimeout(()=>{ if(!G||tok!==gameToken||G.turn!==0) return;
+      if(passState(G,0)){ playSound("pass"); afterHumanAction(); } },1200); return; }
   if(G.phase!=="playing") return; // end banner plays the win sound once
   if(G.turn===1) setTimeout(()=>cpuTurn(gameToken),650);
 }
@@ -1645,6 +1692,9 @@ function proceedAfterDeal(){
     }
     return; // human holder: buttons decide
   }
+  if(G.phase==="playing"&&G.turn===0&&!legalMoves(G,0).length&&!G.boneyard.length){
+    setTimeout(()=>{ if(!G||token!==gameToken||G.turn!==0) return;
+      if(passState(G,0)){ playSound("pass"); afterHumanAction(); } },1200); return; }
   if(G.phase==="playing"&&G.turn===1)
     setTimeout(()=>cpuTurn(token),800);
 }
@@ -1872,6 +1922,7 @@ function mpApply(st,seat,idx,side){
   if(!mv) return false;
   const t=st.hands[seat].splice(idx,1)[0];
   st.forced=null; st.passes=0; st.lastSide=side; st.revision++;
+  st.lastEvent={type:"play",seat,tile:[t[0],t[1]],side};
   if(!st.chain.length) st.chain.push([t[0],t[1]]);
   else if(side==="R"){const e=mpEnds(st).R;st.chain.push([e,t[0]===e?t[1]:t[0]]);}
   else{const e=mpEnds(st).L;st.chain.unshift([t[0]===e?t[1]:t[0],e]);}
@@ -1889,6 +1940,7 @@ function mpPass(st,seat){
   if(st.phase!=="playing"||st.turn!==seat) return false;
   if(mpLegal(st,seat).length||st.boneyard.length) return false;
   const e=mpEnds(st); if(e){st.voids[seat].add(e.L);st.voids[seat].add(e.R);}
+  st.lastEvent={type:"pass",seat};
   st.passes++; st.revision++;
   if(st.passes>=st.cfg.players){ // everyone stuck: قفلة
     mpEndRound(st,mpResolveBlocked(st),"blocked"); return true;
@@ -1919,7 +1971,7 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
       (isPlayer&&recipient.seat===st.redeal.player)))
       ?{player:st.redeal.player,count:st.redeal.count,
         announcing:!!st.redeal.announcing}:null,
-    lastSide:st.lastSide||"R",
+    lastSide:st.lastSide||"R",lastEvent:st.lastEvent||null,
     promotion:st.promotion?{viewerId:st.promotion.viewerId,
       seat:st.promotion.seat,approvals:[...st.promotion.approvals]}:null,
     roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null,
@@ -1946,6 +1998,7 @@ function mpApprovePromotion(st,seat){
   const pr=st.promotion; if(!pr) return false;
   const pl=st.players[seat];
   if(!pl||pl.role!=="player"||pl.vacant||seat===pr.seat) return false;
+  if(!(pr.approvals instanceof Set)) pr.approvals=new Set(pr.approvals||[]);
   pr.approvals.add(seat); st.revision++;
   const needed=st.players.filter(p=>p.role==="player"&&!p.vacant&&p.seat!==pr.seat)
     .map(p=>p.seat);
@@ -1983,7 +2036,7 @@ function mpChoose(st,pl){
 /* ---- MP local-simulation UI adapter (seat 0 = Farouk) ---- */
 function mpSyncGlobals(){
   chainSeq=MP.chain.map(t=>t.slice());
-  hand=(MP.hands[0]||[]).map(t=>t.slice());
+  hand=(typeof F4T!=="undefined"&&F4T.active&&F4T.assignment?.role==="viewer")?[]:(MP.hands[0]||[]).map(t=>t.slice());
   boneyardCount=MP.boneyard.length;
   boneyardReserve=MP.mode==="2p";
   lastMoveSide=MP.lastSide||"R";
@@ -2011,7 +2064,7 @@ function mpMessage(){
   if(MP.phase==="roundEnd")
     return `<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`;
   if(MP.phase==="playing"&&MP.turn===0&&!mpLegal(MP,0).length&&!MP.boneyard.length)
-    return `<button data-mp="pass">${ar?"عدّي":"Pass"}</button>`;
+    return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
 }
 function mpProceed(){
@@ -2034,6 +2087,13 @@ function mpProceed(){
     }
     return;
   }
+  if(MP.phase==="playing"&&!mpLegal(MP,MP.turn).length&&!MP.boneyard.length&&
+     !(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner)){
+    const rev=MP.revision,seat=MP.turn;
+    setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="playing"||
+      MP.turn!==seat||MP.revision!==rev) return;
+      if(mpPass(MP,seat)){ playSound("pass"); mpProceed(); } },1200);
+    return; }
   if(MP.phase==="playing"&&MP.turn!==0&&
      !(typeof F4T!=="undefined"&&F4T.active&&!MP.players[MP.turn].ai))
     setTimeout(()=>mpAiTurn(token),700);
@@ -2280,7 +2340,7 @@ function computeLayout(){
     topFlat=!hasTop||((W-leftR-rightR)*0.96/(2*topCount)>=opp*0.85);
     const short=H<300;
     const backH=Math.max(hasTop?(topFlat?opp:2*opp):0, hasSideTop?opp:0);
-    const seatTop=(stageSize().w<stageSize().h*1.05)?(stageSize().w<360||stageSize().h<420?62:82):7; // CSS portrait offset, below named HUD
+    const seatTop=7; // score list is in the brown header, seats hug felt top
     /* Reserve the named score HUD too: board/seat labels start
        below it instead of sliding underneath at iframe sizes. */
     const wideShort=W>=760&&stageSize().h<=560; // compact top strip, chain not pushed down
@@ -2289,15 +2349,14 @@ function computeLayout(){
                  seatTop+(wideShort?23:27)+backH+(wideShort?2:6))  // actual seat extent incl. label
       : (short?30:52);
     const botR=short?16:34;
-    const topReserve=H>240?44:0; // score bar (~30px) never covers chain
+    const topReserve=H>240?44:0; // turn banner strip never covers chain
     const labelH=(hasTop&&W<760)?26:0; // stacked label above backs
     /* Measured extents beat estimates: chain never slides under
        the top seat or score bar at any shrunk size. */
     const seatEl=hasTop?document.querySelector(".seat.top"):null;
     const measuredTop=seatEl&&seatEl.offsetHeight?seatEl.offsetTop+seatEl.offsetHeight+6:0;
-    const hudEl=document.querySelector(".hud");
-    const hudBottom=hudEl&&hudEl.offsetHeight?hudEl.offsetTop+hudEl.offsetHeight+6:0;
-    rect={x0:leftR,y0:Math.max(topR+labelH,topReserve,measuredTop,hudBottom),x1:W-rightR,y1:H-botR};
+    /* Score list moved to brown header: no felt reserve for it. */
+    rect={x0:leftR,y0:Math.max(topR+labelH,topReserve,measuredTop),x1:W-rightR,y1:H-botR};
     const rectW=rect.x1-rect.x0, rectH=rect.y1-rect.y0;
     rot=rectW<rectH*0.95 && bb.w>bb.h;
     const chainW=(rot?bb.h:bb.w)+BL, chainH=(rot?bb.w:bb.h)+BL; // ghost room
@@ -2375,7 +2434,7 @@ function computeLayout(){
      reset), keeping a 28px margin around it inside the play rect
      whenever the chain geometry allows. */
   const PAN_MARGIN=28;
-  if(dispW>rectW||dispH>rectH){
+  if(false){ // board locked (Farouk): only the tile moves, chain shrinks to fit
     const st=endsState[lastMoveSide]||endsState.R;
     const ae=rot?{x:-st.exit.y,y:st.exit.x}:st.exit;
     const mx=Math.max(0,(dispW-rectW)/2),my=Math.max(0,(dispH-rectH)/2);
@@ -2426,6 +2485,38 @@ function render(){
   const myTurn=MP?MP.phase==="playing"&&MP.turn===0
     :G?G.phase==="playing"&&G.turn===0:true;
   document.getElementById("turnpill").classList.toggle("mine",!!myTurn);
+  { const tb=document.getElementById("turnBanner"); tb.innerHTML="";
+    const phase=MP?MP.phase:G?G.phase:null;
+    if(phase==="playing"||phase==="redeal"){
+      const seat=MP?MP.turn:G.turn;
+      const pl=MP?MP.players[seat]:null;
+      const pid=MP?pl?.participantId:(seat===0&&typeof F4T!=="undefined"&&F4T.active?F4T.me?.id:null);
+      const label=document.createElement("span");
+      label.textContent=lang==="ar"?"الدور على":"Turn:";
+      tb.appendChild(label);
+      if(pid&&typeof F4T!=="undefined"&&F4T.active) tb.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
+      else { const nm=document.createElement("span");
+        nm.textContent=MP?displayName(pl?.name||""):(seat===0?playerName():computerName());
+        tb.appendChild(nm); }
+      const play=document.createElement("span");
+      play.textContent=lang==="ar"?"يلعب":"to play"; tb.appendChild(play);
+      const ev=MP?MP.lastEvent:G.lastEvent;
+      if(ev&&ev.seat!==undefined){
+        const sep=document.createElement("span"); sep.textContent="·"; tb.appendChild(sep);
+        const epid=MP?MP.players[ev.seat]?.participantId
+          :(ev.seat===0&&typeof F4T!=="undefined"&&F4T.active?F4T.me?.id:null);
+        if(epid&&typeof F4T!=="undefined"&&F4T.active)
+          tb.appendChild(f4tProfileFrame(epid,"name","f4t-name"));
+        else { const en=document.createElement("span");
+          en.textContent=MP?displayName(MP.players[ev.seat]?.name||"")
+            :(ev.seat===0?playerName():computerName()); tb.appendChild(en); }
+        const act=document.createElement("span");
+        act.textContent=ev.type==="pass"
+          ?(lang==="ar"?"عدى، معندوش":"passed, no move")
+          :(lang==="ar"?"لعب":"played")+" "+ev.tile[0]+"-"+ev.tile[1];
+        tb.appendChild(act); }
+      tb.style.display="flex";
+    } else tb.style.display="none"; }
   if(MP) document.getElementById("hint").innerHTML=mpMessage();
   else if(G) document.getElementById("hint").innerHTML=gameMessage();
   const commHtml=commentaryHTML();
@@ -2458,15 +2549,18 @@ function render(){
   }
   const vo=document.getElementById("voteOverlay");
   const showVote=!!(MP&&MP.phase==="vote"&&
-    !(typeof F4T!=="undefined"&&F4T.active&&
-      (F4T.assignment?.role==="viewer"||MP.votes[0]!==undefined)));
+    !(typeof F4T!=="undefined"&&F4T.active&&F4T.assignment?.role==="viewer"));
   vo.classList.toggle("open",showVote);
   if(showVote){
     const cast=Object.entries(MP.votes).map(([seat,v])=>
       displayName(MP.players[seat].name)+": "+(v==="hands"?"إيدين":"إيد")).join(" · ");
     document.getElementById("voteTally").innerHTML=
       `<span dir="rtl" lang="ar">${cast} · دورك تصوت: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
-      `${cast} · your vote: ?, majority wins, 2-2 = one hand, viewers don't vote`;
+      `${cast} · your vote: ?, majority wins, 2-2 = one hand, viewers don't vote`+
+      (MP.votes[0]!==undefined?`<br><span dir="rtl" lang="ar">صوتك اتسجل، مستني باقي اللعيبة</span> · vote recorded, waiting for the others`:"");
+    document.querySelectorAll("#voteOverlay [data-vote]").forEach(b=>{
+      b.disabled=MP.votes[0]!==undefined;
+      b.style.opacity=b.disabled?".45":""; });
   }
 
   /* board snake, placements recomputed pure from chainSeq */
@@ -2872,8 +2966,8 @@ function startDrag(ev,el,t,idx){
     if(settled||!edgeDir) return;
     if(performance.now()-edgeSince>=300){
       const br2=board.getBoundingClientRect();
-      camExtra.x=Math.max(-br2.width,Math.min(br2.width,camExtra.x+edgeDir.x*8));
-      camExtra.y=Math.max(-br2.height,Math.min(br2.height,camExtra.y+edgeDir.y*8));
+      camExtra.x=0; // board locked
+      camExtra.y=0;
       const inner=document.getElementById("boardInner");
       inner.style.transform=`translate3d(${LAYOUT.pan.x+camExtra.x}px,${LAYOUT.pan.y+camExtra.y}px,0)`;
       for(const side in ghosts){ // ghost screen pos moves with pan
@@ -3042,6 +3136,7 @@ document.getElementById("modes").addEventListener("click",e=>{
     mode=b.dataset.mode;
     if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner){
       document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
+      if(F4T.lobby){ f4tRenderStatus(); return; } /* owner picks, then Start */
       f4tOwnerStart(mode); return; }
     document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
     reset(); }
@@ -3181,7 +3276,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -3232,16 +3327,26 @@ function f4tAiVote(){
 }
 function f4tOwnerStart(modeKey){
   if(!F4T.owner) return;
-  const count=F4T.participants.length;
-  if(modeKey==="cpu"&&count>1) modeKey=count>=4?"4p":count===3?"3p":"2p";
+  const ownerPlays=F4T.myChoice!=="viewer";
+  const playerIds=[...(ownerPlays?[F4T.me.id]:[]),...F4T.participants
+    .filter(p=>p.id!==F4T.me.id&&F4T.choices[p.id]==="player").map(p=>p.id)];
+  /* Four people who chose Player always means teams: 4 seats, 7
+     tiles each, all 28 dealt, balata stays in. Never 3p/9 each. */
+  if(modeKey!=="cpu"&&playerIds.length>MP_CFG[modeKey].players)
+    modeKey=playerIds.length>=4?"4p":playerIds.length===3?"3p":"2p";
+  if(modeKey==="cpu"&&playerIds.length>1)
+    modeKey=playerIds.length>=4?"4p":playerIds.length===3?"3p":"2p";
   if(modeKey==="cpu"){ // alone in the room: Vs Computer, no guests
     F4T.modeKey="cpu"; F4T.assignment={role:"player",seat:0};
     mode="cpu"; G=newMatchState(); MP=null; mpToken++;
     startGameRound("highest"); f4tRenderStatus(); return;
   }
   mode=modeKey; F4T.modeKey=modeKey; G=null; gameToken++; mpToken++;
+  document.querySelectorAll("#modes [data-mode]").forEach(x=>
+    x.classList.toggle("on",x.dataset.mode===mode));
   const cfg=MP_CFG[modeKey];
-  const ordered=[F4T.me,...F4T.participants.filter(p=>p.id!==F4T.me.id)];
+  const byId=new Map(F4T.participants.map(p=>[p.id,p]));
+  const ordered=playerIds.map(id=>byId.get(id)).filter(Boolean);
   MP=mpNewMatch(modeKey,Array.from({length:cfg.players},(_,i)=>"P"+(i+1)),
     [],null);
   MP.transport="free4talk"; MP.roomCode=""; // no standalone code here
@@ -3251,10 +3356,11 @@ function f4tOwnerStart(modeKey){
     p.ai=!part; p.vacant=false;
     p.name=part?"P"+(seat+1):"AI";
   });
-  MP.viewers=ordered.slice(cfg.players).map(part=>({
+  const seatedIds=new Set(ordered.slice(0,cfg.players).map(p=>p.id));
+  MP.viewers=F4T.participants.filter(p=>!seatedIds.has(p.id)).map(part=>({
     id:part.id,participantId:part.id,name:"Viewer",role:"viewer"}));
-  F4T.assignment={role:"player",seat:0};
-  F4T.started=true; F4T.paused=false;
+  F4T.assignment=ownerPlays?{role:"player",seat:0}:{role:"viewer",seat:null};
+  F4T.started=true; F4T.lobby=false; F4T.paused=false;
   document.getElementById("f4tPaused").classList.remove("open");
   if(MP.phase==="vote"){ f4tAiVote();
     chainSeq=[]; hand=MP.hands[0]||[]; boneyardCount=0; boneyardReserve=false;
@@ -3287,6 +3393,7 @@ function f4tApplyProjection(state,assignment){
     boneyard:Array.from({length:state.boneyardCount},()=>[0,0]),
     chain:state.chain.map(t=>t.slice()),turn:rotSeat(state.turn),
     forced:state.forced,lastSide:state.lastSide||"R",
+    lastEvent:state.lastEvent?{...state.lastEvent,seat:rotSeat(state.lastEvent.seat)}:null,
     redeal:state.redeal?{...state.redeal,player:rotSeat(state.redeal.player)}:null,
     promotion:state.promotion?{...state.promotion,
       seat:rotSeat(state.promotion.seat),
@@ -3306,7 +3413,8 @@ function f4tApplyProjection(state,assignment){
 }
 function f4tRenderStatus(){
   const el=document.getElementById("f4tStatus"); if(!el) return;
-  const needsAction=F4T.active&&(F4T.minimized||
+  const needsAction=F4T.active&&((F4T.owner&&F4T.lobby)||
+    (!F4T.owner&&F4T.myChoice&&!F4T.assignment)||F4T.minimized||
     (MP&&F4T.assignment?.role==="viewer"&&!MP.promotion&&
       MP.players.some(p=>p.vacant))||
     (MP&&MP.promotion&&F4T.assignment?.role==="player"));
@@ -3320,6 +3428,24 @@ function f4tRenderStatus(){
   txt.textContent="Free4Talk · "+role+" · "+F4T.participants.length+
     (F4T.minimized?(ar?" · الصوت مقفول":" · muted"):"");
   el.appendChild(txt);
+  if(F4T.owner&&F4T.lobby){
+    const chosen=F4T.participants.filter(p=>p.id!==F4T.me.id&&F4T.choices[p.id]==="player").length+(F4T.myChoice==="viewer"?0:1);
+    const watching=F4T.participants.filter(p=>F4T.choices[p.id]==="viewer").length;
+    const info=document.createElement("span");
+    info.textContent=ar?`لاعبين ${chosen} · متفرجين ${watching}`:`Players ${chosen} · Viewers ${watching}`;
+    el.appendChild(info);
+    const cb=document.createElement("button");
+    cb.textContent=F4T.myChoice==="viewer"
+      ?(ar?"أنا متفرج":"I am viewer"):(ar?"أنا لاعب":"I am player");
+    cb.addEventListener("click",()=>{
+      F4T.myChoice=F4T.myChoice==="viewer"?"player":"viewer";
+      F4T.choices[F4T.me.id]=F4T.myChoice; f4tRenderStatus(); });
+    el.appendChild(cb);
+    const b=document.createElement("button");
+    b.textContent=ar?"ابدأ اللعب":"Start game";
+    b.addEventListener("click",()=>f4tOwnerStart(mode));
+    el.appendChild(b);
+  }
   // Viewer asks for a vacant seat; playing players approve.
   if(MP&&F4T.assignment?.role==="viewer"&&!MP.promotion){
     const seat=MP.players.findIndex(p=>p.vacant);
@@ -3346,7 +3472,21 @@ function f4tOwnerApprovePromotion(seat){
   return false;
 }
 function f4tHandleIntent(from,data){
-  if(!F4T.owner||!MP||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
+  if(!F4T.owner||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
+  if(data.action==="joinChoice"){
+    if(data.choice!=="player"&&data.choice!=="viewer") return false;
+    F4T.choices[from]=data.choice;
+    if(MP&&!MP.players.some(p=>p.participantId===from)){
+      if(!MP.viewers.some(v=>v.participantId===from))
+        MP.viewers.push({id:from,participantId:from,name:"Viewer",role:"viewer"});
+      const vacant=MP.players.findIndex(p=>p.vacant);
+      if(data.choice==="player"&&vacant>=0&&!MP.promotion)
+        mpRequestPromotion(MP,from,vacant);
+      MP.revision++; render(); f4tBroadcast();
+    } else f4tRenderStatus();
+    return true;
+  }
+  if(!MP){F4T.rejected++;return false;}
   if(data.revision!==null&&data.revision!==undefined&&
      data.revision!==MP.revision){ F4T.rejected++; f4tBroadcast(); return false; }
   const assignment=f4tAssignmentFor(from);
@@ -3391,6 +3531,7 @@ function f4tParticipantsChanged(next){
   const ownerPart=next.find(p=>p.role==="OWNER");
   if(ownerPart) F4T.ownerId=ownerPart.id;
   if(!F4T.active) return;
+  if(F4T.owner&&F4T.lobby&&!MP){ f4tRenderStatus(); return; }
   if(F4T.owner&&MP){
     // New joiners become viewers until a seat opens with approval.
     for(const part of next){
@@ -3436,12 +3577,20 @@ function f4tMaybeStart(){
   if(!F4T.me||!F4T.participants.length||!F4T.parentReady) return;
   F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
   if(F4T.owner) F4T.ownerId=F4T.me.id;
+  document.body.classList.toggle("f4t-guest",!F4T.owner);
   document.querySelector(".mode-bar").style.display=F4T.owner?"":"none";
   if(F4T.owner&&!F4T.started){
+    F4T.lobby=true; if(!F4T.myChoice)F4T.myChoice="player"; F4T.choices[F4T.me.id]=F4T.myChoice;
     const count=F4T.participants.length;
-    f4tOwnerStart(mode!=="cpu"?mode:
-      count>=4?"4p":count===3?"3p":count===2?"2p":"cpu");
-  }else f4tRenderStatus();
+    mode=mode!=="cpu"?mode:count>=4?"4p":count===3?"3p":count===2?"2p":"cpu";
+    document.querySelectorAll("#modes [data-mode]").forEach(x=>
+      x.classList.toggle("on",x.dataset.mode===mode));
+    f4tRenderStatus();
+  }else{
+    if(!F4T.owner&&!F4T.myChoice)
+      document.getElementById("joinOverlay").classList.add("open");
+    f4tRenderStatus();
+  }
 }
 function f4tOnMessage(event){
   if(!event||event.source!==window.parent||event.origin!==F4T_ORIGIN){
@@ -3456,7 +3605,8 @@ function f4tOnMessage(event){
         :data.id!=null?data:null;
       if(me) F4T.me={id:String(me.id),role:me.role};
       if(F4T.me){ F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
-        if(F4T.owner) F4T.ownerId=F4T.me.id; render(); }
+        if(F4T.owner) F4T.ownerId=F4T.me.id;
+        document.body.classList.toggle("f4t-guest",!F4T.owner); render(); }
       f4tMaybeStart(); break; }
     case "PARTICIPANT_LIST": {
       const list=Array.isArray(data.participants)?data.participants
@@ -3487,6 +3637,13 @@ function f4tOnMessage(event){
 window.addEventListener("message",f4tOnMessage);
 f4tSendReady(); // listener registered first, READY once
 
+document.getElementById("joinOverlay").addEventListener("click",e=>{
+  const b=e.target.closest("[data-join]"); if(!b) return;
+  F4T.myChoice=b.dataset.join;
+  document.getElementById("joinOverlay").classList.remove("open");
+  f4tIntent("joinChoice",{choice:F4T.myChoice});
+  f4tRenderStatus();
+});
 initLanguage();
 reset();
 initLobby();
