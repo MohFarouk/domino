@@ -1705,6 +1705,58 @@
     header .hud .score:has(>.score-row:nth-child(3):last-child) .score-names .f4t-name{
       height:15px}
   }
+
+  /* Phone lobby + player pyramid (Farouk 2026-12-28 21:33/21:35
+     screenshots): lobby groups shared one grid row each with the
+     counts/host buttons, so four mode labels and three difficulty
+     labels ellipsized to dots. Lobby phone: every group owns a
+     full-width row (modes 2x2, difficulty 3, counts, host equal
+     columns), labels wrap instead of ellipsizing. Player portrait
+     side seats stay left/right vertical like the spectator view;
+     no top-corner pyramid. PC sizes match none of this. */
+  @media (max-width:620px){
+    body.f4t-lobby .mode-bar{display:grid!important;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"modes" "difficulty" "lobby" "host";
+      row-gap:5px;column-gap:0;align-items:stretch;
+      width:calc(100% - 16px);max-width:none;margin-inline:auto;
+      padding:6px;box-sizing:border-box;overflow:visible}
+    body.f4t-lobby #modes{grid-area:modes;display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+      width:100%;max-width:none;overflow:visible;padding:0}
+    body.f4t-lobby #difficulty:not([style*="none"]){grid-area:difficulty;display:grid!important;
+      grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+      width:100%;max-width:none;overflow:visible}
+    body.f4t-lobby #difficulty span{display:none}
+    body.f4t-lobby #lobbyInfo{grid-area:lobby;display:block;
+      text-align:center;font-size:12px;line-height:1.4}
+    body.f4t-lobby .host-controls.open{grid-area:host;display:grid;
+      grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;
+      width:100%;max-width:none;overflow:visible;justify-self:stretch}
+    body.f4t-lobby .host-controls .host-info{display:none}
+    body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
+      min-width:0;max-width:none;min-height:44px;padding:6px;
+      overflow:visible;text-overflow:clip;white-space:normal;
+      line-height:1.3}
+    html[dir=rtl] body.f4t-lobby .mode-bar button,
+    html[dir=rtl] body.f4t-lobby .host-controls button{
+      font-size:13px;line-height:1.45}
+    html[dir=ltr] body.f4t-lobby .mode-bar button,
+    html[dir=ltr] body.f4t-lobby .host-controls button{font-size:12px}
+    /* Player side seats: vertical columns on the felt edges.
+       Instinct responsive reserve: min(100px,26vw); plate is
+       reserve-8px and name plate-34px, preserving the same 4px
+       gap to the play rect at every phone width. */
+    body .seat.left{left:4px}
+    body .seat.right{right:4px}
+    body .seat.left .who,body .seat.right .who{
+      min-width:0;max-width:min(92px,calc(26vw - 8px))}
+    body .seat.left .who .name,body .seat.right .who .name{
+      max-width:min(58px,calc(26vw - 42px))}
+    body .seat.left .f4t-name,body .seat.right .f4t-name{
+      width:min(58px,calc(26vw - 42px));min-width:0;
+      max-width:min(58px,calc(26vw - 42px))}
+  }
 </style>
 </head>
 <body>
@@ -3500,12 +3552,13 @@ function computeLayout(){
      left/right edges vertically, top/bottom unchanged; only the
      player portrait view keeps side seats in the top corners. */
   const specPortrait=!!viewerSeats&&portrait;
-  const hasLeft=(!portrait||specPortrait)&&(viewerSeats?viewerSeats.includes("left"):seats.some(([pos])=>pos==="left"));
-  const hasRight=(!portrait||specPortrait)&&(viewerSeats?viewerSeats.includes("right"):seats.some(([pos])=>pos==="right"));
-  const hasSideTop=portrait&&!specPortrait&&(viewerSeats
-    ?viewerSeats.some(pos=>pos==="left"||pos==="right")
-    :seats.some(([pos])=>pos!=="top"));
-  const maxSide=portrait?0:Math.max(0,...seats.filter(([pos])=>pos!=="top").map(s2=>s2[2]));
+  /* Player portrait pyramid fix (Farouk 2026-12-28): side seats
+     stay left/right vertical for the player exactly like the
+     spectator; they reserve side strips, never top corners. */
+  const hasLeft=viewerSeats?viewerSeats.includes("left"):seats.some(([pos])=>pos==="left");
+  const hasRight=viewerSeats?viewerSeats.includes("right"):seats.some(([pos])=>pos==="right");
+  const hasSideTop=false;
+  const maxSide=Math.max(0,...seats.filter(([pos])=>pos!=="top").map(s2=>s2[2]));
   const bb=chainBBox();
   // Opponent short side ~63% of hand: readable real tiles at every
   // size. Iterate so it also stays below the ACTUAL board tile.
@@ -3529,7 +3582,7 @@ function computeLayout(){
     /* Side plate is wider than its backs column; reserve for the
        plate at narrow widths or the chain slides under it. Wide
        PC keeps the approved reserve (chain clears the plate). */
-    const sideSeatR=Math.max(2*oppR+18,phone?(specPortrait?92:86):(W<1000?124:0)); // plate + 12 clearance
+    const sideSeatR=Math.max(2*oppR+18,phone?Math.min(100,Math.round(innerWidth*0.26)):(W<1000?124:0)); // min(100px,26vw), plate+same 4px gap
     const leftR=hasLeft?sideSeatR:sideSafe;
     const rightR=hasRight?sideSeatR:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
     // Top backs lie flat (height = short side) to save vertical
@@ -3863,12 +3916,10 @@ function render(){
   const seatList=waitingTable?[]:MP?mpSeatsForRender():m.seats;
   const oldSeats=[...seats.children], usedSeats=new Set();
   seatList.forEach(([pos,name,count0,tag,pid,seatIdx0],si)=>{ const seatIdx=seatIdx0===undefined?si+1:seatIdx0; const count=G?G.hands[1].length:(MP?count0:count0);
-    // Portrait: side seats relocate to the top corners.
-    // Player portrait: side seats move to the top corners.
-    // Spectator portrait: pyramid, sides stay left/right edges.
+    // Side seats stay left/right vertical in portrait for player
+    // and spectator alike (Farouk pyramid fix); no top corners.
     const specView=!!MP&&mpMySeat()===null;
-    const dispPos=(LAYOUT.portrait&&!specView&&pos==="left")?"topleft"
-                 :(LAYOUT.portrait&&!specView&&pos==="right")?"topright":pos;
+    const dispPos=pos;
     const seatKey=pid?"pid:"+pid:"seat:"+seatIdx+":"+name;
     let s=oldSeats.find(el=>el.dataset.seatKey===seatKey&&!usedSeats.has(el));
     if(!s){ s=document.createElement("div"); s.dataset.seatKey=seatKey; }
@@ -3882,7 +3933,7 @@ function render(){
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
     if(pos==="top"||pos==="bottom") // top/bottom row fits play width, flat or standing
-      short=Math.min(short,(Math.max(160,(LAYOUT.rect.x1-LAYOUT.rect.x0)-(LAYOUT.W<900?214:0))*0.96-(count-1)*gap)/((flat?2:1)*count));
+      short=Math.min(short,(Math.max(160,(LAYOUT.rect.x1-LAYOUT.rect.x0)-((LAYOUT.W<900&&!LAYOUT.portrait)?214:0))*0.96-(count-1)*gap)/((flat?2:1)*count));
     /* Compact stack+count fallback: never slivers. Below ~22px (or
        portrait top corners) show 3 overlapped backs at a readable
        size; the badge carries the true count. */
@@ -3890,10 +3941,8 @@ function render(){
        side) + count badge, even on tiny felts. 6px hysteresis on
        the compact tier so it cannot flicker on resize jitter. */
     const compact=false; // council consensus: every back is shown
-    if(pos!=="top"&&count>0){
-      short=(LAYOUT.portrait&&!specView)
-        ? Math.min(short,((LAYOUT.W*0.34)-(count-1)*gap)/(2*count))
-        : Math.min(short,24,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
+    if(pos==="left"||pos==="right"){
+      if(count>0) short=Math.min(short,24,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
     }
     short=Math.max(9,short);
     /* Silhouette threshold (documented): 1-tile silhouette + count
@@ -3909,9 +3958,8 @@ function render(){
     if(compact&&pos==="top") flat=true; // 3 compact backs lie flat, fit top strip
     const shown=count;
     if(reveal&&count>0){ // every tile face up, shrink to fit the strip
-      if(pos==="top") short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.98-(count-1)*gap)/(2*count));
-      else if(LAYOUT.portrait) short=Math.min(short,((LAYOUT.W*0.34)-(count-1)*gap)/(2*count));
-      else short=Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/(2*count));
+      if(pos==="top"||pos==="bottom") short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.98-(count-1)*gap)/(2*count));
+      else short=Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
       short=Math.max(9,short);
     }
     const w=flat?short*2:short;
@@ -3922,7 +3970,7 @@ function render(){
         tiles+=`<div class="tile" data-face="${t[0]},${t[1]}" style="width:${w}px;z-index:${i+1};animation-delay:${i*70}ms"></div>`;});
     }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
-    const col=(pos==="left"||pos==="right")&&(!LAYOUT.portrait||specView);
+    const col=(pos==="left"||pos==="right");
     const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     let who=s.querySelector(":scope > .who"), oppRow=s.querySelector(":scope > .opp-row");
     if(!who||!oppRow){
