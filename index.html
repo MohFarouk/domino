@@ -524,12 +524,12 @@
      ignored in the real room). Dark text + invert turns it into a
      dark pill with light text; if transparency is ever honored,
      the inverted light text still reads on the dark table. */
-  .f4t-name{background:#111;border-radius:999px;filter:invert(1) sepia(.35) saturate(.85);opacity:.92}
+  .f4t-name{background:#2a1f14;border:1px solid rgba(212,175,55,.4);box-sizing:border-box;border-radius:999px;filter:invert(1) sepia(.55) saturate(1.1) hue-rotate(-12deg) brightness(1.12) contrast(.94);opacity:.94}
   .f4t-avatar{background:#2c2318}
   .f4t-avatar{display:block;width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
-  .f4t-name{display:inline-block;width:118px;height:22px;flex:0 1 auto;vertical-align:middle}
+  .f4t-name{display:inline-block;width:96px;height:22px;flex:0 1 auto;vertical-align:middle}
   .score-names .f4t-name{width:124px;height:22px}
-  .me .f4t-name{width:118px;height:24px}
+  .me .f4t-name{width:96px;height:24px}
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
@@ -952,6 +952,16 @@
     <div class="redeal-btns">
       <button class="redeal-yes" id="roleSwitchConfirm"></button>
       <button class="redeal-no" id="roleSwitchCancel"></button>
+    </div>
+  </div>
+</div>
+<div class="join-overlay" id="modeConfirmOverlay" role="dialog" aria-modal="true">
+  <div class="redeal-card">
+    <div class="redeal-ar" id="modeConfirmTitle" dir="rtl" lang="ar"></div>
+    <div class="role-switch-text" id="modeConfirmText"></div>
+    <div class="redeal-btns">
+      <button class="redeal-yes" id="modeConfirmYes"></button>
+      <button class="redeal-no" id="modeConfirmNo"></button>
     </div>
   </div>
 </div>
@@ -2088,13 +2098,15 @@ function mpRequestPromotion(st,viewerId,seat){
   /* No seated human left to approve (AI stand-ins do not vote):
      the switch completes at once instead of waiting forever. */
   const needed=st.players.filter(p=>p.participantId&&!p.ai&&!p.vacant&&p.seat!==seat);
-  if(!needed.length) return mpApprovePromotion(st,seat);
+  if(!needed.length) return mpApprovePromotion(st,seat,true);
   return true;
 }
-function mpApprovePromotion(st,seat){
+function mpApprovePromotion(st,seat,auto){
   const pr=st.promotion; if(!pr) return false;
   const pl=st.players[seat];
-  if(!pl||pl.role!=="player"||pl.vacant||seat===pr.seat) return false;
+  /* auto = nobody seated can approve; the seat argument is the
+     target seat itself, so approver checks must not reject it. */
+  if(!auto&&(!pl||pl.role!=="player"||pl.vacant||seat===pr.seat)) return false;
   if(!(pr.approvals instanceof Set)) pr.approvals=new Set(pr.approvals||[]);
   pr.approvals.add(seat); st.revision++;
   const needed=st.players.filter(p=>p.participantId&&!p.ai&&!p.vacant&&p.seat!==pr.seat)
@@ -3206,21 +3218,52 @@ function startDraw(ev,el){
 }
 
 /* ================= controls ================= */
+let pendingMode=null;
+function applyMode(newMode){
+  mode=newMode;
+  document.querySelectorAll("#modes [data-mode]").forEach(x=>
+    x.classList.toggle("on",x.dataset.mode===mode));
+  if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
+    f4tIntent(F4T.lobby?"hostMode":"hostStart",{mode}); return; }
+  if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner){
+    if(F4T.lobby){ f4tRenderStatus(); return; } /* controller picks, then Start */
+    f4tOwnerStart(mode); return; }
+  reset();
+}
 document.getElementById("modes").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  if(b.dataset.mode){
-    if(typeof F4T!=="undefined"&&F4T.active&&!f4tIsController()) return;
-    mode=b.dataset.mode;
-    if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-      document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
-      f4tIntent(F4T.lobby?"hostMode":"hostStart",{mode}); return; }
-    if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner){
-      document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
-      if(F4T.lobby){ f4tRenderStatus(); return; } /* owner picks, then Start */
-      f4tOwnerStart(mode); return; }
-    document.querySelectorAll("#modes [data-mode]").forEach(x=>x.classList.toggle("on",x===b));
-    reset(); }
+  const b=e.target.closest("button"); if(!b||!b.dataset.mode) return;
+  if(typeof F4T!=="undefined"&&F4T.active&&!f4tIsController()) return;
+  const newMode=b.dataset.mode;
+  if(newMode===mode) return;
+  /* Anti-accident (Farouk): changing mode while a game is running
+     stops that game for everyone, so it needs an explicit confirm.
+     Picking a mode in the lobby before Start stays one tap. */
+  const running=!!(MP||G);
+  const inLobby=typeof F4T!=="undefined"&&F4T.active&&F4T.lobby&&!MP;
+  if(!running||inLobby){ applyMode(newMode); return; }
+  pendingMode=newMode;
+  const ar=lang==="ar", L2=I18N[lang];
+  const title=document.getElementById("modeConfirmTitle");
+  const text=document.getElementById("modeConfirmText");
+  title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
+  text.setAttribute("dir",ar?"rtl":"ltr"); text.setAttribute("lang",ar?"ar":"en");
+  title.textContent=ar?"تغيّر وضع اللعب؟":"Change the game mode?";
+  text.textContent=ar
+    ?`اللعبة اللي شغالة هتقف على الكل، وهيبدأ ماتش جديد بوضع «${L2.modes[newMode]}». متأكد؟`
+    :`The running game stops for everyone and a new match starts as "${L2.modes[newMode]}". Are you sure?`;
+  document.getElementById("modeConfirmYes").textContent=ar?"أيوه، غيّر":"Yes, change it";
+  document.getElementById("modeConfirmNo").textContent=ar?"لأ، كمّل اللعب":"No, keep playing";
+  document.getElementById("modeConfirmOverlay").classList.add("open");
 });
+document.getElementById("modeConfirmYes").addEventListener("click",()=>{
+  document.getElementById("modeConfirmOverlay").classList.remove("open");
+  if(pendingMode){ const m=pendingMode; pendingMode=null; applyMode(m); } });
+document.getElementById("modeConfirmNo").addEventListener("click",()=>{
+  pendingMode=null;
+  document.getElementById("modeConfirmOverlay").classList.remove("open"); });
+document.getElementById("modeConfirmOverlay").addEventListener("click",e=>{
+  if(e.target.id==="modeConfirmOverlay"){
+    pendingMode=null; e.target.classList.remove("open"); } });
 
 /* ================= قاموس القهوة / How to Play catalog ================= */
 const NUM_NAMES=[
@@ -3429,12 +3472,12 @@ function f4tAiVote(){
   if(MP.phase==="dealing") mpStartRound(MP,null,"highest");
 }
 
-/* Table control (Farouk): the person who opened the app is NOT
-   automatically in charge. Control belongs to a PLAYER: if the
-   opener watches, control passes to a playing guest, who can hand
-   it to the next player, and so on. The Free4Talk OWNER device
-   still runs the engine (platform rule) but only executes the
-   controller's start/mode/transfer intents. */
+/* Table control (Farouk, corrected): control stays BY DEFAULT
+   with the person who opened the game first. It never jumps to a
+   guest just because the opener chose viewer; the opener hands it
+   over manually with the transfer button, and whoever receives it
+   can hand it on. The Free4Talk OWNER device runs the engine
+   (platform rule) and executes the controller's intents. */
 function f4tEligibleControllers(){
   if(MP) return F4T.participants.filter(p=>
     MP.players.some(pl=>pl.participantId===p.id&&!pl.vacant)).map(p=>p.id);
@@ -3443,16 +3486,21 @@ function f4tEligibleControllers(){
 }
 function f4tEnsureController(){
   if(!F4T.owner||!F4T.me) return;
+  const present=F4T.participants.some(p=>p.id===F4T.controllerId);
+  if(!F4T.controllerId||!present){ F4T.controllerId=F4T.me.id; return; }
+  /* Opener keeps control by default, even as a viewer. Only the
+     manual transfer button moves it away from the opener. */
+  if(F4T.controllerId===F4T.me.id) return;
   const elig=f4tEligibleControllers();
-  if(F4T.controllerId&&elig.includes(F4T.controllerId)) return;
+  if(elig.includes(F4T.controllerId)) return;
+  /* A guest who was handed control became a viewer or left their
+     seat: pass to the next player, otherwise back to the opener. */
   const order=F4T.participants.map(p=>p.id);
-  const from=F4T.controllerId?order.indexOf(F4T.controllerId):-1;
+  const from=order.indexOf(F4T.controllerId);
   let next=null;
   for(let k=1;k<=order.length;k++){
     const id=order[(from+k)%order.length];
     if(elig.includes(id)){ next=id; break; } }
-  /* Nobody playing (opener alone watching the computer): the
-     opener keeps the start button, there is nobody to hand to. */
   F4T.controllerId=next||F4T.me.id;
 }
 function f4tIsController(){
@@ -3485,7 +3533,7 @@ function f4tBroadcastLobby(){
 function f4tTransferControl(){
   if(!F4T.owner) return false;
   const elig=f4tEligibleControllers();
-  if(elig.length<2) return false;
+  if(!elig.some(id=>id!==F4T.controllerId)) return false;
   const order=F4T.participants.map(p=>p.id);
   const from=order.indexOf(F4T.controllerId);
   for(let k=1;k<=order.length;k++){
@@ -3585,7 +3633,9 @@ function f4tApplyProjection(state,assignment){
     redealDeclined:Array(n).fill(false),passes:0,
     lastWinner:null,lastWinnerSeat:null,openerMode:"highest"};
   mode=state.mode; G=null; F4T.assignment=assignment; F4T.paused=false;
-  if(assignment) F4T.myChoice=assignment.role;
+  if(assignment&&Date.now()>=(F4T.rolePendingUntil||0)){
+    const mine=(F4T.roster||[]).find(r=>r.id===F4T.me?.id);
+    if(!mine||mine.role!=="waiting") F4T.myChoice=assignment.role; }
   document.getElementById("f4tPaused").classList.remove("open");
   mpSyncGlobals(); render();
 }
@@ -3597,8 +3647,20 @@ function f4tApplyProjection(state,assignment){
    exactly like promotion; with no open seat the request is
    recorded and fires when a seat opens. Nobody leaves/rejoins. */
 function f4tCurrentRole(){
+  /* The button follows the role I chose, at once. Waiting for the
+     next projection left the old label (still "Watch" after I had
+     become a viewer) and made a second tap repeat the same ask. */
+  if(F4T.myChoice) return F4T.myChoice;
   if(MP&&F4T.assignment) return F4T.assignment.role;
-  return F4T.myChoice||null;
+  return null;
+}
+function f4tSyncMyChoiceFromRoster(){
+  if(!F4T.me||!Array.isArray(F4T.roster)) return;
+  const mine=F4T.roster.find(r=>r.id===F4T.me.id); if(!mine) return;
+  const desired=mine.role==="viewer"?"viewer":"player"; /* waiting = wants to play */
+  if(desired===F4T.myChoice){ F4T.rolePendingUntil=0; return; }
+  if(Date.now()<(F4T.rolePendingUntil||0)) return; /* my tap, owner not reflected yet */
+  F4T.myChoice=desired; /* admin moved me: label follows the table */
 }
 function f4tRoleToast(msg){
   const el=document.getElementById("roleToast"); if(!el) return;
@@ -3627,7 +3689,12 @@ function f4tOpenRoleSwitch(){
   const text=document.getElementById("roleSwitchText");
   title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
   text.setAttribute("dir",ar?"rtl":"ltr"); text.setAttribute("lang",ar?"ar":"en");
-  if(target==="viewer"){
+  const waitingSeat=target==="viewer"&&MP&&F4T.assignment?.role==="viewer";
+  if(waitingSeat){
+    title.textContent=ar?"تلغي طلب اللعب؟":"Cancel your play request?";
+    text.textContent=ar?"طلبك مستني كرسي فاضي وموافقة اللعيبة. لو لغيته هتفضل متفرج ومش هيتطلب موافقة حد."
+                        :"Your request is waiting for an open seat and the players' approval. Cancelling keeps you a viewer.";
+  }else if(target==="viewer"){
     title.textContent=ar?"تبقى متفرج؟":"Become a viewer?";
     text.textContent=!MP
       ?(ar?"هتتفرج بس ومش هتاخد كرسي لما اللعب يبدأ. تقدر ترجع لاعب من نفس الزرار."
@@ -3674,8 +3741,8 @@ function f4tOwnerRoleSwitch(id,target){
     if(seat>=0){
       MP.players[seat]={...MP.players[seat],participantId:null,ai:true,
         vacant:false,openSeat:true,name:"AI"};
-      if(MP.promotion&&MP.promotion.viewerId===id) MP.promotion=null;
     }
+    if(MP.promotion&&MP.promotion.viewerId===id) MP.promotion=null;
     f4tEnsureViewer(id);
     if(id===F4T.me.id) F4T.assignment={role:"viewer",seat:null};
     f4tEnsureController(); F4T.lobbySig="";
@@ -3694,7 +3761,8 @@ function f4tOwnerRoleSwitch(id,target){
     MP.revision++; render(); f4tBroadcast(); return "pending";
   }
   const seat=MP.players.findIndex(p=>p.vacant||p.openSeat);
-  if(seat<0){ MP.revision++; render(); f4tBroadcast(); return "waiting"; }
+  if(seat<0){ MP.revision++; render(); f4tBroadcast();
+    f4tRenderStatus(); return "waiting"; }
   const r=mpRequestPromotion(MP,id,seat);
   if(r==="promoted"){
     if(id===F4T.me.id) f4tSyncOwnerSeat();
@@ -3705,6 +3773,8 @@ function f4tOwnerRoleSwitch(id,target){
 }
 function f4tConfirmRoleSwitch(){
   const target=F4T.pendingRole; if(!target) return;
+  F4T.myChoice=target; F4T.rolePendingUntil=Date.now()+5000;
+  f4tUpdateRoleSwitch(); /* label flips now, not on next projection */
   document.getElementById("roleSwitchOverlay").classList.remove("open");
   const ar=lang==="ar";
   if(F4T.owner){
@@ -3888,8 +3958,10 @@ function f4tRenderStatus(){
       sb.style.display=F4T.lobby?"":"none";
       sb.textContent=ar?"ابدأ اللعب":"Start game";
       const tb=document.getElementById("hostTransferBtn");
-      const elig=F4T.owner?f4tEligibleControllers().length:counts.players;
-      tb.style.display=elig>1?"":"none";
+      const others=F4T.owner
+        ?f4tEligibleControllers().filter(id=>id!==F4T.me.id).length
+        :counts.players-(F4T.myChoice==="player"?1:0);
+      tb.style.display=others>0?"":"none";
       tb.textContent=ar?"سلّم التحكم":"Hand over control";
       tb.title=ar?"التحكم يروح للاعب اللي بعدك، وهو يقدر يسلمه لغيره"
                   :"Control passes to the next player, who can pass it on";
@@ -3900,9 +3972,23 @@ function f4tRenderStatus(){
   }
   const ab=document.getElementById("approveViewerBtn");
   if(ab){
-    const show=!!(MP&&MP.promotion&&F4T.assignment?.role==="player");
+    const waitingIds=(F4T.roster||[]).filter(r=>r.role==="waiting"&&r.id!==F4T.me?.id)
+      .map(r=>r.id).join(",");
+    const waitingOther=!!waitingIds;
+    if(waitingOther&&F4T.waitingSig!==waitingIds&&F4T.assignment?.role==="player")
+      f4tRoleToast(ar?"في متفرج طلب يبقى لاعب، مستني كرسي فاضي وموافقتكم"
+                      :"A viewer asked to play and is waiting for a seat and your approval");
+    F4T.waitingSig=waitingIds;
+    const show=!!(MP&&F4T.assignment?.role==="player"&&(MP.promotion||waitingOther));
     ab.classList.toggle("open",show);
-    if(show) ab.textContent=ar?"وافق على دخول المشاهد":"Approve viewer";
+    if(show){
+      ab.textContent=MP.promotion
+        ?(ar?"وافق على دخول المشاهد":"Approve viewer")
+        :(ar?"متفرج مستني كرسي فاضي":"Viewer waiting for a seat");
+      ab.disabled=!MP.promotion;
+      ab.title=MP.promotion?"":(ar?"أول ما كرسي يفضى هيتطلب موافقتك هنا"
+                                  :"Approval will be asked here when a seat opens");
+    }
   }
 }
 function f4tOwnerApprovePromotion(seat){
@@ -4014,7 +4100,8 @@ function f4tParticipantsChanged(next){
         MP.revision++;
       }
     }
-    render(); f4tBroadcast();
+    f4tMaybeWaitingPlayer();
+    render(); f4tBroadcast(); f4tRenderStatus();
   }else if(!F4T.owner&&F4T.ownerId&&!now.has(F4T.ownerId)){
     // OWNER left: pause clearly, never auto-migrate ownership.
     F4T.paused=true;
@@ -4086,6 +4173,7 @@ function f4tOnMessage(event){
         F4T.ownerId=inner.ownerId||F4T.ownerId;
         F4T.controllerId=inner.controllerId||null;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
+        f4tSyncMyChoiceFromRoster();
         F4T.lobby=!!inner.lobby; F4T.lobbyInfo=inner;
         if(F4T.myChoice&&F4T.lobby){
           const mine=(F4T.roster||[]).find(r=>r.id===F4T.me?.id);
@@ -4104,6 +4192,7 @@ function f4tOnMessage(event){
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
+        f4tSyncMyChoiceFromRoster();
         F4T.lobby=false;
         f4tApplyProjection(inner.state,inner.assignment);
         f4tRenderStatus();
