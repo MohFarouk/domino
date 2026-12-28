@@ -108,7 +108,7 @@
   .seat{position:absolute;z-index:5;font-family:inherit;text-align:center}
   .seat .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
     text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:5px;white-space:nowrap;
-    background:rgba(24,30,26,.66);border:1px solid rgba(176,141,87,.28);border-radius:999px;padding:2px 9px}
+    background:rgba(44,35,24,.88);border:1px solid #4a3a26;border-radius:999px;padding:2px 9px}
   .seat.turn .who{color:#f6ecd6}
   .seat .tag{color:#c9a86a;font-size:10.5px;border:1px solid rgba(176,141,87,.55);border-radius:999px;padding:1px 7px}
   .badge{background:rgba(24,30,26,.82);border:1px solid rgba(201,168,106,.65);color:#e9d9ae;
@@ -280,8 +280,8 @@
     font-size:20px;line-height:1.75;font-variant-numeric:tabular-nums}
   .end-card .end-score-line+.end-score-line{border-top:1px solid rgba(138,109,63,.22)}
   .end-card .end-score-line b{font-size:22px;font-weight:700}
-  .end-card .f4t-name{width:150px;height:26px;vertical-align:middle}
-  .end-card h2 .f4t-name{width:170px;height:28px}
+  .end-card .f4t-name{width:176px;height:26px;vertical-align:middle}
+  .end-card h2 .f4t-name{width:190px;height:28px}
   .end-score-line .who{display:inline-flex;align-items:center;gap:2px;min-width:0}
   .end-card .end-round{font-family:inherit;font-size:15px;margin-top:10px;color:#dcc99d;letter-spacing:.2px}
   .end-banner[data-result="lose"] .end-round{color:#e3c2b4}
@@ -505,7 +505,7 @@
   .manage-title{font-size:19px;font-weight:700}
   .manage-sub{font-size:12.5px;color:#cbbd97;margin:3px 0 10px;line-height:1.5}
   .manage-row{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:7px 9px;border:1px solid rgba(212,175,55,.28);border-radius:11px;margin-bottom:7px;background:rgba(0,0,0,.18);flex-wrap:wrap}
-  .manage-row .f4t-name{width:118px}
+  .manage-row .f4t-name{width:150px}
   .manage-badge{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid #8a6d3f;color:#e8d9ae;white-space:nowrap}
   .manage-badge.player{background:rgba(46,94,62,.55)}
   .manage-badge.waiting{border-style:dashed;color:#f0d48a;background:rgba(176,141,87,.16)}
@@ -518,18 +518,38 @@
   .manage-card button:hover{background:#3d2f1e}
   body.f4t-active .mode-bar{display:none!important}
   body.f4t-active.f4t-controller .mode-bar{display:flex!important}
+  /* Lobby first (Farouk): mode options, player/viewer and Start are
+     clear before play for everyone; during a running game the mode
+     buttons collapse behind the change-mode control. */
+  body.f4t-active.f4t-lobby .mode-bar{display:flex!important}
+  body.f4t-active:not(.f4t-lobby):not(.modes-open) #modes,
+  body.f4t-active:not(.f4t-lobby):not(.modes-open) #difficulty{display:none!important}
+  #modeToggleBtn{display:none}
+  body.f4t-active.f4t-controller:not(.f4t-lobby) #modeToggleBtn{display:inline-block}
+  #lobbyInfo{font-size:12px;color:#cbbd97;white-space:nowrap}
+  body:not(.f4t-lobby) #lobbyInfo{display:none}
   .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
   .f4t-profile iframe,.f4t-name,.f4t-avatar{border:0;color-scheme:dark;pointer-events:none}
-  /* Name iframe paints a white document (transparent request is
-     ignored in the real room). Dark text + invert turns it into a
-     dark pill with light text; if transparency is ever honored,
-     the inverted light text still reads on the dark table. */
-  .f4t-name{background:#2a1f14;border:1px solid rgba(212,175,55,.4);box-sizing:border-box;border-radius:999px;filter:invert(1) sepia(.55) saturate(1.1) hue-rotate(-12deg) brightness(1.12) contrast(.94);opacity:.94}
-  .f4t-avatar{background:#2c2318}
+  /* Name/avatar plate: same theme as the top controls (the
+     player/viewer switch): dark brown pill, brass border, cream
+     text. The app never receives name text, so the official
+     profile iframe stays, styled cream-on-brown via its listed
+     style params; the brown plate behind it means an empty or
+     slow iframe still reads as a control, never a white pill. */
+  .f4t-name{background:rgba(44,35,24,.94);border:1px solid #4a3a26;box-sizing:border-box;border-radius:999px;opacity:1;
+    box-shadow:inset 0 1px 0 rgba(255,235,200,.08);overflow:hidden}
+  /* The host name page paints its own white background and ignores
+     the background params, so the iframe inside the brown plate is
+     inverted and warmed: white becomes dark brown, the dark name
+     becomes cream. The plate border stays unfiltered brass-brown. */
+  .f4t-name iframe{width:100%;height:100%;border:0;display:block;
+    filter:invert(.9) sepia(.55) saturate(1.35) hue-rotate(-8deg) brightness(.95)}
+  .f4t-avatar{background:#2c2318;border:1px solid #b08d57;box-sizing:border-box;
+    box-shadow:0 0 0 2px rgba(176,141,87,.22),0 1px 4px rgba(0,0,0,.45)}
   .f4t-avatar{display:block;width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
-  .f4t-name{display:inline-block;width:150px;height:22px;flex:0 1 auto;vertical-align:middle}
+  .f4t-name{display:inline-block;width:176px;height:24px;flex:0 1 auto;vertical-align:middle}
   .score-names .f4t-name{width:150px;height:22px}
-  .me .f4t-name{width:150px;height:24px}
+  .me .f4t-name{width:176px;height:24px}
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
@@ -623,13 +643,13 @@
     .seat.top{top:3px;display:flex;align-items:center;gap:8px}
     .seat.top .who{margin-bottom:0;flex:none;max-width:210px}
     .seat.top .who .name{display:inline-flex;align-items:center;gap:5px;min-width:0}
-    .seat.top .f4t-name{width:92px;height:19px}
+    .seat.top .f4t-name{width:116px;height:20px}
     .seat.top .f4t-avatar{width:20px;height:20px}
     .seat.top .opp-row{margin:0;flex:none}
     /* Team partner label is longer: nudge that strip right so the
        name pill clears the score HUD instead of sliding under it. */
     .seat.top:has(.tag){left:calc(50% + 58px)}
-    .seat.top:has(.tag) .f4t-name{width:76px}
+    .seat.top:has(.tag) .f4t-name{width:100px}
   }
   .felt::before{content:"";position:absolute;left:50%;top:52%;width:min(46vmin,420px);aspect-ratio:1;
     transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
@@ -730,7 +750,7 @@
   header .hud .score{display:grid;grid-template-columns:1fr;gap:0 16px}
   header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr 1fr}
   header .hud .round-chip{align-self:center;margin-top:0;flex:none}
-  header .score-names .f4t-name{width:96px;height:17px}
+  header .score-names .f4t-name{width:132px;height:19px}
   header .hud .score-names{min-width:0;overflow:hidden}
   @media (max-width:640px){
     header .hud{max-width:100%;padding:2px 7px;gap:6px}
@@ -876,7 +896,7 @@
     <button data-diff="medium" class="on">لاعب قهوة</button>
     <button data-diff="hard">أسطى القهوة</button>
   </div>
-  <div class="host-controls" id="hostControls"><span class="host-info" id="hostInfo"></span><button id="hostStartBtn"></button><button id="hostTransferBtn"></button><button id="hostManageBtn"></button></div>
+  <span class="host-info" id="lobbyInfo"></span><div class="host-controls" id="hostControls"><span class="host-info" id="hostInfo"></span><button id="hostStartBtn"></button><button id="modeToggleBtn"></button><button id="hostTransferBtn"></button><button id="hostManageBtn"></button></div>
 </div>
 
 <div class="wrap"><div class="frame"><div class="felt" id="felt">
@@ -1491,7 +1511,7 @@ function commentaryHTML(){
   const ar=lang==="ar";
   const passBtn=attr=>`<button ${attr}="pass">${ar?"عدّي":"Pass"}</button>`;
   if(MP){
-    if(MP.phase!=="playing"||MP.turn!==0||mpLegal(MP,0).length) return "";
+    if(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0||mpLegal(MP,0).length) return "";
     return MP.boneyard.length
       ? `<b>${ar?"اسحب من برة":"Draw from the boneyard"}</b>`
       : passBtn("data-mp");
@@ -1541,7 +1561,7 @@ function endInfo(){
   }
   if(MP&&(MP.phase==="roundEnd"||MP.phase==="matchEnd")){
     const r=MP.roundResult, match=MP.phase==="matchEnd";
-    const mine=r.winner!==null&&(MP.cfg.teams?r.winner===0:r.winner===0);
+    const mine=mpMySeat()!==null&&r.winner!==null&&r.winner===0;
     const winnerName=r.winner===null?""
       :(MP.cfg.teams?mpScoreRows()[r.winner][0]:displayName(MP.players[r.winner].name));
     const title=match
@@ -1808,7 +1828,7 @@ function startGameRound(openerMode){
 document.getElementById("redealOverlay").addEventListener("click",e=>{
   const b=e.target.closest("[data-redeal]"); if(!b) return;
   if(MP){ if(MP.phase!=="redeal"||!MP.redeal||MP.redeal.player!==0||
-      MP.redeal.announcing) return;
+      mpMySeat()===null||MP.redeal.announcing) return;
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
       f4tIntent("redeal",{accept:b.dataset.redeal==="yes"});
       if(b.dataset.redeal==="yes"){MP.redeal.announcing=true;render();}
@@ -1842,9 +1862,9 @@ document.getElementById("hint").addEventListener("click",e=>{
   const mb=e.target.closest("[data-mp]");
   if(mb&&MP){
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-      if(mb.dataset.mp==="pass") f4tIntent("pass",{});
+      if(mb.dataset.mp==="pass"&&mpMySeat()!==null) f4tIntent("pass",{});
       return; }
-    if(mb.dataset.mp==="pass"){ if(mpPass(MP,0)){playSound("pass");mpProceed();} }
+    if(mb.dataset.mp==="pass"){ if(mpMySeat()!==null&&mpPass(MP,0)){playSound("pass");mpProceed();} }
     else if(mb.dataset.mp==="nextround"){
       mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
       mpProceed(); }
@@ -2058,6 +2078,7 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
     st.players[recipient.seat]&&st.players[recipient.seat].role==="player";
   return {
     mode:st.mode,revision:st.revision,round:st.round,phase:st.phase,
+    gameId:st.gameId||null,
     roomCode:st.roomCode,teamBlockRule:st.teamBlockRule,
     votes:{...st.votes},scores:st.scores.slice(),
     chain:st.chain.map(t=>t.slice()),turn:st.turn,
@@ -2142,10 +2163,19 @@ function mpChoose(st,pl){
   }
   return best;
 }
-/* ---- MP local-simulation UI adapter (seat 0 = Farouk) ---- */
+/* ---- MP UI adapter: local seat 0 is ME only when I am a player.
+   Guest projections are rotated so my authoritative seat lands at
+   local 0; the owner view is rotated the same way on promotion.
+   A viewer has NO local seat and NO hand, and must never see or
+   play seat 0. Identity comes from the assignment, never assumed. */
+function mpMySeat(){
+  if(typeof F4T!=="undefined"&&F4T.active)
+    return F4T.assignment&&F4T.assignment.role==="player"?0:null;
+  return 0;
+}
 function mpSyncGlobals(){
   chainSeq=MP.chain.map(t=>t.slice());
-  hand=(typeof F4T!=="undefined"&&F4T.active&&F4T.assignment?.role==="viewer")?[]:(MP.hands[0]||[]).map(t=>t.slice());
+  hand=mpMySeat()===null?[]:(MP.hands[0]||[]).map(t=>t.slice());
   boneyardCount=MP.boneyard.length;
   boneyardReserve=MP.mode==="2p";
   lastMoveSide=MP.lastSide||"R";
@@ -2154,11 +2184,17 @@ function mpSyncGlobals(){
   placements=built.placements; endsState=built.ends;
 }
 function mpSeatsForRender(){
-  const pos=MP.mode==="2p"?{1:"top"}:MP.mode==="3p"?{1:"left",2:"right"}
-    :{1:"left",2:"top",3:"right"};
-  return MP.players.slice(1).map(p=>[pos[p.seat],p.name,
+  const viewer=mpMySeat()===null;
+  const pos=viewer
+    ?(MP.mode==="2p"?{0:"left",1:"right"}
+      :MP.mode==="3p"?{0:"left",1:"top",2:"right"}
+      :{0:"topleft",1:"left",2:"top",3:"right"})
+    :(MP.mode==="2p"?{1:"top"}:MP.mode==="3p"?{1:"left",2:"right"}
+      :{1:"left",2:"top",3:"right"});
+  const shown=viewer?MP.players:MP.players.slice(1);
+  return shown.map(p=>[pos[p.seat],p.name,
     MP.hands[p.seat]?MP.hands[p.seat].length:0,
-    MP.cfg.teams?(p.team===0?L10n().yourTeam:""):"",p.participantId||null]);
+    MP.cfg.teams?(p.team===0?L10n().yourTeam:""):"",p.participantId||null,p.seat]);
 }
 function mpScoreRows(){
   if(MP.cfg.teams) return [
@@ -2172,7 +2208,7 @@ function mpMessage(){
     return `<button data-mp="newmatch">${ar?"ماتش جديد":"New match"}</button>`;
   if(MP.phase==="roundEnd")
     return `<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`;
-  if(MP.phase==="playing"&&MP.turn===0&&!mpLegal(MP,0).length&&!MP.boneyard.length)
+  if(MP.phase==="playing"&&mpMySeat()!==null&&MP.turn===0&&!mpLegal(MP,0).length&&!MP.boneyard.length)
     return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
 }
@@ -2230,7 +2266,7 @@ function mpAiTurn(token){
   mpProceed();
 }
 function mpHumanPlay(idx,side){
-  if(!MP||MP.turn!==0) return false;
+  if(!MP||mpMySeat()===null||MP.turn!==0) return false;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     const t=MP.hands[0][idx]; if(!t) return false;
     f4tIntent("play",{tile:tileKey(t),side}); playSound("place");
@@ -2242,6 +2278,14 @@ function mpHumanPlay(idx,side){
   mpProceed(); return true;
 }
 function mpStartMatch(){
+  /* Embedded Free4Talk: NEVER a local simulation, fake votes or
+     fake viewers. The owner authoritative path starts the one
+     shared game; a guest only sends the start intent. */
+  if(BUILD==="free4talk"&&typeof F4T!=="undefined"&&F4T.embedded){
+    if(F4T.owner) return f4tOwnerStart(mode);
+    if(F4T.active) f4tIntent("hostStart",{mode,choice:F4T.myChoice});
+    return false;
+  }
   mpToken++;
   /* No assumed names: Free4Talk names come from room profile
      iframes; standalone uses the entered name; other seats stay
@@ -2263,7 +2307,7 @@ function mpStartMatch(){
   mpProceed();
 }
 document.getElementById("voteOverlay").addEventListener("click",e=>{
-  const b=e.target.closest("[data-vote]"); if(!b||!MP||MP.phase!=="vote") return;
+  const b=e.target.closest("[data-vote]"); if(!b||!MP||MP.phase!=="vote"||mpMySeat()===null) return;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     f4tIntent("vote",{choice:b.dataset.vote});
     MP.votes[0]=b.dataset.vote; render(); return; }
@@ -2387,6 +2431,13 @@ function chooseRowLen(){
   return best;
 }
 function reset(){
+  if(BUILD==="free4talk"&&typeof F4T!=="undefined"&&F4T.embedded){
+    /* No private solo/local game inside the room, ever. */
+    if(F4T.owner&&mode==="cpu") return f4tOwnerStart("cpu");
+    if(F4T.active&&mode!=="cpu")
+      f4tIntent("hostStart",{mode,choice:F4T.myChoice});
+    return;
+  }
   if(mode==="cpu"){
     G=newMatchState(); MP=null; mpToken++; startGameRound("highest");
     return;
@@ -2395,7 +2446,7 @@ function reset(){
 }
 const ends=()=>chainSeq.length?({L:endsState.L.value,R:endsState.R.value}):({L:null,R:null});
 const playable=t=>{
-  if(MP){ if(MP.phase!=="playing"||MP.turn!==0) return false;
+  if(MP){ if(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0) return false;
     if(MP.forced&&tileKey(t)!==MP.forced) return false;
     if(!chainSeq.length) return true; }
   if(G){ if(G.phase!=="playing"||G.turn!==0) return false;
@@ -2581,7 +2632,7 @@ function render(){
   camExtra={x:0,y:0}; // edge auto-pan offset resets each turn/render
   const m=MODES[mode];
   const scoreEl=document.getElementById("score"); scoreEl.innerHTML="";
-  if(MP) MP.players[0].name=playerName();
+  if(MP&&mpMySeat()!==null) MP.players[0].name=playerName();
   const waitingTable=!MP&&!G;
   const scoreRows=(waitingTable?[]:MP?mpScoreRows():G?[[playerName(),G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
     .map(([names,pts])=>[names.split(" + ").map(displayName).join(teamJoin()),pts]);
@@ -2631,11 +2682,11 @@ function render(){
   ro.classList.toggle("open",!!rd);
   if(rd){
     document.getElementById("redealWho").innerHTML=
-      rd.player===0
+      rd.player===0&&mpMySeat()!==null
         ? `<span dir="rtl" lang="ar">إيدك</span> · your hand`
         : `<span dir="rtl" lang="ar">${MP?displayName(MP.players[rd.player].name):"الكمبيوتر"} بيقول</span> · ${MP?displayName(MP.players[rd.player].name):"Computer"} says`;
     document.getElementById("redealBtns").style.display=
-      rd.player===0&&!rd.announcing?"flex":"none";
+      rd.player===0&&mpMySeat()!==null&&!rd.announcing?"flex":"none";
   }
   const vo=document.getElementById("voteOverlay");
   const showVote=!!(MP&&MP.phase==="vote"&&
@@ -2715,16 +2766,16 @@ function render(){
      ~63% of hand AND capped below the actual board tile short side;
      row/column fit caps keep them inside the felt at any size. */
   const seats=document.getElementById("seats"); seats.innerHTML="";
-  (waitingTable?[]:MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid],si)=>{ const count=G?G.hands[1].length:(MP?count0:count0);
+  (waitingTable?[]:MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid,seatIdx0],si)=>{ const seatIdx=seatIdx0===undefined?si+1:seatIdx0; const count=G?G.hands[1].length:(MP?count0:count0);
     // Portrait: side seats relocate to the top corners.
     const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
                  :(LAYOUT.portrait&&pos==="right")?"topright":pos;
     const s=document.createElement("div");
     const reveal=MP?(MP.phase==="roundEnd"||MP.phase==="matchEnd")
                     :(G&&(G.phase==="roundEnd"||G.phase==="matchEnd"));
-    const revealTiles=reveal?(MP?MP.hands[si+1]:G.hands[1]):null;
+    const revealTiles=reveal?(MP?MP.hands[seatIdx]:G.hands[1]):null;
     const revealPips=revealTiles?handPips(revealTiles):null;
-    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?si===0&&G.turn===1&&G.phase==="playing":false)?" turn":"")+(reveal?" reveal":"");
+    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.turn===1&&G.phase==="playing":false)?" turn":"")+(reveal?" reveal":"");
     const gap=3;
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
@@ -2770,7 +2821,7 @@ function render(){
     }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
     const col=pos!=="top"&&!LAYOUT.portrait;
-    const seatTurn=(MP?MP.phase==="playing"&&MP.turn===si+1:G?si===0&&G.phase==="playing"&&G.turn===1:false);
+    const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     s.innerHTML=`<div class="who"><span class="turn-lamp${seatTurn?" lit":""}" aria-hidden="true"></span><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${reveal?revealPips:count}</span></div>
       <div class="opp-row${col?" col":""}${compact?" stack":""}" style="--stack-overlap:${Math.round(short*0.95)}px">${tiles}</div>`;
     s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
@@ -3171,7 +3222,7 @@ function startDraw(ev,el){
   if(boneyardCount<=0) return;
   if(G&&(G.phase!=="playing"||G.turn!==0||legalMoves(G,0).length)){
     playSound("invalid"); return; } // must play if able
-  if(MP&&(MP.phase!=="playing"||MP.turn!==0||mpLegal(MP,0).length)){
+  if(MP&&(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0||mpLegal(MP,0).length)){
     playSound("invalid"); return; }
   const r=el.getBoundingClientRect();
   const clone=backEl("v",r.width);
@@ -3257,6 +3308,7 @@ function showAiFillConfirm(modeKey,humans,seats){
   document.getElementById("modeConfirmOverlay").classList.add("open");
 }
 function applyMode(newMode){
+  document.body.classList.remove("modes-open");
   mode=newMode;
   document.querySelectorAll("#modes [data-mode]").forEach(x=>
     x.classList.toggle("on",x.dataset.mode===mode));
@@ -3304,6 +3356,7 @@ document.getElementById("modeConfirmYes").addEventListener("click",()=>{
     return; }
   if(pendingMode){ const m=pendingMode; pendingMode=null; applyMode(m); } });
 document.getElementById("modeConfirmNo").addEventListener("click",()=>{
+  document.body.classList.remove("modes-open");
   pendingMode=null; pendingAiFill=null;
   document.getElementById("modeConfirmOverlay").classList.remove("open"); });
 document.getElementById("modeConfirmOverlay").addEventListener("click",e=>{
@@ -3474,25 +3527,57 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:""};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
-function f4tSendReady(){
-  if(F4T.readySent||!F4T.embedded) return;
+function f4tSendReady(force){
+  if((F4T.readySent&&!force)||!F4T.embedded) return;
   F4T.readySent=true; f4tPost({cmd:"READY"});
+}
+/* Canonical participant list. PARTICIPANT_LIST may contain guests
+   only (owner absent) or omit me; identity must still include me
+   exactly once, or the owner vanished from the seat map and both
+   accounts landed on seat 0 with the same hand. */
+function f4tAllParticipants(){
+  const seen=new Set(),out=[];
+  for(const p of F4T.participants||[]){
+    if(!p||p.id==null||seen.has(String(p.id))) continue;
+    seen.add(String(p.id)); out.push({id:String(p.id),role:p.role});
+  }
+  if(F4T.me&&!seen.has(F4T.me.id))
+    out.unshift({id:F4T.me.id,role:F4T.me.role});
+  return out;
+}
+function f4tChoiceOf(id){
+  return id===F4T.me?.id?F4T.myChoice:F4T.choices[id];
+}
+function f4tNoteParticipant(id,role){
+  id=String(id);
+  if(!F4T.participants.some(p=>p.id===id))
+    F4T.participants.push({id,role:role||"GUEST"});
+}
+function f4tAcceptOwner(from,inner){
+  if(!from||!inner||from!==inner.ownerId) return false;
+  if(F4T.ownerId&&F4T.ownerId!==from) return false;
+  F4T.ownerId=from; f4tNoteParticipant(from,"OWNER");
+  return true;
 }
 function f4tProfileFrame(id,type,cls){
   const f=document.createElement("iframe");
-  f.className=cls; f.title=type==="avatar"?"Free4Talk avatar":"Free4Talk name";
+  if(type!=="name") f.className=cls;
+  f.title=type==="avatar"?"Free4Talk avatar":"Free4Talk name";
   f.setAttribute("sandbox","allow-scripts allow-same-origin");
   f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(String(id))+
-    (type==="name"?"&fontSize=14px&fontWeight=bold&color=%231a1208"+
-      "&backgroundColor=transparent&background=transparent&width=100%25&height=22px&overflow=hidden&whiteSpace=nowrap"+
+    (type==="name"?"&fontSize=15px&fontWeight=bold&color=%231a1208&textAlign=center"+
+      "&backgroundColor=%23f3e9d2&background=%23f3e9d2&width=100%25&height=24px&overflow=hidden&whiteSpace=nowrap"+
       "&textOverflow=ellipsis":"&width=26px&height=26px&overflow=hidden");
-  return f;
+  if(type!=="name") return f;
+  const plate=document.createElement("span");
+  plate.className=cls; plate.appendChild(f);
+  return plate;
 }
 function f4tIntent(action,payload){
   if(!F4T.ownerId) return false;
@@ -3500,8 +3585,11 @@ function f4tIntent(action,payload){
      acts. Sensitive intents (play names a tile, redeal reveals
      five doubles) stay targeted to the OWNER only. */
   const sensitive=action==="play"||action==="redeal";
-  const others=F4T.participants.map(p=>p.id)
-    .filter(id=>id!==F4T.me?.id);
+  /* The owner must ALWAYS be a recipient. If PARTICIPANT_LIST on
+     this client holds guests only, broadcasting to "others" alone
+     meant joinChoice/hostStart never reached the owner at all. */
+  const others=[...new Set([...f4tAllParticipants().map(p=>p.id),
+    F4T.ownerId].filter(id=>id&&id!==F4T.me?.id))];
   const to=sensitive||!others.length?F4T.ownerId:others.join("|");
   f4tPost({cmd:"MESSAGE",protocol:"TCP",to,
     data:{type:"INTENT",action,revision:MP?MP.revision:null,...(payload||{})}});
@@ -3514,21 +3602,35 @@ function f4tAssignmentFor(id){
   return {role:"viewer",seat:null};
 }
 function f4tRoster(){
-  return F4T.participants.map(part=>{
+  return f4tAllParticipants().map(part=>{
     const seat=MP?MP.players.findIndex(pl=>pl.participantId===part.id):-1;
-    const choice=part.id===F4T.me?.id?F4T.myChoice:F4T.choices[part.id];
+    const choice=f4tChoiceOf(part.id);
+    /* Unconfirmed is NOT a player and NOT a viewer yet. Treating
+       silence as "player" seated people who never chose, and
+       treating it as "viewer" hid a pending joinChoice. */
     return {id:part.id,seat:seat>=0?seat:null,
-      role:seat>=0||(!MP&&choice!=="viewer")?"player":choice==="player"?"waiting":"viewer",
+      role:seat>=0?"player":choice==="player"?(!MP?"player":"waiting")
+        :choice==="viewer"?"viewer":"unconfirmed",
       controller:part.id===F4T.controllerId};
   });
 }
 function f4tBroadcast(){
   if(!F4T.owner||!MP) return;
   const roster=f4tRoster(); F4T.roster=roster;
-  const guests=F4T.participants.filter(p=>p.id!==F4T.me.id);
+  const guests=f4tAllParticipants().filter(p=>p.id!==F4T.me.id);
   if(!guests.length) return;
-  const assignments={};
-  for(const part of guests) assignments[part.id]=f4tAssignmentFor(part.id);
+  const assignments={},seenSeats=new Set();
+  for(const part of guests){
+    let a=f4tAssignmentFor(part.id);
+    /* One seat, one human: a duplicate seat assignment downgrades
+       to viewer instead of sharing a hand. */
+    if(a.role==="player"&&(seenSeats.has(a.seat)||
+       (F4T.assignment?.role==="player"&&a.seat===F4T.assignment.seat&&
+        MP.players[a.seat]?.participantId!==part.id)))
+      a={role:"viewer",seat:null};
+    if(a.role==="player") seenSeats.add(a.seat);
+    assignments[part.id]=a;
+  }
   /* ONE broadcast, public projection only: hand is null here,
      so no tile of any hand crosses in this message. */
   const state=mpProject(MP,{role:"viewer",id:null});
@@ -3543,7 +3645,8 @@ function f4tBroadcast(){
     if(a.role!=="player") continue;
     const mine=mpProject(MP,{role:"player",seat:a.seat});
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"HAND",ownerId:F4T.me.id,revision:MP.revision,
+      data:{type:"HAND",ownerId:F4T.me.id,recipientId:part.id,
+        seat:a.seat,revision:MP.revision,gameId:MP.gameId||null,
         hand:mine.hand,forced:mine.forced,redeal:mine.redeal}});
   }
 }
@@ -3561,23 +3664,28 @@ function f4tAiVote(){
    can hand it on. The Free4Talk OWNER device runs the engine
    (platform rule) and executes the controller's intents. */
 function f4tEligibleControllers(){
-  if(MP) return F4T.participants.filter(p=>
+  if(MP) return f4tAllParticipants().filter(p=>
     MP.players.some(pl=>pl.participantId===p.id&&!pl.vacant)).map(p=>p.id);
-  return F4T.participants.filter(p=>(p.id===F4T.me?.id
-    ?F4T.myChoice:F4T.choices[p.id])!=="viewer").map(p=>p.id);
+  return f4tAllParticipants()
+    .filter(p=>f4tChoiceOf(p.id)==="player").map(p=>p.id);
 }
 function f4tEnsureController(){
   if(!F4T.owner||!F4T.me) return;
-  const present=F4T.participants.some(p=>p.id===F4T.controllerId);
+  const present=f4tAllParticipants().some(p=>p.id===F4T.controllerId);
+  /* Default control is the opener/owner, never whoever entered.
+     An entrant can only receive it by explicit transfer. */
   if(!F4T.controllerId||!present){ F4T.controllerId=F4T.me.id; return; }
   /* Opener keeps control by default, even as a viewer. Only the
      manual transfer button moves it away from the opener. */
   if(F4T.controllerId===F4T.me.id) return;
   const elig=f4tEligibleControllers();
   if(elig.includes(F4T.controllerId)) return;
+  /* Keep an unconfirmed controller (their choice may be in flight);
+     only a confirmed viewer / unseated guest passes control on. */
+  if(!MP&&f4tChoiceOf(F4T.controllerId)!=="viewer") return;
   /* A guest who was handed control became a viewer or left their
      seat: pass to the next player, otherwise back to the opener. */
-  const order=F4T.participants.map(p=>p.id);
+  const order=f4tAllParticipants().map(p=>p.id);
   const from=order.indexOf(F4T.controllerId);
   let next=null;
   for(let k=1;k<=order.length;k++){
@@ -3591,8 +3699,8 @@ function f4tIsController(){
 }
 function f4tLobbyCounts(){
   const players=f4tEligibleControllers().length;
-  const viewers=F4T.participants.filter(p=>(p.id===F4T.me?.id
-    ?F4T.myChoice:F4T.choices[p.id])==="viewer").length;
+  const viewers=f4tAllParticipants()
+    .filter(p=>f4tChoiceOf(p.id)==="viewer").length;
   return {players,viewers};
 }
 function f4tBroadcastLobby(){
@@ -3604,7 +3712,7 @@ function f4tBroadcastLobby(){
     F4T.lobby?1:0,MP?1:0,JSON.stringify(roster)].join("|");
   if(sig===F4T.lobbySig) return;
   F4T.lobbySig=sig;
-  const guests=F4T.participants.filter(p=>p.id!==F4T.me.id);
+  const guests=f4tAllParticipants().filter(p=>p.id!==F4T.me.id);
   if(!guests.length) return;
   f4tPost({cmd:"MESSAGE",protocol:"TCP",
     to:guests.map(p=>p.id).join("|"),
@@ -3616,7 +3724,7 @@ function f4tTransferControl(){
   if(!F4T.owner) return false;
   const elig=f4tEligibleControllers();
   if(!elig.some(id=>id!==F4T.controllerId)) return false;
-  const order=F4T.participants.map(p=>p.id);
+  const order=f4tAllParticipants().map(p=>p.id);
   const from=order.indexOf(F4T.controllerId);
   for(let k=1;k<=order.length;k++){
     const id=order[(from+k)%order.length];
@@ -3631,13 +3739,15 @@ function f4tOwnerStart(modeKey,opts){
   const now=Date.now();
   if(now-F4T.lastStartAt<1000) return false; // duplicate Start/intent guard
   f4tEnsureController();
-  const ownerPlays=F4T.myChoice!=="viewer";
-  const playerIds=[...(ownerPlays?[F4T.me.id]:[]),...F4T.participants
-    .filter(p=>p.id!==F4T.me.id&&F4T.choices[p.id]!=="viewer").map(p=>p.id)];
-  /* Four people who chose Player always means teams: 4 seats, 7
-     tiles each, all 28 dealt, balata stays in. Never 3p/9 each. */
-  if(modeKey!=="cpu"&&playerIds.length>MP_CFG[modeKey].players)
-    modeKey=playerIds.length>=4?"4p":playerIds.length===3?"3p":"2p";
+  const ownerPlays=F4T.myChoice==="player";
+  /* Only an explicit "player" choice seats a human. Silence or an
+     unconfirmed entrant is never seated and never counted. */
+  const playerIds=[...new Set(f4tAllParticipants()
+    .filter(p=>f4tChoiceOf(p.id)==="player").map(p=>p.id))];
+  /* The chosen mode is respected exactly (Farouk: picking two
+     players must start two players). Extra present players wait
+     as viewers for an open seat; the mode never silently grows
+     into three or four seats with a computer added. */
   if(modeKey==="cpu"&&(playerIds.length>1||!ownerPlays))
     /* Owner chose viewer: never force them into the CPU seat.
        Open the table for the others (AI fills empty seats). */
@@ -3671,11 +3781,30 @@ function f4tOwnerStart(modeKey,opts){
   document.querySelectorAll("#modes [data-mode]").forEach(x=>
     x.classList.toggle("on",x.dataset.mode===mode));
   const cfg=MP_CFG[modeKey];
-  const byId=new Map(F4T.participants.map(p=>[p.id,p]));
-  const ordered=playerIds.map(id=>byId.get(id)).filter(Boolean);
+  /* Seat map includes ME even when PARTICIPANT_LIST held guests
+     only; without this the owner dropped out of ordered[] and
+     Math.max(0,findIndex) put owner and guest both on seat 0. */
+  const byId=new Map(f4tAllParticipants().map(p=>[p.id,p]));
+  /* Seat order: owner first when playing, then the controller who
+     pressed Start, then everyone else. One id, one seat, ever. */
+  const seatOrder=[...new Set([...(ownerPlays?[F4T.me.id]:[]),
+    F4T.controllerId,...playerIds])]
+    .filter(id=>playerIds.includes(id));
+  const ordered=seatOrder.map(id=>byId.get(id)).filter(Boolean);
+  /* Block any start where a playing owner/controller has no unique
+     seat, or two humans would share one. No silent repair. */
+  const seatedCheck=ordered.slice(0,cfg.players).map(p=>p.id);
+  if(new Set(seatedCheck).size!==seatedCheck.length||
+     (ownerPlays&&!seatedCheck.includes(F4T.me.id))||
+     (playerIds.includes(F4T.controllerId)&&
+      cfg.players>=2&&!seatedCheck.includes(F4T.controllerId))){
+    F4T.bootDiag="seat"; f4tRenderStatus(); return false;
+  }
   MP=mpNewMatch(modeKey,Array.from({length:cfg.players},(_,i)=>"P"+(i+1)),
     [],null);
   MP.transport="free4talk"; MP.roomCode=""; // no standalone code here
+  F4T.gameSeq++; MP.gameId=F4T.me.id+":"+F4T.gameSeq; F4T.gameId=MP.gameId;
+  F4T.privateHand=null; F4T.helloRev=-1;
   MP.players.forEach((p,seat)=>{
     const part=ordered[seat];
     p.participantId=part?part.id:null;
@@ -3684,13 +3813,19 @@ function f4tOwnerStart(modeKey,opts){
     p.name=part?"P"+(seat+1):"AI";
   });
   const seatedIds=new Set(ordered.slice(0,cfg.players).map(p=>p.id));
-  MP.viewers=F4T.participants.filter(p=>!seatedIds.has(p.id)).map(part=>({
+  MP.viewers=f4tAllParticipants().filter(p=>!seatedIds.has(p.id)).map(part=>({
     id:part.id,participantId:part.id,name:"Viewer",role:"viewer"}));
-  F4T.assignment=ownerPlays?{role:"player",seat:0}:{role:"viewer",seat:null};
+  const ownerSeat=ordered.findIndex(p=>p.id===F4T.me.id);
+  F4T.assignment=ownerPlays&&ownerSeat>=0
+    ?{role:"player",seat:ownerSeat}
+    :{role:"viewer",seat:null};
+  document.body.classList.remove("modes-open");
   F4T.started=true; F4T.lobby=false; F4T.paused=false;
   document.getElementById("f4tPaused").classList.remove("open");
   if(MP.phase==="vote"){ f4tAiVote();
-    chainSeq=[]; hand=MP.hands[0]||[]; boneyardCount=0; boneyardReserve=false;
+    chainSeq=[]; hand=F4T.assignment.role==="player"
+      ?(MP.hands[F4T.assignment.seat]||[]):[];
+    boneyardCount=0; boneyardReserve=false;
     rowLen=chooseRowLen(); const built=buildChain(chainSeq,rowLen);
     placements=built.placements; endsState=built.ends;
     render(); f4tBroadcast(); return true; }
@@ -3699,12 +3834,22 @@ function f4tOwnerStart(modeKey,opts){
   return true;
 }
 function f4tApplyProjection(state,assignment){
+  /* Identity guard: a player assignment is only mine if that seat
+     is actually assigned to my participant id. Anything else is a
+     viewer view, never someone else's hand. */
+  if(assignment&&assignment.role==="player"){
+    const seatPlayer=state.players&&state.players[assignment.seat];
+    if(!seatPlayer||(seatPlayer.participantId&&
+       seatPlayer.participantId!==F4T.me?.id))
+      assignment={role:"viewer",seat:null};
+  }
   const n=MP_CFG[state.mode].players;
   const rotation=assignment&&assignment.role==="player"?assignment.seat:0;
   const order=Array.from({length:n},(_,i)=>(rotation+i)%n);
   const cfg=MP_CFG[state.mode];
   const rotSeat=s=>s===null||s===undefined?null:(s-rotation+n)%n;
   MP={mode:state.mode,cfg,revision:state.revision,round:state.round,
+    gameId:state.gameId||null,
     phase:state.phase,transport:"free4talk",roomCode:"",
     teamBlockRule:state.teamBlockRule,
     votes:Object.fromEntries(Object.entries(state.votes||{})
@@ -3760,6 +3905,7 @@ function f4tCurrentRole(){
 function f4tSyncMyChoiceFromRoster(){
   if(!F4T.me||!Array.isArray(F4T.roster)) return;
   const mine=F4T.roster.find(r=>r.id===F4T.me.id); if(!mine) return;
+  if(mine.role==="unconfirmed") return; /* owner has not heard me yet */
   const desired=mine.role==="viewer"?"viewer":"player"; /* waiting = wants to play */
   if(desired===F4T.myChoice){ F4T.rolePendingUntil=0; return; }
   if(Date.now()<(F4T.rolePendingUntil||0)) return; /* my tap, owner not reflected yet */
@@ -3827,7 +3973,7 @@ function f4tMaybeWaitingPlayer(){
   if(!MP||MP.promotion) return false;
   const seat=MP.players.findIndex(p=>p.vacant||p.openSeat);
   if(seat<0) return false;
-  const waiting=F4T.participants.find(p=>F4T.choices[p.id]==="player"&&
+  const waiting=f4tAllParticipants().find(p=>f4tChoiceOf(p.id)==="player"&&
     !MP.players.some(pl=>pl.participantId===p.id));
   if(!waiting) return false;
   f4tEnsureViewer(waiting.id);
@@ -3835,7 +3981,7 @@ function f4tMaybeWaitingPlayer(){
 }
 function f4tOwnerRoleSwitch(id,target){
   if(!F4T.owner||(target!=="player"&&target!=="viewer")) return false;
-  if(!F4T.participants.some(p=>p.id===id)) return false;
+  if(!f4tAllParticipants().some(p=>p.id===id)) return false;
   F4T.choices[id]=target;
   if(id===F4T.me.id) F4T.myChoice=target;
   if(!MP){ f4tRenderStatus(); return target; }
@@ -3855,8 +4001,9 @@ function f4tOwnerRoleSwitch(id,target){
     mpProceed();
     return "viewer";
   }
-  if(MP.players.some(p=>p.participantId===id)){
-    if(id===F4T.me.id) F4T.assignment={role:"player",seat:0};
+  const alreadySeat=MP.players.findIndex(p=>p.participantId===id);
+  if(alreadySeat>=0){
+    if(id===F4T.me.id) F4T.assignment={role:"player",seat:alreadySeat};
     f4tRenderStatus(); return "player";
   }
   f4tEnsureViewer(id);
@@ -3942,7 +4089,7 @@ function f4tSyncOwnerSeat(){
    seat at once; with no open seat the request waits for a seat. */
 function f4tAdminRole(targetId,choice){
   if(!F4T.owner||(choice!=="player"&&choice!=="viewer")) return false;
-  if(!F4T.participants.some(p=>p.id===targetId)) return false;
+  if(!f4tAllParticipants().some(p=>p.id===targetId)) return false;
   if(choice==="viewer") return f4tOwnerRoleSwitch(targetId,"viewer");
   if(!MP){ F4T.choices[targetId]="player";
     if(targetId===F4T.me.id) F4T.myChoice="player";
@@ -3977,6 +4124,7 @@ function f4tRenderManage(){
     badge.className="manage-badge"+(row.role==="player"?" player":row.role==="waiting"?" waiting":"");
     badge.textContent=row.role==="player"?(ar?"لاعب":"Player")
       :row.role==="waiting"?(ar?"مستني كرسي":"Waiting for a seat")
+      :row.role==="unconfirmed"?(ar?"لسه ما أكدش":"Not confirmed yet")
       :(ar?"متفرج":"Viewer");
     el.appendChild(badge);
     if(row.controller){ const c=document.createElement("span");
@@ -4032,7 +4180,9 @@ function f4tRenderStatus(){
         !F4T.booted?(ar2?"مستني الاتصال بالروم":"Waiting to connect to the room")
                    :(ar2?"مستني بدء اللعب":"Waiting for the game to start");
       document.getElementById("f4tWaitingSub").textContent=
-        !F4T.booted?(ar2?"طاولة واحدة للكل، اللعب بيبدأ لما صاحب اللعبة يفتحها هنا."
+        !F4T.booted&&F4T.bootDiag?(ar2?("لسه مستني من الروم: "+F4T.bootDiag+". مفيش لعبة لوحدك، هنفضل على نفس الطاولة.")
+                        :("Still waiting for the room: "+F4T.bootDiag+". No solo game; we stay on the one table."))
+        :!F4T.booted?(ar2?"طاولة واحدة للكل، اللعب بيبدأ لما صاحب اللعبة يفتحها هنا."
                         :"One table for everyone. Play starts when the game is opened here.")
                    :(ar2?"اللي معاه التحكم هيبدأ اللعب، وكلنا على نفس الطاولة."
                         :"The player in control will start. Everyone shares this table.");
@@ -4042,6 +4192,16 @@ function f4tRenderStatus(){
   const ar=lang==="ar";
   document.body.classList.toggle("f4t-active",!!F4T.active);
   document.body.classList.toggle("f4t-controller",f4tIsController());
+  document.body.classList.toggle("f4t-lobby",!!F4T.lobby);
+  const li=document.getElementById("lobbyInfo");
+  if(li&&F4T.lobby){
+    const counts=F4T.owner?f4tLobbyCounts()
+      :(F4T.lobbyInfo?.counts||{players:0,viewers:0});
+    li.textContent=ar?`لاعبين ${counts.players} · متفرجين ${counts.viewers}`
+                      :`Players ${counts.players} · Viewers ${counts.viewers}`;
+  }
+  const mt=document.getElementById("modeToggleBtn");
+  if(mt) mt.textContent=ar?"تغيير وضع اللعب":"Change game mode";
   /* No stuck-on status card. Host controls live in the mode bar
      and only the controller (a player) ever sees them. */
   const hc=document.getElementById("hostControls");
@@ -4102,19 +4262,25 @@ function f4tOwnerApprovePromotion(seat){
 }
 function f4tHandleIntent(from,data){
   if(!F4T.owner||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
+  /* Host-assigned sender id is trusted identity. If the participant
+     list was incomplete, note the sender instead of dropping their
+     join/start intent on the floor. */
+  f4tNoteParticipant(from,"GUEST");
   if(data.action==="hostMode"||data.action==="hostStart"||
      data.action==="hostTransfer"||data.action==="adminRole"){
+    /* The controller's own current choice travels with Start and is
+       recorded BEFORE controller checks, so a stale/unconfirmed
+       record can never seat a computer instead of them or strip
+       their control. */
+    if((data.action==="hostMode"||data.action==="hostStart")&&
+       (data.choice==="player"||data.choice==="viewer"))
+      F4T.choices[from]=data.choice;
     f4tEnsureController();
     if(from!==F4T.controllerId){ F4T.rejected++; return false; }
     if(data.action==="hostTransfer") return f4tTransferControl();
     if(data.action==="adminRole")
       return f4tAdminRole(String(data.targetId||""),data.choice)!==false;
     if(!MP_CFG[data.mode]) return false;
-    /* The controller's own current choice travels with Start,
-       so a stale viewer record on the owner can never seat a
-       computer instead of the person who pressed Start. */
-    if(data.choice==="player"||data.choice==="viewer")
-      F4T.choices[from]=data.choice;
     mode=data.mode;
     document.querySelectorAll("#modes [data-mode]").forEach(x=>
       x.classList.toggle("on",x.dataset.mode===mode));
@@ -4179,6 +4345,9 @@ function f4tParticipantsChanged(next){
   if(sig===F4T.partsSig&&F4T.booted) return; // identical resend
   F4T.partsSig=sig;
   const prev=new Map(F4T.participants.map(p=>[p.id,p]));
+  /* Keep me in the canonical list even if the host list omits me. */
+  if(F4T.me&&!next.some(p=>p.id===F4T.me.id))
+    next=[{id:F4T.me.id,role:F4T.me.role},...next];
   const now=new Map(next.map(p=>[p.id,p]));
   F4T.participants=next;
   const ownerPart=next.find(p=>p.role==="OWNER");
@@ -4228,16 +4397,17 @@ function f4tParticipantsChanged(next){
   }
 }
 function f4tMaybeStart(){
-  if(!F4T.me||!F4T.participants.length||!F4T.parentReady) return;
+  if(!F4T.me||!F4T.parentReady) return;
+  F4T.bootDiag="";
   if(F4T.booted){ f4tRenderStatus(); return; } // boot exactly once
   F4T.booted=true;
   F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
   if(F4T.owner) F4T.ownerId=F4T.me.id;
   document.body.classList.toggle("f4t-guest",!F4T.owner);
-  document.querySelector(".mode-bar").style.display=F4T.owner?"":"none";
+  document.querySelector(".mode-bar").style.display="";
   if(F4T.owner&&!F4T.started){
     F4T.lobby=true; if(!F4T.myChoice)F4T.myChoice="player"; F4T.choices[F4T.me.id]=F4T.myChoice; if(!F4T.controllerId)F4T.controllerId=F4T.me.id; f4tEnsureController();
-    const count=F4T.participants.length;
+    const count=f4tAllParticipants().length;
     mode=mode!=="cpu"?mode:count>=4?"4p":count===3?"3p":count===2?"2p":"cpu";
     document.querySelectorAll("#modes [data-mode]").forEach(x=>
       x.classList.toggle("on",x.dataset.mode===mode));
@@ -4247,6 +4417,7 @@ function f4tMaybeStart(){
        card still lets a guest pick viewer before Start. */
     if(!F4T.owner&&!F4T.myChoice){
       F4T.myChoice="player";
+      F4T.rolePendingUntil=Date.now()+5000;
       document.getElementById("joinOverlay").classList.add("open");
     }
     if(!F4T.owner) f4tIntent("joinChoice",{choice:F4T.myChoice});
@@ -4265,7 +4436,8 @@ function f4tOnMessage(event){
         :data.me&&data.me.id!=null?data.me
         :data.id!=null?data:null;
       if(me) F4T.me={id:String(me.id),role:me.role};
-      if(F4T.me){ F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
+      if(F4T.me){ f4tNoteParticipant(F4T.me.id,F4T.me.role);
+        F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
         if(F4T.owner) F4T.ownerId=F4T.me.id;
         document.body.classList.toggle("f4t-guest",!F4T.owner); render(); }
       f4tMaybeStart(); break; }
@@ -4273,8 +4445,10 @@ function f4tOnMessage(event){
       const list=Array.isArray(data.participants)?data.participants
         :Array.isArray(data.list)?data.list
         :Array.isArray(data.data)?data.data:null;
-      if(list) f4tParticipantsChanged(list.filter(p=>p&&p.id!=null)
-        .map(p=>({id:String(p.id),role:p.role})));
+      if(list){ const seenIds=new Set();
+        f4tParticipantsChanged(list.filter(p=>p&&p.id!=null)
+        .map(p=>({id:String(p.id),role:p.role}))
+        .filter(p=>!seenIds.has(p.id)&&seenIds.add(p.id))); }
       f4tMaybeStart(); break; }
     case "DISPLAY_MODE": {
       const dm=data.mode||data.displayMode||data.data;
@@ -4288,12 +4462,27 @@ function f4tOnMessage(event){
         F4T.rejected++; break; }
       if(F4T.owner){ if(inner.type==="INTENT") f4tHandleIntent(from,inner); }
       else if(inner.type==="HAND"){
-        if(from!==inner.ownerId||!Array.isArray(inner.hand)){
+        /* A hand is accepted ONLY by the participant and seat it
+           was addressed to, from the locked owner, for the current
+           game epoch. Misdelivered, stale or wrong-seat hands are
+           ignored; a hand arriving before its STATE is kept pending
+           and merged atomically when that STATE lands. */
+        if(!f4tAcceptOwner(from,inner)||!Array.isArray(inner.hand)||
+           !F4T.me||inner.recipientId!==F4T.me.id||
+           (F4T.assignment?.role==="player"&&
+            inner.seat!==F4T.assignment.seat)||
+           (MP&&inner.gameId&&MP.gameId&&inner.gameId!==MP.gameId&&
+            F4T.gameId&&inner.gameId!==F4T.gameId)||
+           (MP&&(!inner.gameId||inner.gameId===MP.gameId)&&
+            inner.revision<MP.revision)||
+           (F4T.privateHand&&inner.gameId===F4T.privateHand.gameId&&
+            inner.revision<F4T.privateHand.revision)){
           F4T.rejected++; break; }
-        F4T.ownerId=inner.ownerId;
-        F4T.privateHand={revision:inner.revision,hand:inner.hand,
+        F4T.privateHand={revision:inner.revision,seat:inner.seat,
+          gameId:inner.gameId||null,hand:inner.hand,
           forced:inner.forced||null,redeal:inner.redeal||null};
         if(MP&&MP.revision===inner.revision&&
+           (!inner.gameId||inner.gameId===MP.gameId)&&
            F4T.assignment?.role==="player"){
           MP.hands[0]=inner.hand.map(t=>t.slice());
           MP.forced=inner.forced||null;
@@ -4302,13 +4491,11 @@ function f4tOnMessage(event){
         }
       }
       else if(inner.type==="START_CONFIRM"){
-        if(from!==inner.ownerId||!MP_CFG[inner.mode]){ F4T.rejected++; break; }
-        F4T.ownerId=inner.ownerId;
+        if(!f4tAcceptOwner(from,inner)||!MP_CFG[inner.mode]){ F4T.rejected++; break; }
         showAiFillConfirm(inner.mode,inner.humans|0,inner.seats|0);
       }
       else if(inner.type==="LOBBY"){
-        if(from!==inner.ownerId){ F4T.rejected++; break; }
-        F4T.ownerId=inner.ownerId||F4T.ownerId;
+        if(!f4tAcceptOwner(from,inner)){ F4T.rejected++; break; }
         F4T.controllerId=inner.controllerId||null;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         f4tSyncMyChoiceFromRoster();
@@ -4326,8 +4513,13 @@ function f4tOnMessage(event){
         f4tRenderStatus();
       }
       else if(inner.type==="STATE"&&inner.state){
-        if(from!==inner.ownerId){ F4T.rejected++; break; }
-        F4T.ownerId=inner.ownerId;
+        if(!f4tAcceptOwner(from,inner)){ F4T.rejected++; break; }
+        /* Stale state from the same game never rolls the table back;
+           a new game epoch is accepted even though revision resets. */
+        if(MP&&inner.state.gameId&&MP.gameId&&
+           inner.state.gameId===MP.gameId&&
+           inner.state.revision<MP.revision){ F4T.rejected++; break; }
+        if(inner.state.gameId) F4T.gameId=inner.state.gameId;
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
@@ -4339,7 +4531,13 @@ function f4tOnMessage(event){
           {role:"viewer",seat:null};
         const state={...inner.state};
         const priv=F4T.privateHand;
+        if(assignment.role!=="player"||
+           (priv&&(priv.seat!==assignment.seat||
+            (priv.gameId&&state.gameId&&priv.gameId!==state.gameId))))
+          F4T.privateHand=null;
         if(assignment.role==="player"&&priv&&
+           priv.seat===assignment.seat&&
+           (!priv.gameId||!state.gameId||priv.gameId===state.gameId)&&
            priv.revision===state.revision){
           state.hand=priv.hand; state.forced=priv.forced;
           if(priv.redeal) state.redeal=priv.redeal;
@@ -4359,9 +4557,28 @@ function f4tOnMessage(event){
   }
 }
 window.addEventListener("message",f4tOnMessage);
-f4tSendReady(); // listener registered first, READY once
+f4tSendReady(); // listener registered first, READY first
+/* Safe boot retry: if ME / PARTICIPANT_LIST / parent READY never
+   arrives, re-send READY a bounded number of times and name what
+   is missing on the waiting card. Never a local fallback game,
+   never a second init (f4tMaybeStart boots exactly once). */
+if(F4T.embedded&&BUILD==="free4talk"){
+  const bootTimer=setInterval(()=>{
+    if(F4T.booted){ clearInterval(bootTimer); return; }
+    const missing=[];
+    if(!F4T.me) missing.push("ME");
+    if(!F4T.participants.length) missing.push("PARTICIPANT_LIST");
+    if(!F4T.parentReady) missing.push("READY");
+    F4T.bootDiag=missing.join(" + ");
+    if(F4T.readyRetries<10){ F4T.readyRetries++; f4tSendReady(true); }
+    f4tRenderStatus();
+  },3000);
+}
 
 document.getElementById("roleSwitchBtn").addEventListener("click",f4tOpenRoleSwitch);
+document.getElementById("modeToggleBtn").addEventListener("click",()=>{
+  if(!f4tIsController()) return;
+  document.body.classList.toggle("modes-open"); });
 document.getElementById("hostStartBtn").addEventListener("click",()=>{
   if(!f4tIsController()) return;
   if(F4T.owner) f4tOwnerStart(mode);
@@ -4381,7 +4598,8 @@ document.getElementById("manageCloseBtn").addEventListener("click",()=>{
 document.getElementById("manageOverlay").addEventListener("click",e=>{
   if(e.target.id==="manageOverlay") e.target.classList.remove("open"); });
 document.getElementById("approveViewerBtn").addEventListener("click",()=>{
-  if(F4T.owner) f4tOwnerApprovePromotion(0);
+  if(F4T.owner){ const mySeat=MP?MP.players.findIndex(p=>p.participantId===F4T.me.id):-1;
+    if(mySeat>=0) f4tOwnerApprovePromotion(mySeat); }
   else f4tIntent("promotionApprove",{}); });
 document.getElementById("roleSwitchConfirm").addEventListener("click",f4tConfirmRoleSwitch);
 document.getElementById("roleSwitchCancel").addEventListener("click",()=>{
