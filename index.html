@@ -527,9 +527,9 @@
   .f4t-name{background:#2a1f14;border:1px solid rgba(212,175,55,.4);box-sizing:border-box;border-radius:999px;filter:invert(1) sepia(.55) saturate(1.1) hue-rotate(-12deg) brightness(1.12) contrast(.94);opacity:.94}
   .f4t-avatar{background:#2c2318}
   .f4t-avatar{display:block;width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
-  .f4t-name{display:inline-block;width:96px;height:22px;flex:0 1 auto;vertical-align:middle}
-  .score-names .f4t-name{width:124px;height:22px}
-  .me .f4t-name{width:96px;height:24px}
+  .f4t-name{display:inline-block;width:150px;height:22px;flex:0 1 auto;vertical-align:middle}
+  .score-names .f4t-name{width:150px;height:22px}
+  .me .f4t-name{width:150px;height:24px}
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
@@ -3387,6 +3387,22 @@ if(window.ResizeObserver) new ResizeObserver(relayout).observe(document.body);
    origin, READY is sent once, OWNER is authoritative, guests send
    intents only, OWNER replies with targeted TCP per-recipient
    projections (player: own hand only, viewer: public only).
+   CONNECTION CONTRACT (restored, the version that worked with
+   friends in one room): ONE broadcast STATE/LOBBY message to
+   every guest at once (to:"id1|id2"), one reference revision,
+   guests ignore anything not from the OWNER. Privacy is kept
+   by splitting the payload, not the audience: the broadcast
+   carries ONLY the public projection (chain, counts, scores,
+   turn, roster; hand:null, no boneyard identities), and each
+   seated player's own hand travels in a separate targeted
+   HAND message addressed to that participant alone. Viewers
+   get the broadcast and nothing else. Non-sensitive intents
+   (join choice, role switch, host, vote, draw, pass) are
+   broadcast the same way and only the OWNER acts on them;
+   play/redeal intents stay targeted to the OWNER because they
+   name a tile / five doubles. Present participants are seated
+   by default (old behaviour); only an explicit viewer choice
+   keeps someone out of a seat.
    Names/avatars are official profile iframes, the app never gets
    name text. No login, no name entry, no ads, no tracking, no
    external calls besides the official profile iframe. Language
@@ -3412,7 +3428,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -3434,7 +3450,14 @@ function f4tProfileFrame(id,type,cls){
 }
 function f4tIntent(action,payload){
   if(!F4T.ownerId) return false;
-  f4tPost({cmd:"MESSAGE",protocol:"TCP",to:F4T.ownerId,
+  /* Old contract: broadcast to the whole table, OWNER alone
+     acts. Sensitive intents (play names a tile, redeal reveals
+     five doubles) stay targeted to the OWNER only. */
+  const sensitive=action==="play"||action==="redeal";
+  const others=F4T.participants.map(p=>p.id)
+    .filter(id=>id!==F4T.me?.id);
+  const to=sensitive||!others.length?F4T.ownerId:others.join("|");
+  f4tPost({cmd:"MESSAGE",protocol:"TCP",to,
     data:{type:"INTENT",action,revision:MP?MP.revision:null,...(payload||{})}});
   return true;
 }
@@ -3449,20 +3472,33 @@ function f4tRoster(){
     const seat=MP?MP.players.findIndex(pl=>pl.participantId===part.id):-1;
     const choice=part.id===F4T.me?.id?F4T.myChoice:F4T.choices[part.id];
     return {id:part.id,seat:seat>=0?seat:null,
-      role:seat>=0||(!MP&&choice==="player")?"player":choice==="player"?"waiting":"viewer",
+      role:seat>=0||(!MP&&choice!=="viewer")?"player":choice==="player"?"waiting":"viewer",
       controller:part.id===F4T.controllerId};
   });
 }
 function f4tBroadcast(){
   if(!F4T.owner||!MP) return;
   const roster=f4tRoster(); F4T.roster=roster;
-  for(const part of F4T.participants){
-    if(part.id===F4T.me.id) continue;
-    const assignment=f4tAssignmentFor(part.id);
-    const state=mpProject(MP,assignment.role==="player"
-      ?{role:"player",seat:assignment.seat}:{role:"viewer",id:part.id});
+  const guests=F4T.participants.filter(p=>p.id!==F4T.me.id);
+  if(!guests.length) return;
+  const assignments={};
+  for(const part of guests) assignments[part.id]=f4tAssignmentFor(part.id);
+  /* ONE broadcast, public projection only: hand is null here,
+     so no tile of any hand crosses in this message. */
+  const state=mpProject(MP,{role:"viewer",id:null});
+  f4tPost({cmd:"MESSAGE",protocol:"TCP",
+    to:guests.map(p=>p.id).join("|"),
+    data:{type:"STATE",ownerId:F4T.me.id,
+      controllerId:F4T.controllerId,roster,assignments,state}});
+  /* Private hands: targeted, one recipient each, never in the
+     broadcast. A viewer receives no HAND message at all. */
+  for(const part of guests){
+    const a=assignments[part.id];
+    if(a.role!=="player") continue;
+    const mine=mpProject(MP,{role:"player",seat:a.seat});
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"STATE",ownerId:F4T.me.id,controllerId:F4T.controllerId,roster,assignment,state}});
+      data:{type:"HAND",ownerId:F4T.me.id,revision:MP.revision,
+        hand:mine.hand,forced:mine.forced,redeal:mine.redeal}});
   }
 }
 function f4tAiVote(){
@@ -3482,7 +3518,7 @@ function f4tEligibleControllers(){
   if(MP) return F4T.participants.filter(p=>
     MP.players.some(pl=>pl.participantId===p.id&&!pl.vacant)).map(p=>p.id);
   return F4T.participants.filter(p=>(p.id===F4T.me?.id
-    ?F4T.myChoice:F4T.choices[p.id])==="player").map(p=>p.id);
+    ?F4T.myChoice:F4T.choices[p.id])!=="viewer").map(p=>p.id);
 }
 function f4tEnsureController(){
   if(!F4T.owner||!F4T.me) return;
@@ -3522,13 +3558,13 @@ function f4tBroadcastLobby(){
     F4T.lobby?1:0,MP?1:0,JSON.stringify(roster)].join("|");
   if(sig===F4T.lobbySig) return;
   F4T.lobbySig=sig;
-  for(const part of F4T.participants){
-    if(part.id===F4T.me.id) continue;
-    f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"LOBBY",ownerId:F4T.me.id,
-        controllerId:F4T.controllerId,mode,counts,roster,
-        lobby:F4T.lobby,started:!!MP}});
-  }
+  const guests=F4T.participants.filter(p=>p.id!==F4T.me.id);
+  if(!guests.length) return;
+  f4tPost({cmd:"MESSAGE",protocol:"TCP",
+    to:guests.map(p=>p.id).join("|"),
+    data:{type:"LOBBY",ownerId:F4T.me.id,
+      controllerId:F4T.controllerId,mode,counts,roster,
+      lobby:F4T.lobby,started:!!MP}});
 }
 function f4tTransferControl(){
   if(!F4T.owner) return false;
@@ -3552,7 +3588,7 @@ function f4tOwnerStart(modeKey){
   f4tEnsureController();
   const ownerPlays=F4T.myChoice!=="viewer";
   const playerIds=[...(ownerPlays?[F4T.me.id]:[]),...F4T.participants
-    .filter(p=>p.id!==F4T.me.id&&F4T.choices[p.id]==="player").map(p=>p.id)];
+    .filter(p=>p.id!==F4T.me.id&&F4T.choices[p.id]!=="viewer").map(p=>p.id)];
   /* Four people who chose Player always means teams: 4 seats, 7
      tiles each, all 28 dealt, balata stays in. Never 3p/9 each. */
   if(modeKey!=="cpu"&&playerIds.length>MP_CFG[modeKey].players)
@@ -4013,11 +4049,17 @@ function f4tHandleIntent(from,data){
     if(data.action==="hostMode"&&F4T.lobby){ f4tRenderStatus(); return true; }
     f4tOwnerStart(mode); return true;
   }
+  if(data.action==="hello"){ /* guest missed a message: resync */
+    F4T.lobbySig="";
+    if(MP) f4tBroadcast(); else f4tRenderStatus();
+    return true;
+  }
   if(data.action==="joinChoice"||data.action==="roleSwitch"){
     if(data.choice!=="player"&&data.choice!=="viewer") return false;
     if(MP) return f4tOwnerRoleSwitch(from,data.choice)!==false;
-    if(F4T.choices[from]===data.choice) return true; // resend dedup
+    const same=F4T.choices[from]===data.choice;
     F4T.choices[from]=data.choice;
+    if(same) F4T.lobbySig=""; // resend = guest never saw lobby
     f4tRenderStatus();
     return true;
   }
@@ -4129,9 +4171,13 @@ function f4tMaybeStart(){
       x.classList.toggle("on",x.dataset.mode===mode));
     f4tRenderStatus();
   }else{
-    if(!F4T.owner&&F4T.myChoice) f4tIntent("joinChoice",{choice:F4T.myChoice});
-    if(!F4T.owner&&!F4T.myChoice)
+    /* Present = seated by default (old contract). The choice
+       card still lets a guest pick viewer before Start. */
+    if(!F4T.owner&&!F4T.myChoice){
+      F4T.myChoice="player";
       document.getElementById("joinOverlay").classList.add("open");
+    }
+    if(!F4T.owner) f4tIntent("joinChoice",{choice:F4T.myChoice});
     f4tRenderStatus();
   }
 }
@@ -4168,8 +4214,23 @@ function f4tOnMessage(event){
       const from=data.from==null?null:String(data.from), inner=data.data;
       if(!from||!inner||typeof inner!=="object"){
         F4T.rejected++; break; }
-      if(F4T.owner) f4tHandleIntent(from,inner);
+      if(F4T.owner){ if(inner.type==="INTENT") f4tHandleIntent(from,inner); }
+      else if(inner.type==="HAND"){
+        if(from!==inner.ownerId||!Array.isArray(inner.hand)){
+          F4T.rejected++; break; }
+        F4T.ownerId=inner.ownerId;
+        F4T.privateHand={revision:inner.revision,hand:inner.hand,
+          forced:inner.forced||null,redeal:inner.redeal||null};
+        if(MP&&MP.revision===inner.revision&&
+           F4T.assignment?.role==="player"){
+          MP.hands[0]=inner.hand.map(t=>t.slice());
+          MP.forced=inner.forced||null;
+          hand=MP.hands[0].map(t=>t.slice());
+          render(); f4tRenderStatus();
+        }
+      }
       else if(inner.type==="LOBBY"){
+        if(from!==inner.ownerId){ F4T.rejected++; break; }
         F4T.ownerId=inner.ownerId||F4T.ownerId;
         F4T.controllerId=inner.controllerId||null;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
@@ -4188,13 +4249,32 @@ function f4tOnMessage(event){
         f4tRenderStatus();
       }
       else if(inner.type==="STATE"&&inner.state){
-        F4T.ownerId=inner.ownerId||F4T.ownerId;
+        if(from!==inner.ownerId){ F4T.rejected++; break; }
+        F4T.ownerId=inner.ownerId;
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         f4tSyncMyChoiceFromRoster();
         F4T.lobby=false;
-        f4tApplyProjection(inner.state,inner.assignment);
+        document.getElementById("joinOverlay").classList.remove("open");
+        const assignment=(inner.assignments&&F4T.me&&
+          inner.assignments[F4T.me.id])||inner.assignment||
+          {role:"viewer",seat:null};
+        const state={...inner.state};
+        const priv=F4T.privateHand;
+        if(assignment.role==="player"&&priv&&
+           priv.revision===state.revision){
+          state.hand=priv.hand; state.forced=priv.forced;
+          if(priv.redeal) state.redeal=priv.redeal;
+        }
+        f4tApplyProjection(state,assignment);
+        /* Seated but my private hand never arrived: ask once
+           per revision instead of sitting on a split table. */
+        if(assignment.role==="player"&&!state.hand&&
+           state.phase!=="roundEnd"&&state.phase!=="matchEnd"&&
+           F4T.helloRev!==state.revision){
+          F4T.helloRev=state.revision; f4tIntent("hello",{});
+        }
         f4tRenderStatus();
       }
       break; }
@@ -4233,6 +4313,7 @@ document.getElementById("roleSwitchOverlay").addEventListener("click",e=>{
 document.getElementById("joinOverlay").addEventListener("click",e=>{
   const b=e.target.closest("[data-join]"); if(!b) return;
   F4T.myChoice=b.dataset.join;
+  F4T.rolePendingUntil=Date.now()+5000;
   document.getElementById("joinOverlay").classList.remove("open");
   f4tIntent("joinChoice",{choice:F4T.myChoice});
   f4tRenderStatus(); f4tUpdateRoleSwitch();
