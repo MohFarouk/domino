@@ -493,7 +493,11 @@
   .host-controls{display:none;align-items:center;gap:6px;flex:none}
   .host-controls.open{display:inline-flex}
   .host-controls .host-info{font-size:12px;color:#cbbd97;white-space:nowrap}
-  .host-controls button{white-space:nowrap}
+  .host-controls button{font-family:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
+    background:#2c2318;color:#d8c9a8;border:1px solid #4a3a26;transition:all .15s;white-space:nowrap}
+  .host-controls button:hover{border-color:#b08d57;color:#f0e6d2}
+  #hostStartBtn{background:#b08d57;color:#241b10;border-color:#b08d57;font-weight:700}
+  html[dir=rtl] .host-controls button{font-size:15px;line-height:1.55}
   .manage-overlay{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;background:rgba(20,15,10,.38);backdrop-filter:blur(2px);padding:12px;box-sizing:border-box}
   .manage-overlay.open{display:flex}
   .manage-card{width:min(404px,100%);max-height:min(92dvh,560px);overflow:auto;background:linear-gradient(165deg,#3a2c1c,#241a10);border:1px solid #8a6d3f;border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#f3e9d2}
@@ -515,7 +519,13 @@
   body.f4t-active .mode-bar{display:none!important}
   body.f4t-active.f4t-controller .mode-bar{display:flex!important}
   .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
-  .f4t-profile iframe,.f4t-name,.f4t-avatar{border:0;background:transparent;color-scheme:dark;pointer-events:none}
+  .f4t-profile iframe,.f4t-name,.f4t-avatar{border:0;color-scheme:dark;pointer-events:none}
+  /* Name iframe paints a white document (transparent request is
+     ignored in the real room). Dark text + invert turns it into a
+     dark pill with light text; if transparency is ever honored,
+     the inverted light text still reads on the dark table. */
+  .f4t-name{background:#111;border-radius:999px;filter:invert(1) sepia(.35) saturate(.85);opacity:.92}
+  .f4t-avatar{background:#2c2318}
   .f4t-avatar{display:block;width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
   .f4t-name{display:inline-block;width:118px;height:22px;flex:0 1 auto;vertical-align:middle}
   .score-names .f4t-name{width:124px;height:22px}
@@ -523,6 +533,13 @@
   .f4t-paused{position:fixed;inset:0;z-index:80;display:none;align-items:center;
     justify-content:center;background:rgba(20,15,10,.48);backdrop-filter:blur(6px)}
   .f4t-paused.open{display:flex}
+  .f4t-waiting{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;pointer-events:none;padding:18px}
+  .f4t-waiting.open{display:flex}
+  .f4t-waiting-card{text-align:center;border-radius:18px;padding:20px 26px;max-width:min(440px,92%);
+    background:rgba(24,30,26,.82);border:1px solid rgba(201,168,106,.55);color:#f7efdd;
+    box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .f4t-waiting-title{font-size:24px;font-weight:700;line-height:1.7}
+  .f4t-waiting-sub{font-size:14px;line-height:1.8;color:#d8c9a8;margin-top:4px}
 
   /* Wide Free4Talk iframe polish: table fills stage, dock hugs hand,
      felt gets a subtle centre medallion instead of empty green. */
@@ -879,6 +896,10 @@
     </div>
   </div>
   <div class="watermark">by Farouk</div>
+  <div class="f4t-waiting" id="f4tWaiting" role="status"><div class="f4t-waiting-card">
+    <div class="f4t-waiting-title" id="f4tWaitingTitle"></div>
+    <div class="f4t-waiting-sub" id="f4tWaitingSub"></div>
+  </div></div>
 </div></div></div>
 
 <div class="dock">
@@ -1232,6 +1253,7 @@ function setLanguage(next){
   langChoicePending=false;
   persistLang();
   applyLanguage(true);
+  try{ f4tRenderStatus(); }catch(e){}
 }
 function initLanguage(){
   const saved=storedLang();
@@ -1728,15 +1750,13 @@ function cpuTurn(token){
     const mv=cpuChoose(G,1);
     if(mv){ const played=mv.tile;
       applyMoveState(G,1,mv.idx,mv.side); playSound("place");
-      syncGameGlobals(); render();
-      // end banner plays the win sound once
+      afterHumanAction(); // human auto-pass / next step, never a hang
       return;
     }
     if(G.boneyard.length){ drawState(G,1); playSound("draw");
       syncGameGlobals(); render(); setTimeout(step,250); return; }
     passState(G,1); playSound("pass");
-    syncGameGlobals(); render();
-    // end banner plays the win sound once
+    afterHumanAction(); // human auto-pass / next step, never a hang
   };
   step();
 }
@@ -2544,7 +2564,8 @@ function render(){
   const m=MODES[mode];
   const scoreEl=document.getElementById("score"); scoreEl.innerHTML="";
   if(MP) MP.players[0].name=playerName();
-  const scoreRows=(MP?mpScoreRows():G?[[playerName(),G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
+  const waitingTable=!MP&&!G;
+  const scoreRows=(waitingTable?[]:MP?mpScoreRows():G?[[playerName(),G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
     .map(([names,pts])=>[names.split(" + ").map(displayName).join(teamJoin()),pts]);
   scoreRows.forEach(([names,pts])=>{
     const row=document.createElement("div"); row.className="score-row";
@@ -2579,7 +2600,7 @@ function render(){
     b.classList.toggle("on",b.dataset.diff===difficulty));
   refreshDifficultyLock();
   updateEndBanner();
-  document.getElementById("mecount").textContent=L10n().tiles(hand.length);
+  document.getElementById("mecount").textContent=L10n().tiles((hand||[]).length);
   if(!(typeof F4T!=="undefined"&&F4T.active)){
     const me=document.getElementById("meName");
     if(me.dataset.pid) delete me.dataset.pid;
@@ -2676,7 +2697,7 @@ function render(){
      ~63% of hand AND capped below the actual board tile short side;
      row/column fit caps keep them inside the felt at any size. */
   const seats=document.getElementById("seats"); seats.innerHTML="";
-  (MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid],si)=>{ const count=G?G.hands[1].length:(MP?count0:count0);
+  (waitingTable?[]:MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid],si)=>{ const count=G?G.hands[1].length:(MP?count0:count0);
     // Portrait: side seats relocate to the top corners.
     const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
                  :(LAYOUT.portrait&&pos==="right")?"topright":pos;
@@ -2685,7 +2706,7 @@ function render(){
                     :(G&&(G.phase==="roundEnd"||G.phase==="matchEnd"));
     const revealTiles=reveal?(MP?MP.hands[si+1]:G.hands[1]):null;
     const revealPips=revealTiles?handPips(revealTiles):null;
-    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?G.turn===1&&G.phase==="playing":si===0)?" turn":"")+(reveal?" reveal":"");
+    s.className="seat "+dispPos+((MP?MP.phase==="playing"&&MP.turn===si+1:G?si===0&&G.turn===1&&G.phase==="playing":false)?" turn":"")+(reveal?" reveal":"");
     const gap=3;
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
@@ -2731,7 +2752,7 @@ function render(){
     }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
     const col=pos!=="top"&&!LAYOUT.portrait;
-    const seatTurn=(MP?MP.phase==="playing"&&MP.turn===si+1:G?G.phase==="playing"&&G.turn===1:false);
+    const seatTurn=(MP?MP.phase==="playing"&&MP.turn===si+1:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     s.innerHTML=`<div class="who"><span class="turn-lamp${seatTurn?" lit":""}" aria-hidden="true"></span><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${reveal?revealPips:count}</span></div>
       <div class="opp-row${col?" col":""}${compact?" stack":""}" style="--stack-overlap:${Math.round(short*0.95)}px">${tiles}</div>`;
     s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
@@ -2748,7 +2769,7 @@ function render(){
 
   /* boneyard: ordered row on the side, draw in order from ONE end */
   const by=document.getElementById("boneyard"); by.innerHTML="";
-  if((MP?MP.mode==="2p":m.boneyard)&&boneyardReserve){
+  if(!waitingTable&&(MP?MP.mode==="2p":m.boneyard)&&boneyardReserve){
     const wrap=document.createElement("div"); wrap.className="boneyard";
     wrap.innerHTML=`<div class="who">${L10n().boneyard} <span class="badge" id="bycount">${boneyardCount}</span></div><div class="pile" id="pile"></div><div class="draw-note">${L10n().drawNote}</div>`;
     by.appendChild(wrap);
@@ -2792,7 +2813,7 @@ function render(){
       me.appendChild(f4tProfileFrame(F4T.me.id,"name","f4t-name")); }
     f4tRenderStatus();
   }
-  hand.forEach((t,i)=>{
+  (hand||[]).forEach((t,i)=>{
     const el=tileEl(t[0],t[1],"v",playable(t)?"playable":"dim");
     el.dataset.idx=i;
     if(playable(t)) el.addEventListener("pointerdown",ev=>startDrag(ev,el,t,i));
@@ -3332,7 +3353,20 @@ if(window.ResizeObserver) new ResizeObserver(relayout).observe(document.body);
    grace period, a viewer may take it only with every playing
    player's approval, otherwise an AI stand-in keeps the match. */
 const F4T_ORIGIN="https://www.free4talk.com";
-const F4T={active:false,embedded:window.parent!==window,readySent:false,
+/* System flowchart (one table, one game, no split):
+   BOOT embedded -> WAITING (empty felt, NO solo game)
+     -> ME + PARTICIPANT_LIST + DISPLAY_MODE + parent READY
+     -> BOOTED once (duplicate resends are ignored/deduped)
+     -> OWNER device = engine only; guests = intents only
+     -> each entrant chooses player/viewer (choice re-sent until
+        the owner roster reflects it, owner dedups repeats)
+     -> controller (a player) picks mode -> Start (debounced)
+     -> f4tOwnerStart creates THE one game -> per-recipient
+        STATE projections -> play intents -> owner validates
+        (turn/ownership/revision) -> broadcast -> repeat.
+   A second launch that never joins this session stays WAITING;
+   it can never deal itself a separate game. */
+const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
   started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null};
@@ -3350,8 +3384,8 @@ function f4tProfileFrame(id,type,cls){
   f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(String(id))+
-    (type==="name"?"&fontSize=14px&fontWeight=bold&color=%23f7efdd"+
-      "&width=100%25&height=22px&overflow=hidden&whiteSpace=nowrap"+
+    (type==="name"?"&fontSize=14px&fontWeight=bold&color=%231a1208"+
+      "&backgroundColor=transparent&background=transparent&width=100%25&height=22px&overflow=hidden&whiteSpace=nowrap"+
       "&textOverflow=ellipsis":"&width=26px&height=26px&overflow=hidden");
   return f;
 }
@@ -3464,6 +3498,9 @@ function f4tTransferControl(){
 }
 function f4tOwnerStart(modeKey){
   if(!F4T.owner) return;
+  const now=Date.now();
+  if(now-F4T.lastStartAt<1000) return; // duplicate Start/intent guard
+  F4T.lastStartAt=now;
   f4tEnsureController();
   const ownerPlays=F4T.myChoice!=="viewer";
   const playerIds=[...(ownerPlays?[F4T.me.id]:[]),...F4T.participants
@@ -3811,6 +3848,23 @@ function f4tRenderManage(){
 }
 function f4tRenderStatus(){
   f4tUpdateRoleSwitch();
+  const waitEl=document.getElementById("f4tWaiting");
+  if(waitEl){
+    const ar2=lang==="ar";
+    const showWait=F4T.embedded&&!MP&&!G&&
+      (!F4T.booted||(F4T.lobby&&!f4tIsController()));
+    waitEl.classList.toggle("open",!!showWait);
+    if(showWait){
+      document.getElementById("f4tWaitingTitle").textContent=
+        !F4T.booted?(ar2?"مستني الاتصال بالروم":"Waiting to connect to the room")
+                   :(ar2?"مستني بدء اللعب":"Waiting for the game to start");
+      document.getElementById("f4tWaitingSub").textContent=
+        !F4T.booted?(ar2?"طاولة واحدة للكل، اللعب بيبدأ لما صاحب اللعبة يفتحها هنا."
+                        :"One table for everyone. Play starts when the game is opened here.")
+                   :(ar2?"اللي معاه التحكم هيبدأ اللعب، وكلنا على نفس الطاولة."
+                        :"The player in control will start. Everyone shares this table.");
+    }
+  }
   if(F4T.owner) f4tBroadcastLobby();
   const ar=lang==="ar";
   document.body.classList.toggle("f4t-active",!!F4T.active);
@@ -3876,6 +3930,7 @@ function f4tHandleIntent(from,data){
   if(data.action==="joinChoice"||data.action==="roleSwitch"){
     if(data.choice!=="player"&&data.choice!=="viewer") return false;
     if(MP) return f4tOwnerRoleSwitch(from,data.choice)!==false;
+    if(F4T.choices[from]===data.choice) return true; // resend dedup
     F4T.choices[from]=data.choice;
     f4tRenderStatus();
     return true;
@@ -3920,6 +3975,9 @@ function f4tHandleIntent(from,data){
   return ok;
 }
 function f4tParticipantsChanged(next){
+  const sig=next.map(p=>p.id+":"+p.role).join("|");
+  if(sig===F4T.partsSig&&F4T.booted) return; // identical resend
+  F4T.partsSig=sig;
   const prev=new Map(F4T.participants.map(p=>[p.id,p]));
   const now=new Map(next.map(p=>[p.id,p]));
   F4T.participants=next;
@@ -3970,6 +4028,8 @@ function f4tParticipantsChanged(next){
 }
 function f4tMaybeStart(){
   if(!F4T.me||!F4T.participants.length||!F4T.parentReady) return;
+  if(F4T.booted){ f4tRenderStatus(); return; } // boot exactly once
+  F4T.booted=true;
   F4T.active=true; F4T.owner=F4T.me.role==="OWNER";
   if(F4T.owner) F4T.ownerId=F4T.me.id;
   document.body.classList.toggle("f4t-guest",!F4T.owner);
@@ -3982,6 +4042,7 @@ function f4tMaybeStart(){
       x.classList.toggle("on",x.dataset.mode===mode));
     f4tRenderStatus();
   }else{
+    if(!F4T.owner&&F4T.myChoice) f4tIntent("joinChoice",{choice:F4T.myChoice});
     if(!F4T.owner&&!F4T.myChoice)
       document.getElementById("joinOverlay").classList.add("open");
     f4tRenderStatus();
@@ -4026,6 +4087,13 @@ function f4tOnMessage(event){
         F4T.controllerId=inner.controllerId||null;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         F4T.lobby=!!inner.lobby; F4T.lobbyInfo=inner;
+        if(F4T.myChoice&&F4T.lobby){
+          const mine=(F4T.roster||[]).find(r=>r.id===F4T.me?.id);
+          const reflected=mine&&(F4T.myChoice==="player"
+            ?mine.role==="player"||mine.role==="waiting"
+            :mine.role==="viewer");
+          if(!reflected) f4tIntent("joinChoice",{choice:F4T.myChoice});
+        }
         if(inner.mode&&MP_CFG[inner.mode]){ mode=inner.mode;
           document.querySelectorAll("#modes [data-mode]").forEach(x=>
             x.classList.toggle("on",x.dataset.mode===mode)); }
@@ -4081,7 +4149,13 @@ document.getElementById("joinOverlay").addEventListener("click",e=>{
   f4tRenderStatus(); f4tUpdateRoleSwitch();
 });
 initLanguage();
-reset();
+if(BUILD==="free4talk"&&window.parent!==window){
+  /* Embedded in Free4Talk: ONE shared table. Never deal a private
+     solo game while waiting; the controller's Start (owner device)
+     creates the only game and everyone else gets its projection. */
+  G=null; MP=null; chainSeq=[]; hand=[]; boneyardCount=0;
+  boneyardReserve=false; render(); f4tRenderStatus();
+}else reset();
 initLobby();
 </script>
 </body>
