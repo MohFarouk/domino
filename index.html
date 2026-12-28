@@ -1587,6 +1587,124 @@
     body{justify-content:flex-start;padding-top:env(safe-area-inset-top,0px)}
     header{flex:none}
   }
+  /* Phone sound + 3-player header (Farouk 2026-12-28 20:57):
+     mute state must be visible on phone (was always just الصوت),
+     and three score rows in a 44px header clipped top/bottom.
+     3p score becomes two rows: two players side by side, third
+     full width under them. Corner seat name plate wider so
+     Mohamed does not stop at Moha... */
+  @media (max-width:620px),(max-height:420px) and (min-width:621px) and (max-width:900px){
+    header .hud .score:has(>.score-row:nth-child(3)){
+      grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);column-gap:7px}
+    header .hud .score:has(>.score-row:nth-child(3))>.score-row:nth-child(3){
+      grid-column:1/-1}
+    body .seat.topleft .who,body .seat.topright .who{max-width:124px}
+    body .seat.topleft .who .name,body .seat.topright .who .name{max-width:74px}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name{width:74px;min-width:54px}
+    .game-controls button{touch-action:manipulation;white-space:nowrap}
+    html[dir=rtl] #mute::after{content:"الصوت شغال";font-size:12px;line-height:1.35;position:static}
+    html[dir=rtl] #mute.muted::after{content:"الصوت مقفول"}
+    html[dir=ltr] #mute::after{content:"Sound on";font-size:11px;position:static}
+    html[dir=ltr] #mute.muted::after{content:"Muted"}
+    #mute.muted{opacity:.72}
+  }
+
+  /* Council NO-GO repair (2026-12-28): measured phone geometry.
+     3P header: 44px bar, 3px padding => 36px inner; two 16px
+     score rows + 1px gap = 33px. Short landscape: 40px bar =>
+     32px inner; two 15px rows + 1px gap = 31px. Seat plates are
+     shrinkable and capped at 42vw; sheet buttons ellipsize inside
+     the sheet instead of forcing horizontal scroll. */
+  @media (max-width:620px),(max-height:420px) and (min-width:621px) and (max-width:900px){
+    header{box-sizing:border-box;height:44px;min-height:44px;
+      padding:4px 6px;overflow:hidden}
+    header .hud{box-sizing:border-box;min-width:0;overflow:hidden;
+      padding-top:0;padding-bottom:0}
+    header .hud .round-chip{flex:0 0 auto;min-width:max-content;max-width:none;
+      overflow:visible;white-space:nowrap}
+    header .hud .score:has(>.score-row:nth-child(3):last-child){
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      column-gap:6px;row-gap:1px;min-width:0}
+    header .hud .score:has(>.score-row:nth-child(3):last-child)>.score-row{
+      display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:3px;
+      height:16px;min-height:16px;min-width:0;overflow:hidden}
+    header .hud .score:has(>.score-row:nth-child(3):last-child)>.score-row:nth-child(3){
+      grid-column:1/-1}
+    header .hud .score:has(>.score-row:nth-child(3):last-child) .score-names{
+      display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    header .hud .score:has(>.score-row:nth-child(3):last-child) .score-names .f4t-name{
+      display:block;width:100%;max-width:118px;min-width:0;height:16px}
+    header .hud .score:has(>.score-row:nth-child(3):last-child) .score-row b{
+      width:22px;min-width:22px;padding-inline-start:2px}
+    body .seat .who{box-sizing:border-box;width:max-content;min-width:0;
+      max-width:min(176px,42vw);overflow:hidden}
+    body .seat.top .who,body .seat.bottom .who,
+    body .seat.topleft .who,body .seat.topright .who,
+    body .seat.left .who,body .seat.right .who{
+      min-width:0;max-width:min(176px,42vw)}
+    body .seat .who .badge{flex:0 0 auto}
+    body .seat .who .name,body .seat.top .who .name,
+    body .seat.bottom .who .name,body .seat.topleft .who .name,
+    body .seat.topright .who .name,body .seat.left .who .name,
+    body .seat.right .who .name{flex:1 1 auto;min-width:0;
+      max-width:min(132px,calc(min(176px,42vw) - 44px));overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap}
+    body .seat .f4t-name{flex:0 1 132px;width:132px;min-width:0;
+      max-width:min(132px,calc(min(176px,42vw) - 44px));overflow:hidden}
+    body .seat.top .f4t-name,body .seat.bottom .f4t-name,
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name,
+    body .seat.left .f4t-name,body .seat.right .f4t-name{
+      width:132px;min-width:0;
+      max-width:min(132px,calc(min(176px,42vw) - 44px))}
+    /* Spectator top/corner plates share the stage in thirds, so
+       three long names can never meet in the middle. */
+    body.f4t-viewer .seat.topleft .who,body.f4t-viewer .seat.top .who,
+    body.f4t-viewer .seat.topright .who{
+      min-width:0;max-width:calc((100vw - 24px) / 3)}
+    body.f4t-viewer .seat.topleft .who .name,
+    body.f4t-viewer .seat.top .who .name,
+    body.f4t-viewer .seat.topright .who .name,
+    body.f4t-viewer .seat.topleft .f4t-name,
+    body.f4t-viewer .seat.top .f4t-name,
+    body.f4t-viewer .seat.topright .f4t-name{
+      max-width:min(132px,calc(((100vw - 24px) / 3) - 44px))}
+    body.header-open:not(.f4t-lobby) .game-controls{
+      top:44px;height:44px;max-width:calc(100% - 16px);
+      overflow:hidden;overflow-x:hidden}
+    body.header-open:not(.f4t-lobby) .mode-bar{
+      top:88px;max-width:calc(100% - 16px);
+      overflow:hidden;overflow-x:hidden}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:44px}
+    .game-controls,.mode-bar,.host-controls,#modes,#difficulty{
+      min-width:0;max-width:100%}
+    .game-controls button,.mode-bar button,.host-controls button{
+      flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap}
+    #modes,#difficulty,.host-controls{flex:0 1 auto;overflow:hidden}
+    body .game-controls #mute{font-size:12.5px!important;line-height:1.35;
+      min-width:44px;min-height:38px;padding-inline:8px}
+    html[dir=ltr] body .game-controls #mute{font-size:11.5px!important}
+    body .game-controls #mute::after{content:"";position:absolute;inset:-3px 0}
+    #mute[data-audio-state="locked"]{opacity:.78;border-style:dashed}
+    #mute[data-audio-state="muted"]{opacity:.72}
+    #mute[data-audio-state="on"]{opacity:1}
+  }
+  @media (max-width:620px) and (min-height:421px){
+    body.header-open:not(.f4t-lobby) .game-controls{top:50px}
+    body.header-open:not(.f4t-lobby) .mode-bar{top:94px}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:50px}
+  }
+  @media (max-height:420px) and (max-width:900px){
+    header{box-sizing:border-box;height:40px;min-height:40px;
+      padding-top:3px;padding-bottom:3px}
+    body.header-open:not(.f4t-lobby) .game-controls{top:40px;height:42px}
+    body.header-open:not(.f4t-lobby) .mode-bar{top:82px}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:40px}
+    header .hud .score:has(>.score-row:nth-child(3):last-child)>.score-row{
+      height:15px;min-height:15px}
+    header .hud .score:has(>.score-row:nth-child(3):last-child) .score-names .f4t-name{
+      height:15px}
+  }
 </style>
 </head>
 <body>
@@ -1621,7 +1739,7 @@
   <span class="game-controls">
     <button id="catalogBtn" title="قاموس القهوة" aria-label="قاموس القهوة">؟</button>
     <button id="langBtn" aria-label="English">English</button>
-    <button id="mute">الصوت شغال</button>
+    <button id="mute" data-audio-state="locked" data-muted-preference="false" data-audio-unlocked="false" aria-pressed="false">فعّل الصوت</button>
     <button id="roleSwitchBtn" class="role-switch"></button>
     <button id="approveViewerBtn" class="role-switch"></button>
   </span>
@@ -1998,7 +2116,7 @@ let lang="ar", langChoicePending=false;
 const I18N={
  ar:{title:"دومينو",sub:"دومينو مصري · قاموس القهوة",
   catalog:"قاموس القهوة",toggle:"English",toggleLabel:"English",
-  soundOn:"الصوت شغال",muted:"الصوت مقفول",
+  soundOn:"الصوت شغال",muted:"الصوت مكتوم",soundLocked:"فعّل الصوت",
   modes:{cpu:"ضد الكمبيوتر","2p":"لاعبين","3p":"تلاتة","4p":"أربعة · فريقين"},
   meta:{cpu:"الأول لـ101 · ضد الكمبيوتر","2p":"الأول لـ101 · سحب",
     "3p":"الأول لـ101 · بَلَاطَة بره","4p":"الأول لـ101 · فريقين"},
@@ -2013,7 +2131,7 @@ const I18N={
   panOther:"روح للطرف التاني"},
  en:{title:"Domino",sub:"Egyptian domino · How to Play",
   catalog:"How to Play",toggle:"عربي",toggleLabel:"عربي",
-  soundOn:"Sound on",muted:"Muted",
+  soundOn:"Sound on",muted:"Muted",soundLocked:"Enable sound",
   modes:{cpu:"Vs Computer","2p":"2 Players","3p":"3 Players","4p":"4 Players · Teams"},
   meta:{cpu:"First to 101 · Vs Computer","2p":"First to 101 · Boneyard",
     "3p":"First to 101 · Balata out","4p":"First to 101 · Teams"},
@@ -2086,8 +2204,7 @@ function applyLanguage(updateGame=true){
     if(htLabel) htLabel.textContent=lang==="ar"?"التحكم":"Controls";
     else headerToggle.textContent=lang==="ar"?"التحكم":"Controls";
     headerToggle.setAttribute("aria-label",lang==="ar"?"التحكم":"Controls"); }
-  const muteBtn=document.getElementById("mute");
-  muteBtn.textContent=muted?L.muted:L.soundOn; muteBtn.classList.toggle("muted",muted);
+  syncMuteButton();
   document.querySelectorAll("#modes [data-mode]").forEach(b=>{
     b.textContent=L.modes[b.dataset.mode];});
   const dl=document.getElementById("diffLabel"); if(dl) dl.textContent=L.diffLabel;
@@ -2706,7 +2823,7 @@ document.getElementById("hint").addEventListener("click",e=>{
   const mb=e.target.closest("[data-mp]");
   if(mb&&MP){
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-      if(mb.dataset.mp==="pass"&&mpMySeat()!==null){ f4tIntent("pass",{}); markOwnSound("pass"); playSound("pass"); }
+      if(mb.dataset.mp==="pass"&&mpMySeat()!==null){ f4tIntent("pass",{}); markOwnSound("pass",mpMySeat()); playSound("pass"); }
       return; }
     if(mb.dataset.mp==="pass"){ const mySeat=mpMySeat(); if(mySeat!==null&&mpPass(MP,mySeat)){playSound("pass");mpProceed();} }
     else if(mb.dataset.mp==="nextround"){
@@ -2762,7 +2879,7 @@ function mpNewMatch(modeKey,names,viewers,rng){
       team:cfg.teams?mpTeamOf(seat):null})),
     viewers:(viewers||[]).map((name,i)=>({id:"viewer"+i,name,role:"viewer"})),
     hands:[],boneyard:[],chain:[],turn:0,forced:null,opener:0,
-    scores:cfg.teams?[0,0]:Array(cfg.players).fill(0),
+    scores:cfg.teams?[0,0]:Array(cfg.players).fill(0),eventSeq:0,lastEvent:null,
     lastWinner:null,openerMode:"highest",roundResult:null,lastSide:"R",
     voids:Array.from({length:cfg.players},()=>new Set()),
     passes:0,redeal:null,redealDeclined:Array(cfg.players).fill(false),
@@ -2770,6 +2887,15 @@ function mpNewMatch(modeKey,names,viewers,rng){
     roomCode:mpRoomCode(rng),transport:"local-simulation"};
   if(cfg.teams) st.phase="vote"; // vote first, then deal
   return st;
+}
+/* Authoritative action identity: the owner increments eventSeq
+   once per accepted play/draw/pass and broadcasts it in lastEvent.
+   Clients sound each id at most once; revision bumps for roster,
+   votes or resync never replay an old action. */
+function mpRecordEvent(st,type,seat,extra){
+  st.eventSeq=(Number.isInteger(st.eventSeq)?st.eventSeq:0)+1;
+  st.lastEvent={id:st.eventSeq,type,seat,...(extra||{})};
+  return st.lastEvent;
 }
 /* Vote: seated players only, pre-match only, once. Majority wins;
    2-2 defaults to قفل على إيد. Result is fixed for the match. */
@@ -2888,7 +3014,7 @@ function mpApply(st,seat,idx,side){
   if(!mv) return false;
   const t=st.hands[seat].splice(idx,1)[0];
   st.forced=null; st.passes=0; st.lastSide=side; st.revision++;
-  st.lastEvent={type:"play",seat,tile:[t[0],t[1]],side};
+  mpRecordEvent(st,"play",seat,{tile:[t[0],t[1]],side});
   if(!st.chain.length) st.chain.push([t[0],t[1]]);
   else if(side==="R"){const e=mpEnds(st).R;st.chain.push([e,t[0]===e?t[1]:t[0]]);}
   else{const e=mpEnds(st).L;st.chain.unshift([t[0]===e?t[1]:t[0],e]);}
@@ -2900,14 +3026,14 @@ function mpDraw(st,seat){ // 2P ordered draw from the one end
   if(st.phase!=="playing"||st.turn!==seat||!st.boneyard.length) return null;
   if(mpLegal(st,seat).length) return null; // must play if able
   const t=st.boneyard.pop(); st.hands[seat].push(t); st.revision++;
-  st.lastEvent={type:"draw",seat};
+  mpRecordEvent(st,"draw",seat);
   return t;
 }
 function mpPass(st,seat){
   if(st.phase!=="playing"||st.turn!==seat) return false;
   if(mpLegal(st,seat).length||st.boneyard.length) return false;
   const e=mpEnds(st); if(e){st.voids[seat].add(e.L);st.voids[seat].add(e.R);}
-  st.lastEvent={type:"pass",seat};
+  mpRecordEvent(st,"pass",seat);
   st.passes++; st.revision++;
   if(st.passes>=st.cfg.players){ // everyone stuck: قفلة
     mpEndRound(st,mpResolveBlocked(st),"blocked"); return true;
@@ -2939,7 +3065,8 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
       (isPlayer&&recipient.seat===st.redeal.player)))
       ?{player:st.redeal.player,count:st.redeal.count,
         announcing:!!st.redeal.announcing}:null,
-    lastSide:st.lastSide||"R",lastEvent:st.lastEvent||null,
+    lastSide:st.lastSide||"R",eventSeq:st.eventSeq||0,
+    lastEvent:st.lastEvent?{...st.lastEvent}:null,
     promotion:st.promotion?{viewerId:st.promotion.viewerId,
       seat:st.promotion.seat,approvals:[...(st.promotion.approvals||[])]}:null,
     roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null,
@@ -3127,7 +3254,7 @@ function mpHumanPlay(idx,side){
   const mySeat=mpMySeat(); if(!MP||mySeat===null||MP.turn!==mySeat) return false;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     const t=MP.hands[mySeat][idx]; if(!t) return false;
-    f4tIntent("play",{tile:tileKey(t),side}); markOwnSound("play"); playSound("place");
+    f4tIntent("play",{tile:tileKey(t),side}); markOwnSound("play",mySeat); playSound("place");
     if(navigator.vibrate)navigator.vibrate(12);
     return true; }
   const played=MP.hands[mySeat][idx];
@@ -3900,17 +4027,68 @@ function render(){
 }
 
 /* ================= physical sounds v2 (Web Audio, quiet, randomized) ================= */
-let AC=null,muted=false,ownSoundEvent=null;
-function markOwnSound(type){ ownSoundEvent={type,at:Date.now()}; }
-/* iOS/iframe audio: resume AudioContext on the FIRST touch/click/key
-   INSIDE this iframe document (a gesture in the Free4Talk parent
-   does not unlock audio here). */
-function unlockAudio(){ try{ac();}catch(e){} }
-["pointerdown","touchend","keydown"].forEach(t=>
-  document.addEventListener(t,unlockAudio,{once:true,capture:true,passive:true}));
+let AC=null,muted=false,audioUnlocked=false,audioUnlocking=null;
+let pendingOwnSound=null,heardEventGameId=null,heardEventSeq=0;
+try{muted=localStorage.getItem("classicDominoMuted")==="1";}catch(e){}
+function markOwnSound(type,seat){
+  /* Proof, not a guess: remember the authoritative seq already
+     heard in this game. Only a NEWER matching event can consume
+     this optimistic sound; a replayed/stale seq never can. */
+  pendingOwnSound={type,seat,at:Date.now(),
+    gameId:heardEventGameId,baseSeq:heardEventSeq};
+}
+/* Mute preference and audio-unlock readiness are INDEPENDENT:
+   `muted` is the user's persisted preference and only the mute
+   button changes it; `audioUnlocked` is browser readiness and
+   unlock/timeout/minimize never rewrite the preference.
+   Label = muted ? Muted : unlocked ? Sound on : Enable sound. */
+function audioState(){
+  if(muted) return "muted";
+  return audioUnlocked&&AC&&AC.state==="running"?"on":"locked";
+}
+function syncMuteButton(){
+  const b=document.getElementById("mute"); if(!b) return;
+  const st=audioState(),L=L10n();
+  const label=st==="muted"?L.muted:st==="on"?L.soundOn:L.soundLocked;
+  b.textContent=label; b.dataset.audioState=st;
+  b.dataset.mutedPreference=muted?"true":"false";
+  b.dataset.audioUnlocked=(audioUnlocked&&AC&&AC.state==="running")?"true":"false";
+  b.classList.toggle("muted",st==="muted");
+  b.classList.toggle("locked",st==="locked");
+  b.setAttribute("aria-pressed",st==="muted"?"true":"false");
+  b.setAttribute("aria-label",label); b.title=label;
+}
+/* iOS/iframe audio: resume AudioContext from a gesture INSIDE
+   this iframe document (a gesture in the Free4Talk parent does
+   not unlock audio here). A 250ms timeout keeps a locked WebView
+   from stalling sound scheduling forever. */
+function unlockAudio(){
+  try{
+    const ctx=ac();
+    if(ctx.state==="running"){ audioUnlocked=true; syncMuteButton();
+      return Promise.resolve(true); }
+    if(audioUnlocking) return audioUnlocking;
+    audioUnlocking=Promise.race([
+      Promise.resolve(ctx.resume()).then(()=>ctx.state==="running"),
+      new Promise(r=>setTimeout(()=>r(ctx.state==="running"),250))
+    ]).catch(()=>false).then(ok=>{
+      audioUnlocked=!!ok; audioUnlocking=null; syncMuteButton(); return audioUnlocked;
+    });
+    return audioUnlocking;
+  }catch(e){ audioUnlocked=false; syncMuteButton(); return Promise.resolve(false); }
+}
+["pointerdown","touchend","click","keydown"].forEach(t=>
+  document.addEventListener(t,e=>{
+    /* The mute button owns its locked->on transition; the global
+       unlock must not flip it to "on" before its click handler
+       reads the state, or the enabling tap would mute instead. */
+    if(e.target&&e.target.closest&&e.target.closest("#mute")) return;
+    unlockAudio();
+  },{capture:true,passive:true}));
 const rndF=()=>1+(Math.random()*0.1-0.05);
 function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
-  if(AC.state==="suspended") AC.resume(); return AC; }
+  if(AC.state==="suspended"){ try{AC.resume().catch(()=>{});}catch(e){} }
+  return AC; }
 function noiseBuf(ctx,dur){ const b=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);
   const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
 function env(ctx,t,peak,decay){ const g=ctx.createGain();
@@ -3969,7 +4147,52 @@ const SND={
     const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=130*rndF();
     o.connect(env(ctx,t,0.13,0.10)).connect(ctx.destination); o.start(t); o.stop(t+0.13); }
 };
-function playSound(name){ if(muted||(typeof F4T!=="undefined"&&F4T.minimized)) return false; SND[name](); return true; }
+function playSound(name){
+  if(muted||(typeof F4T!=="undefined"&&F4T.minimized)) return false;
+  /* No time-window dedupe: legitimate fast draw->play sounds must
+     both be heard. Exactly-once belongs to the authoritative
+     event id in noteAuthoritativeEvent, not to a clock. */
+  try{
+    const ctx=ac();
+    if(ctx.state==="running"){ audioUnlocked=true; SND[name](); }
+    else unlockAudio().then(ok=>{
+      if(ok&&!muted&&!(typeof F4T!=="undefined"&&F4T.minimized)){
+        try{SND[name]();}catch(e){}
+      }
+    });
+  }catch(e){ return false; }
+  return true;
+}
+/* Guest/viewer exactly-once: sound an authoritative event id
+   once per game. First state of a game is a silent baseline
+   (joining mid-round must not replay the last tile); repeated
+   STATE, unrelated revision bumps and out-of-order old ids are
+   silent. A guest's optimistic sound is consumed only by the
+   matching authoritative type+seat event. */
+function noteAuthoritativeEvent(state,assignment,ev){
+  const id=ev&&Number.isInteger(ev.id)?ev.id:null;
+  if(!state||!state.gameId||id===null) return false;
+  if(heardEventGameId!==state.gameId){
+    heardEventGameId=state.gameId; heardEventSeq=id;
+    pendingOwnSound=null; return false;
+  }
+  if(id<=heardEventSeq) return false;
+  heardEventSeq=id;
+  const own=!!(pendingOwnSound&&assignment&&assignment.role==="player"&&
+    pendingOwnSound.gameId===state.gameId&&id>pendingOwnSound.baseSeq&&
+    pendingOwnSound.type===ev.type&&pendingOwnSound.seat===assignment.seat&&
+    ev.seat===0&&Date.now()-pendingOwnSound.at<6000);
+  /* Consume only on the matching newer event (or expiry). An
+     interleaved opponent event sounds normally and must not eat
+     the proof, or the own event after it would sound twice. */
+  if(own||!pendingOwnSound||Date.now()-pendingOwnSound.at>=6000)
+    pendingOwnSound=null;
+  if(own) return false;
+  if(ev.type==="play") return playSound("place");
+  if(ev.type==="draw") return playSound("draw");
+  if(ev.type==="pass") return playSound("pass");
+  return false;
+}
 
 /* Page-move guard: a drag anywhere on the game must never scroll,
    pull-refresh or rubber-band the page (Farouk: dragging a tile down
@@ -4262,6 +4485,7 @@ function startDraw(ev,el){
     if(settled) return; settled=true; cleanup();
     const handEl=document.getElementById("hand");
     const hr=handEl.getBoundingClientRect();
+    if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner) markOwnSound("draw",mpMySeat());
     playSound("draw");
     clone.style.transition="transform .38s cubic-bezier(.2,.8,.2,1), width .38s, height .38s";
     const dw=document.querySelector(".hand .tile")?.getBoundingClientRect().width||handWidthPx();
@@ -4270,7 +4494,7 @@ function startDraw(ev,el){
     setTimeout(()=>{
       clone.remove();
       if(MP){ if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-          f4tIntent("draw",{}); markOwnSound("draw"); return; }
+          f4tIntent("draw",{}); return; }
         const drawnMp=mpDraw(MP,mpMySeat());
         mpProceed(); return; }
       if(G){ const drawn=drawState(G,0);
@@ -4507,8 +4731,22 @@ document.getElementById("catalogOverlay").addEventListener("click",e=>{
   if(e.target.id==="catalogOverlay") closeCatalog(); });
 document.getElementById("langBtn").addEventListener("click",()=>{
   setLanguage(lang==="ar"?"en":"ar"); });
-document.getElementById("mute").addEventListener("click",e=>{
-  muted=!muted; e.target.textContent=muted?L10n().muted:L10n().soundOn; e.target.classList.toggle("muted",muted); });
+document.getElementById("mute").addEventListener("click",async()=>{
+  /* Preference transitions only here:
+     muted -> unmute+unlock; locked(unmuted) -> unlock only,
+     preference stays unmuted; on -> mute. Unlock success,
+     timeout and minimize never change the preference. */
+  if(!muted&&audioState()==="on"){
+    muted=true;
+    try{localStorage.setItem("classicDominoMuted","1");}catch(err){}
+    syncMuteButton(); return;
+  }
+  if(muted) muted=false;
+  try{localStorage.setItem("classicDominoMuted","0");}catch(err){}
+  syncMuteButton();
+  if(await unlockAudio()&&!muted) playSound("place");
+  syncMuteButton();
+});
 
 let resizeT=null;
 const relayout=()=>{if(activeDragCancel)activeDragCancel();clearTimeout(resizeT);resizeT=setTimeout(()=>{rowLen=chooseRowLen();render();},120);};
@@ -4972,7 +5210,6 @@ function f4tOwnerStart(modeKey,opts){
   return true;
 }
 function f4tApplyProjection(state,assignment){
-  const prevGame=MP?MP.gameId:null,prevRev=MP?MP.revision:null;
   /* Identity guard: a player assignment is only mine if that seat
      is actually assigned to my participant id. Anything else is a
      viewer view, never someone else's hand. */
@@ -4988,7 +5225,7 @@ function f4tApplyProjection(state,assignment){
   const order=Array.from({length:n},(_,i)=>(rotation+i)%n);
   const cfg=MP_CFG[state.mode];
   const rotSeat=s=>s===null||s===undefined?null:(s-rotation+n)%n;
-  MP={mode:state.mode,cfg,revision:state.revision,round:state.round,
+  MP={mode:state.mode,cfg,revision:state.revision,eventSeq:state.eventSeq||0,round:state.round,
     gameId:state.gameId||null,
     phase:state.phase,transport:"free4talk",roomCode:"",
     teamBlockRule:state.teamBlockRule,
@@ -5026,23 +5263,12 @@ function f4tApplyProjection(state,assignment){
     if(!mine||mine.role!=="waiting") F4T.myChoice=assignment.role; }
   document.getElementById("f4tPaused").classList.remove("open");
   mpSyncGlobals(); render();
-  /* Every seat sounds the same on every device: a guest/viewer
-     applying a newer state hears the opponent/computer place,
-     draw or pass exactly once. Same-revision resync and first
-     join stay silent; my own optimistic sound is not repeated
-     when the authoritative state comes back. Mute/minimized are
-     respected inside playSound. */
-  if(prevGame&&state.gameId===prevGame&&prevRev!==null&&
-     state.revision>prevRev&&MP.lastEvent){
-    const ev=MP.lastEvent;
-    const own=ownSoundEvent&&ownSoundEvent.type===ev.type&&
-      ev.seat===0&&assignment&&assignment.role==="player"&&
-      Date.now()-ownSoundEvent.at<6000;
-    if(own) ownSoundEvent=null;
-    else if(ev.type==="play") playSound("place");
-    else if(ev.type==="draw") playSound("draw");
-    else if(ev.type==="pass") playSound("pass");
-  }
+  /* Every seat sounds the same on every device, exactly once
+     per authoritative event id. Revision is deliberately not
+     part of the identity: roster/vote/resync bumps replay
+     nothing, and a fast legitimate next action is never eaten
+     by a time window. */
+  noteAuthoritativeEvent(state,assignment,MP.lastEvent);
 }
 
 /* Switch player/viewer from inside (Farouk): a header button plus
@@ -5182,6 +5408,7 @@ function f4tOwnerRoleSwitch(id,target){
 }
 function f4tConfirmRoleSwitch(){
   const target=F4T.pendingRole; if(!target) return;
+  pendingOwnSound=null;
   F4T.myChoice=target; F4T.rolePendingUntil=Date.now()+5000;
   f4tUpdateRoleSwitch(); /* label flips now, not on next projection */
   document.getElementById("roleSwitchOverlay").classList.remove("open");
@@ -5661,7 +5888,7 @@ function f4tOnMessage(event){
     case "DISPLAY_MODE": {
       const dm=data.mode||data.displayMode||data.data;
       F4T.displayMode=dm; F4T.minimized=dm==="MINIMIZED";
-      if(F4T.minimized&&AC){ try{AC.suspend();}catch(e){} }
+      if(F4T.minimized&&AC){ audioUnlocked=false; try{AC.suspend();}catch(e){} syncMuteButton(); }
       f4tRenderStatus(); break; }
     case "READY": F4T.parentReady=true; f4tMaybeStart(); break;
     case "MESSAGE": {
