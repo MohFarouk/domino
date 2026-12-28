@@ -1456,6 +1456,98 @@
     body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:50px;min-width:38px}
     #headerToggle{padding:0 8px;gap:5px}
   }
+
+  /* Real-phone team-score fix (2026-12-28 20:17 screenshots):
+     a human+computer team row held ONE profile plate at fixed
+     118px plus the text join, so والكمبيوتر overlapped the plate
+     and flex pushed the score number away from its row. Phone /
+     short-landscape only: names are a shrinking flex row (plate
+     gives up width first, start of name stays visible), the join
+     text never overlaps, and the score number sits in a fixed
+     aligned column on every row. Bottom spectator plate wider. */
+  @media (max-width:620px),(max-height:420px) and (min-width:621px) and (max-width:900px){
+    header .hud .score{grid-template-columns:minmax(0,1fr)}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:minmax(0,1fr)}
+    header .hud .score-row{display:grid;grid-template-columns:minmax(0,1fr) 30px;
+      align-items:center;gap:6px;min-height:16px;overflow:hidden}
+    header .hud .score-names{display:flex;align-items:center;gap:4px;
+      min-width:0;overflow:hidden;white-space:nowrap}
+    body header .score-names .f4t-name{flex:1 1 0;width:auto;min-width:0;max-width:132px;
+      height:16px;overflow:hidden;background:rgba(20,14,8,.55);
+      border:1px solid rgba(176,141,87,.35);border-radius:999px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{max-width:96px}
+    header .hud .score b{width:30px;min-width:30px;text-align:center;
+      border-inline-start:1px solid rgba(176,141,87,.35);padding-inline-start:4px}
+    body .seat.bottom .who{min-width:156px;max-width:176px}
+    body .seat.bottom .who .name{max-width:128px}
+    body .seat.bottom .f4t-name{width:128px;min-width:88px;
+      background:rgba(20,14,8,.55);border:1px solid rgba(176,141,87,.35);border-radius:999px;overflow:hidden}
+    body .seat.top .f4t-name{background:rgba(20,14,8,.55);
+      border:1px solid rgba(176,141,87,.35);border-radius:999px;overflow:hidden}
+  }
+  @media (max-width:380px){
+    header .hud .score-row{grid-template-columns:minmax(0,1fr) 26px;gap:4px}
+    header .hud .score b{width:26px;min-width:26px}
+    body header .score-names .f4t-name{max-width:104px}
+    body .seat.bottom .who{min-width:144px;max-width:164px}
+    body .seat.bottom .who .name{max-width:116px}
+    body .seat.bottom .f4t-name{width:116px;min-width:80px}
+  }
+
+  @media (max-width:380px){
+    body .seat.topleft .who,body .seat.topright .who{min-width:88px;max-width:92px}
+    body .seat.top .who{min-width:104px;max-width:112px}
+    body .seat.top .who .name{max-width:72px}
+    body .seat.top .f4t-name{width:72px;min-width:56px}
+  }
+  @media (max-height:420px) and (min-width:621px) and (max-width:900px){
+    header .hud .score{max-width:400px;margin-inline:auto;width:100%}
+  }
+
+  /* Fullscreen/PC header (Farouk laptop): round pill clipped at
+     top-left and team score overflowed its fixed 202px HUD.
+     HUD now shrinks/grows with the header, names flex-shrink,
+     score sits in a fixed column, round chip never clips. */
+  @media (min-width:621px){
+    header{overflow:visible}
+    header .hud{flex:0 1 auto;width:auto;max-width:min(540px,56vw);min-width:0;
+      overflow:visible;align-items:center}
+    header .hud .score{grid-template-columns:minmax(0,1fr);min-width:0}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:minmax(0,1fr)}
+    header .hud .score-row{display:grid;grid-template-columns:minmax(0,1fr) 32px;
+      align-items:center;gap:7px;min-height:18px;overflow:hidden}
+    header .hud .score-names{display:flex;align-items:center;gap:4px;
+      min-width:0;overflow:hidden;white-space:nowrap}
+    body header .score-names .f4t-name{flex:1 1 0;width:auto;min-width:0;max-width:150px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{max-width:110px}
+    header .hud .score b{width:32px;min-width:32px;text-align:center}
+    header .hud .round-chip{flex:none;white-space:nowrap;margin:0;padding:2px 8px}
+  }
+  /* Spectator: no confusing empty own-name dock under the felt;
+     the bottom seat plate already names that player. */
+  body.f4t-viewer .dock{display:none}
+
+  @media (min-width:621px){
+    header .hud{width:min(360px,56vw)}
+    header .hud .score{flex:1 1 auto}
+    header .hud .round-chip{order:-1;font-size:11px;line-height:1.4;padding:3px 9px}
+  }
+  @media (max-height:420px) and (min-width:621px) and (max-width:900px){
+    header .hud{width:min(360px,58vw);flex:none}
+    header .hud .score{max-width:none;margin:0}
+  }
+
+  /* Spectator portrait pyramid: side plates hug the edges,
+     backs stack vertically under them, chain keeps the middle. */
+  @media (max-width:620px){
+    body.f4t-viewer .seat.left{left:4px;top:50%;transform:translateY(-50%)}
+    body.f4t-viewer .seat.right{right:4px;top:50%;transform:translateY(-50%)}
+    body.f4t-viewer .seat.left .who,body.f4t-viewer .seat.right .who{
+      min-width:84px;max-width:84px}
+    body.f4t-viewer .seat.left .who .name,body.f4t-viewer .seat.right .who .name{max-width:50px}
+    body.f4t-viewer .seat.left .f4t-name,body.f4t-viewer .seat.right .f4t-name{
+      width:50px;min-width:40px}
+  }
 </style>
 </head>
 <body>
@@ -1899,8 +1991,23 @@ const I18N={
 const L10n=()=>I18N[lang]||I18N.ar;
 const computerName=()=>L10n().computer;
 const cleanName=n=>String(n||"").replace(/[<>&"']/g,"").trim().slice(0,20);
-const displayName=n=>{
-  if(n==="Computer"||n==="AI") return computerName();
+const displayName=(n,seat)=>{
+  if(n==="Computer"||n==="AI"){
+    /* Several computers must be tellable apart (real-room test):
+       number them by seat when more than one is on the table. */
+    try{
+      if(typeof MP!=="undefined"&&MP&&seat!==null&&seat!==undefined){
+        const ais=MP.players.filter(pl=>pl.ai||pl.name==="AI"||pl.name==="Computer");
+        if(ais.length>1){
+          const idx=MP.players.slice(0,seat+1)
+            .filter(pl=>pl.ai||pl.name==="AI"||pl.name==="Computer").length;
+          const arNum=["١","٢","٣","٤"][idx-1]||idx;
+          return lang==="ar"?"الكمبيوتر "+arNum:"Computer "+idx;
+        }
+      }
+    }catch(e){}
+    return computerName();
+  }
   if(n==="You") return playerName();
   const m=/^(?:Player |P)([1-9])$/.exec(n||"");
   if(m) return lang==="ar"?"لاعب "+m[1]:"Player "+m[1];
@@ -1919,7 +2026,7 @@ const BUILD=(typeof window!=="undefined"&&window.DOMINO_BUILD==="standalone")
   ?"standalone":"free4talk";
 let standaloneRoomCode="";
 const playerName=()=>lang==="ar"?"لاعب 1":"Player 1";
-const teamJoin=()=>lang==="ar"?" و":" and ";
+const teamJoin=()=>lang==="ar"?" و ":" and ";
 function initLobby(){ /* Free4Talk: names automatic, no name entry */ }
 function persistLang(){ try{localStorage.setItem(LANG_KEY,lang);}catch(e){} }
 function storedLang(){ try{const v=localStorage.getItem(LANG_KEY);
@@ -1948,6 +2055,8 @@ function applyLanguage(updateGame=true){
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>{
     b.textContent=L.diff[b.dataset.diff];});
   document.getElementById("langOverlay").classList.toggle("open",langChoicePending);
+  const toast=document.getElementById("roleToast");
+  if(toast){ toast.classList.remove("open"); toast.textContent=""; }
   if(updateGame&&typeof render==="function"&&typeof hand!=="undefined"&&hand) render();
   if(document.getElementById("catalogOverlay").classList.contains("open"))
     renderCatalog();
@@ -2237,7 +2346,7 @@ function endInfo(){
     const r=MP.roundResult, match=MP.phase==="matchEnd";
     const mySeat=mpMySeat(); const mine=mySeat!==null&&r.winner!==null&&(MP.cfg.teams?r.winner===(mySeat%2):r.winner===mySeat);
     const winnerName=r.winner===null?""
-      :(MP.cfg.teams?mpScoreRows()[r.winner][0]:displayName(MP.players[r.winner].name));
+      :(MP.cfg.teams?mpScoreRows()[r.winner][0]:displayName(MP.players[r.winner].name,r.winner));
     const title=match
       ?(mine?(ar?"🏆 كسبت الماتش":"🏆 Match won")
             :(ar?`${winnerName} كسب الماتش`:`${winnerName} won the match`))
@@ -2250,7 +2359,7 @@ function endInfo(){
     const guest=typeof F4T!=="undefined"&&F4T.active&&!F4T.owner;
     return {key:`MP-${MP.round}-${MP.phase}-${MP.scores.join("-")}`,match,mine,
       title,pts,score:(MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i])).map((seats,i)=>({seats,
-        label:seats.map(x=>displayName(MP.players[x].name)).join(teamJoin()),points:MP.scores[i]})),
+        label:seats.map(x=>displayName(MP.players[x].name,x)).join(teamJoin()),points:MP.scores[i]})),
       titleSegs:(r.winner===null||mine)?null:(()=>{const seats=MP.cfg.teams?(r.winner===0?[0,2]:[1,3]):[r.winner];
         const suffix=match?(ar?" كسب الماتش":" won the match")
           :(ar?` كسب الجولة \u2066+${r.pts}\u2069`:` won the round +${r.pts}`);
@@ -2897,9 +3006,9 @@ function mpSeatsForRender(){
 }
 function mpScoreRows(){
   if(MP.cfg.teams) return [
-    [MP.players[0].name+" + "+MP.players[2].name,MP.scores[0]],
-    [MP.players[1].name+" + "+MP.players[3].name,MP.scores[1]]];
-  return MP.players.map((p,i)=>[p.name,MP.scores[i]]);
+    [displayName(MP.players[0].name,0)+" + "+displayName(MP.players[2].name,2),MP.scores[0]],
+    [displayName(MP.players[1].name,1)+" + "+displayName(MP.players[3].name,3),MP.scores[1]]];
+  return MP.players.map((p,i)=>[displayName(p.name,i),MP.scores[i]]);
 }
 function mpMessage(){
   const ar=lang==="ar";
@@ -2960,7 +3069,7 @@ function mpAiTurn(token){
   if(typeof F4T!=="undefined"&&F4T.active&&
      (!F4T.owner||!MP.players[MP.turn].ai)) return; /* owner only, AI seats only */
   const seat=MP.turn, mv=mpChoose(MP,seat);
-  if(mv){ const played=mv.tile, nm=displayName(MP.players[seat].name);
+  if(mv){ const played=mv.tile, nm=displayName(MP.players[seat].name,seat);
     mpApply(MP,seat,mv.idx,mv.side); playSound("place");
     }
   else if(MP.boneyard.length){ mpDraw(MP,seat); playSound("draw");
@@ -3216,9 +3325,13 @@ function computeLayout(){
   const hasBottom=!!viewerSeats;
   // Portrait: side seats move to the top corners, so they no longer
   // reserve side strips, the chain gets the full width.
-  const hasLeft=!portrait&&(viewerSeats?viewerSeats.includes("left"):seats.some(([pos])=>pos==="left"));
-  const hasRight=!portrait&&(viewerSeats?viewerSeats.includes("right"):seats.some(([pos])=>pos==="right"));
-  const hasSideTop=portrait&&(viewerSeats
+  /* Spectator portrait (Farouk pyramid): side seats stay on the
+     left/right edges vertically, top/bottom unchanged; only the
+     player portrait view keeps side seats in the top corners. */
+  const specPortrait=!!viewerSeats&&portrait;
+  const hasLeft=(!portrait||specPortrait)&&(viewerSeats?viewerSeats.includes("left"):seats.some(([pos])=>pos==="left"));
+  const hasRight=(!portrait||specPortrait)&&(viewerSeats?viewerSeats.includes("right"):seats.some(([pos])=>pos==="right"));
+  const hasSideTop=portrait&&!specPortrait&&(viewerSeats
     ?viewerSeats.some(pos=>pos==="left"||pos==="right")
     :seats.some(([pos])=>pos!=="top"));
   const maxSide=portrait?0:Math.max(0,...seats.filter(([pos])=>pos!=="top").map(s2=>s2[2]));
@@ -3245,7 +3358,7 @@ function computeLayout(){
     /* Side plate is wider than its backs column; reserve for the
        plate at narrow widths or the chain slides under it. Wide
        PC keeps the approved reserve (chain clears the plate). */
-    const sideSeatR=Math.max(2*oppR+18,phone?86:(W<1000?124:0)); // plate + 12 clearance
+    const sideSeatR=Math.max(2*oppR+18,phone?(specPortrait?92:86):(W<1000?124:0)); // plate + 12 clearance
     const leftR=hasLeft?sideSeatR:sideSafe;
     const rightR=hasRight?sideSeatR:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
     // Top backs lie flat (height = short side) to save vertical
@@ -3437,7 +3550,7 @@ function render(){
           const pid=scorePids[ri][gi];
           if(pid) nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
           else nm.appendChild(document.createTextNode(
-            displayName(MP?MP.players[seat]?.name||"":playerName()))); });
+            displayName(MP?MP.players[seat]?.name||"":playerName(),seat))); });
       }else nm.textContent=names;
     }
     if(sc.textContent!==String(pts)) sc.textContent=pts;
@@ -3484,7 +3597,7 @@ function render(){
     document.getElementById("redealWho").innerHTML=
       rd.player===mpMySeat()&&mpMySeat()!==null
         ? `<span dir="rtl" lang="ar">إيدك</span> · your hand`
-        : `<span dir="rtl" lang="ar">${MP?displayName(MP.players[rd.player].name):"الكمبيوتر"} بيقول</span> · ${MP?displayName(MP.players[rd.player].name):"Computer"} says`;
+        : `<span dir="rtl" lang="ar">${MP?displayName(MP.players[rd.player].name,rd.player):"الكمبيوتر"} بيقول</span> · ${MP?displayName(MP.players[rd.player].name,rd.player):"Computer"} says`;
     document.getElementById("redealBtns").style.display=
       rd.player===mpMySeat()&&mpMySeat()!==null&&!rd.announcing?"flex":"none";
   }
@@ -3494,7 +3607,7 @@ function render(){
   vo.classList.toggle("open",showVote);
   if(showVote){
     const cast=Object.entries(MP.votes).map(([seat,v])=>
-      displayName(MP.players[seat].name)+": "+(v==="hands"?"إيدين":"إيد")).join(" · ");
+      displayName(MP.players[seat].name,seat)+": "+(v==="hands"?"إيدين":"إيد")).join(" · ");
     document.getElementById("voteTally").innerHTML=
       `<span dir="rtl" lang="ar">${cast} · دورك تصوت: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
       `${cast} · your vote: ?, majority wins, 2-2 = one hand, viewers don't vote`+
@@ -3580,8 +3693,11 @@ function render(){
   const oldSeats=[...seats.children], usedSeats=new Set();
   seatList.forEach(([pos,name,count0,tag,pid,seatIdx0],si)=>{ const seatIdx=seatIdx0===undefined?si+1:seatIdx0; const count=G?G.hands[1].length:(MP?count0:count0);
     // Portrait: side seats relocate to the top corners.
-    const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
-                 :(LAYOUT.portrait&&pos==="right")?"topright":pos;
+    // Player portrait: side seats move to the top corners.
+    // Spectator portrait: pyramid, sides stay left/right edges.
+    const specView=!!MP&&mpMySeat()===null;
+    const dispPos=(LAYOUT.portrait&&!specView&&pos==="left")?"topleft"
+                 :(LAYOUT.portrait&&!specView&&pos==="right")?"topright":pos;
     const seatKey=pid?"pid:"+pid:"seat:"+seatIdx+":"+name;
     let s=oldSeats.find(el=>el.dataset.seatKey===seatKey&&!usedSeats.has(el));
     if(!s){ s=document.createElement("div"); s.dataset.seatKey=seatKey; }
@@ -3604,9 +3720,9 @@ function render(){
        the compact tier so it cannot flicker on resize jitter. */
     const compact=false; // council consensus: every back is shown
     if(pos!=="top"&&count>0){
-      short=LAYOUT.portrait
+      short=(LAYOUT.portrait&&!specView)
         ? Math.min(short,((LAYOUT.W*0.34)-(count-1)*gap)/(2*count))
-        : Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
+        : Math.min(short,24,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
     }
     short=Math.max(9,short);
     /* Silhouette threshold (documented): 1-tile silhouette + count
@@ -3635,7 +3751,7 @@ function render(){
         tiles+=`<div class="tile" data-face="${t[0]},${t[1]}" style="width:${w}px;z-index:${i+1};animation-delay:${i*70}ms"></div>`;});
     }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
-    const col=(pos==="left"||pos==="right")&&!LAYOUT.portrait;
+    const col=(pos==="left"||pos==="right")&&(!LAYOUT.portrait||specView);
     const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     let who=s.querySelector(":scope > .who"), oppRow=s.querySelector(":scope > .opp-row");
     if(!who||!oppRow){
@@ -3646,14 +3762,14 @@ function render(){
     }
     who.querySelector(".turn-lamp").classList.toggle("lit",!!seatTurn);
     const nameKey=(typeof F4T!=="undefined"&&F4T.active&&pid)
-      ?"pid:"+pid:"text:"+displayName(name);
+      ?"pid:"+pid:"text:"+displayName(name,seatIdx);
     if(who.dataset.nameKey!==nameKey){
       who.dataset.nameKey=nameKey;
       const nm=who.querySelector(".name"); nm.textContent="";
       if(typeof F4T!=="undefined"&&F4T.active&&pid){
         nm.appendChild(f4tProfileFrame(pid,"avatar","f4t-avatar"));
         nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
-      }else nm.textContent=displayName(name);
+      }else nm.textContent=displayName(name,seatIdx);
     }
     let tagEl=who.querySelector(":scope > .tag");
     const tagText=tag?(tag==="your team"?L10n().yourTeam:tag):"";
@@ -4404,7 +4520,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -4654,7 +4770,18 @@ function f4tEnsureController(){
   for(let k=1;k<=order.length;k++){
     const id=order[(from+k)%order.length];
     if(elig.includes(id)){ next=id; break; } }
+  /* Automatic pass only (controller became viewer/unseated):
+     remember them so control returns when they play again.
+     A manual hand-over clears this, so control is never stolen. */
+  F4T.controlReturnTo=F4T.controllerId;
   F4T.controllerId=next||F4T.me.id;
+}
+function f4tMaybeRestoreControl(id){
+  if(!F4T.owner||!id||F4T.controlReturnTo!==id) return false;
+  if(!MP||!MP.players.some(pl=>pl.participantId===id&&!pl.vacant)) return false;
+  F4T.controllerId=id; F4T.controlReturnTo=null; F4T.lobbySig="";
+  f4tBroadcastLobby(); f4tBroadcast(); f4tRenderStatus();
+  return true;
 }
 function f4tIsController(){
   return !!(typeof F4T!=="undefined"&&F4T.active&&F4T.me&&
@@ -4696,7 +4823,7 @@ function f4tTransferControl(actor){
   for(let k=1;k<=order.length;k++){
     const id=order[(from+k)%order.length];
     if(elig.includes(id)&&id!==F4T.controllerId){
-      F4T.controllerId=id; F4T.lobbySig="";
+      F4T.controllerId=id; F4T.controlReturnTo=null; F4T.lobbySig="";
       f4tBroadcastLobby(); if(MP) f4tBroadcast();
       f4tRenderStatus(); return true; } }
   return false;
@@ -4972,7 +5099,8 @@ function f4tOwnerRoleSwitch(id,target){
   const alreadySeat=MP.players.findIndex(p=>p.participantId===id);
   if(alreadySeat>=0){
     if(id===F4T.me.id) F4T.assignment={role:"player",seat:alreadySeat};
-    f4tRenderStatus(); return "player";
+    if(!f4tMaybeRestoreControl(id)) f4tRenderStatus();
+    return "player";
   }
   f4tEnsureViewer(id);
   if(MP.promotion&&MP.promotion.viewerId===id){
@@ -4984,6 +5112,7 @@ function f4tOwnerRoleSwitch(id,target){
   const r=mpRequestPromotion(MP,id,seat);
   if(r==="promoted"){
     if(id===F4T.me.id) f4tSyncOwnerSeat();
+    f4tMaybeRestoreControl(id);
     mpProceed(); return "player";
   }
   MP.revision++; render(); f4tBroadcast();
@@ -5167,6 +5296,8 @@ function f4tRenderStatus(){
   document.body.classList.toggle("f4t-active",!!F4T.active);
   document.body.classList.toggle("f4t-controller",f4tIsController());
   document.body.classList.toggle("f4t-lobby",!!F4T.lobby);
+  document.body.classList.toggle("f4t-viewer",
+    !!F4T.active&&!F4T.lobby&&F4T.assignment?.role==="viewer");
   const li=document.getElementById("lobbyInfo");
   if(li&&F4T.lobby){
     const counts=F4T.owner?f4tLobbyCounts()
