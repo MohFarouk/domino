@@ -531,10 +531,15 @@
   .manage-card button:hover{background:#3d2f1e}
   body.f4t-active .mode-bar{display:none!important}
   body.f4t-active.f4t-controller .mode-bar{display:flex!important}
-  /* Lobby first (Farouk): mode options, player/viewer and Start are
-     clear before play for everyone; during a running game the mode
-     buttons collapse behind the change-mode control. */
+  /* Lobby first (Farouk): only the controller chooses the mode
+     (and CPU difficulty) before play. Everyone else keeps the
+     player/viewer counts and waiting card, with no dead settings
+     buttons; during a running game the mode buttons collapse
+     behind the controller's change-mode control. */
   body.f4t-active.f4t-lobby .mode-bar{display:flex!important}
+  body.f4t-active.f4t-lobby:not(.f4t-controller) #modes,
+  body.f4t-active.f4t-lobby:not(.f4t-controller) #difficulty{
+    display:none!important}
   body.f4t-active:not(.f4t-lobby):not(.modes-open) #modes,
   body.f4t-active:not(.f4t-lobby):not(.modes-open) #difficulty{display:none!important}
   #modeToggleBtn{display:none}
@@ -1734,6 +1739,10 @@
       grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;
       width:100%;max-width:none;overflow:visible;justify-self:stretch}
     body.f4t-lobby .host-controls .host-info{display:none}
+    /* Non-controller phone lobby: counts own the only grid row,
+       so hiding modes/difficulty leaves no empty tracks or gaps. */
+    body.f4t-lobby:not(.f4t-controller) .mode-bar{
+      grid-template-areas:"lobby";row-gap:0}
     body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
       min-width:0;max-width:none;min-height:44px;padding:6px;
       overflow:visible;text-overflow:clip;white-space:normal;
