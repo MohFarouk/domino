@@ -573,6 +573,11 @@
     box-shadow:0 18px 44px rgba(0,0,0,.45)}
   .f4t-waiting-title{font-size:24px;font-weight:700;line-height:1.7}
   .f4t-waiting-sub{font-size:14px;line-height:1.8;color:#d8c9a8;margin-top:4px}
+  .f4t-waiting-retry{display:none;pointer-events:auto;margin:14px auto 0;min-height:44px;padding:9px 22px;
+    border-radius:999px;border:1px solid rgba(201,168,106,.75);cursor:pointer;
+    background:linear-gradient(180deg,#5a4327,#3d2d1a);color:#f7efdd;font:inherit;font-weight:700}
+  .f4t-waiting-retry.open{display:block}
+  .f4t-waiting-retry:focus-visible{outline:2px solid #f0d48a;outline-offset:3px}
 
   /* Wide Free4Talk iframe polish: table fills stage, dock hugs hand,
      felt gets a subtle centre medallion instead of empty green. */
@@ -1193,6 +1198,264 @@
     .end-card button{font-size:14px;margin-top:6px;padding:5px 22px}
     .end-card .end-auto{margin-top:4px}
   }
+
+  /* Phone header/name compaction (2026-12-28, Farouk screenshots):
+     header rows + score + host row ate ~107-136px of phone height
+     and squeezed the felt; score/seat profile names clipped to
+     "Mohamed Faro..." / "aro...". Phone only (<=620px): one
+     header row (score + compact controls, title hidden - the
+     Free4Talk panel already names the app), one host row in play,
+     wider name plates so the start of the name is visible.
+     Touch targets stay >=36px. PC sizes match none of this. */
+  @media (max-width:620px){
+    header{flex-wrap:nowrap;min-height:0;padding:2px 6px 0;gap:5px;align-items:center}
+    header h1,header .sub,header .by{display:none}
+    header .hud{flex:1 1 auto;width:auto;max-width:none;min-width:0;
+      padding:1px 6px;gap:5px;align-items:center}
+    header .hud .score{grid-template-columns:1fr;gap:0}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr 1fr;column-gap:8px}
+    header .hud .score-row{min-height:17px;gap:5px}
+    header .hud .score{font-size:12px;line-height:1.25}
+    html[dir=rtl] header .hud .score{font-size:13px;line-height:1.3}
+    body header .score-names .f4t-name{width:96px;min-width:56px;height:17px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:64px;min-width:44px}
+
+    header .hud .score:has(>.score-row:nth-child(3)) .score-row{min-width:0;overflow:hidden}
+    header .hud .score:has(>.score-row:nth-child(3)) .score-names{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    header .hud .round-chip{font-size:9.5px;padding:0 4px;white-space:nowrap;max-width:46px;overflow:hidden;text-overflow:ellipsis}
+    header .hud .meta{display:none}
+    .game-controls{gap:4px;flex:none;margin-inline-start:0}
+    .game-controls button{min-height:36px;min-width:36px;padding:2px 7px}
+    html[dir=rtl] .game-controls button{font-size:12.5px;line-height:1.35}
+    html[dir=ltr] .game-controls button{font-size:11.5px}
+    /* Long labels become short ones on phone; aria-labels keep
+       the full meaning. Sound state still reads on/off. */
+    #mute{font-size:0!important;padding-inline:6px}
+    html[dir=rtl] #mute::after{content:"الصوت";font-size:12.5px;line-height:1.35}
+    html[dir=ltr] #mute::after{content:"Sound";font-size:11.5px}
+    #langBtn{font-size:0!important;padding-inline:6px}
+    #langBtn::after{content:"ع/EN";font-size:11.5px}
+    .mode-bar{padding:1px 6px;row-gap:3px}
+    .mode-bar button,.host-controls button{min-height:36px;padding:2px 7px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:12.5px;line-height:1.35}
+    /* Name plates: wider, so the profile iframe shows the start
+       of the name instead of its middle. Corners narrower than
+       top/bottom so the three top plates never touch. */
+    body .seat.top .who,body .seat.bottom .who{max-width:132px}
+    body .seat.top .who .name,body .seat.bottom .who .name{max-width:92px}
+    body .seat.top .f4t-name,body .seat.bottom .f4t-name{width:92px;min-width:64px}
+    body .seat.topleft .who,body .seat.topright .who,
+    body .seat.left .who,body .seat.right .who{max-width:104px}
+    body .seat.topleft .who .name,body .seat.topright .who .name,
+    body .seat.left .who .name,body .seat.right .who .name{max-width:64px}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name,
+    body .seat.left .f4t-name,body .seat.right .f4t-name{width:64px;min-width:44px}
+    body .me .f4t-name{width:104px;min-width:64px}
+    /* by Farouk never sits on the spectator bottom seat plate. */
+    .felt:has(.seat.bottom) .watermark{display:none}
+  }
+  @media (max-width:380px){
+    body header .score-names .f4t-name{width:64px;min-width:44px}
+    header .hud .round-chip{font-size:8.5px;max-width:36px;padding:0 3px}
+    .game-controls button{padding-inline:5px}
+    html[dir=rtl] .game-controls button{font-size:11.5px}
+    body .seat.top .who,body .seat.bottom .who{max-width:120px}
+    body .seat.top .f4t-name,body .seat.bottom .f4t-name{width:82px}
+    body .seat.topleft .who,body .seat.topright .who,body .seat.left .who,body .seat.right .who{max-width:88px}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name{width:58px}
+  }
+
+  @media (max-width:380px){
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:38px;min-width:30px}
+  }
+  @media (max-width:620px) and (max-height:520px){
+    body .seat.topleft .who,body .seat.topright .who{max-width:96px}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name,body .seat.left .f4t-name,body .seat.right .f4t-name{width:52px;min-width:38px}
+    body .seat.top .who,body .seat.bottom .who{max-width:120px}
+    body .seat.top .f4t-name,body .seat.bottom .f4t-name{width:82px;min-width:56px}
+  }
+
+  /* Council hybrid header (2026-12-28): phone keeps an always-visible
+     slim score/round strip with a labelled 44px handle; secondary
+     controls live in an overlay sheet, so opening/closing never
+     resizes the felt or reflows the chain. Lobby stays expanded in
+     flow (mode + Start visible). No hover/swipe-only path. PC sizes
+     match none of these gates and are unchanged. */
+  #headerToggle{display:none}
+  @media (max-width:620px),(max-height:420px) and (min-width:621px) and (max-width:900px){
+    header{height:44px;min-height:44px;padding:0 6px;gap:5px;flex-wrap:nowrap;align-items:center}
+    header h1,header .sub,header .by{display:none}
+    header .hud{flex:1 1 auto;min-width:0;max-width:none;padding:1px 6px;gap:5px;align-items:center}
+    header .hud .score{grid-template-columns:1fr;gap:0;font-size:12px;line-height:1.25}
+    html[dir=rtl] header .hud .score{font-size:13px;line-height:1.3}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr 1fr;column-gap:8px}
+    header .hud .score-row{min-height:17px;gap:5px;min-width:0;overflow:hidden}
+    header .hud .score-names{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    header .hud .round-chip{font-size:9.5px;padding:0 4px;white-space:nowrap;max-width:52px;overflow:hidden;text-overflow:ellipsis}
+    header .hud .meta{display:none}
+    body header .score-names .f4t-name{width:96px;min-width:56px;height:17px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:64px;min-width:44px}
+    #headerToggle{display:inline-flex;align-items:center;justify-content:center;flex:none;
+      min-width:44px;min-height:44px;height:44px;padding:0 10px;border-radius:999px;cursor:pointer;
+      font-family:inherit;font-size:13px;line-height:1.6;color:#f0e6d2;background:#2c2318;border:1px solid #b08d57}
+    html[dir=rtl] #headerToggle{font-size:14px}
+    body.header-open #headerToggle{background:#b08d57;color:#241b10;font-weight:700}
+    body.f4t-lobby #headerToggle{display:none}
+    body:not(.f4t-lobby):not(.header-open) .game-controls,
+    body:not(.f4t-lobby):not(.header-open) .mode-bar{display:none!important}
+    body.header-open:not(.f4t-lobby) .game-controls{
+      position:fixed;top:44px;inset-inline:6px;z-index:60;height:39px;
+      display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;margin:0;
+      background:rgba(36,27,18,.97);border:1px solid #4a3a26;border-bottom:0;
+      border-radius:12px 12px 0 0;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+    body.header-open:not(.f4t-lobby) .mode-bar{
+      position:fixed;top:83px;inset-inline:6px;z-index:60;width:auto;max-width:none;
+      height:40px;min-height:40px;max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;
+      display:flex!important;align-items:center;justify-content:center;gap:4px;padding:0 6px;margin:0;
+      background:rgba(36,27,18,.97);border:1px solid #4a3a26;border-top:1px solid rgba(176,141,87,.25);
+      border-radius:0 0 12px 12px;box-shadow:0 18px 34px rgba(0,0,0,.45)}
+    body.header-open.f4t-active:not(.f4t-controller):not(.f4t-lobby) .mode-bar{display:none!important}
+    body.header-open.f4t-active:not(.f4t-controller):not(.f4t-lobby) .game-controls{
+      border-bottom:1px solid #4a3a26;border-radius:12px}
+    body.header-open.modes-open:not(.f4t-lobby) .game-controls{display:none!important}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:44px;border-top:1px solid #4a3a26;border-radius:12px}
+    .game-controls button,.mode-bar button,.host-controls button{
+      position:relative;min-height:38px;padding:2px 7px}
+    .game-controls button::after,.mode-bar button::after,.host-controls button::after{
+      content:"";position:absolute;inset:-3px 0}
+    html[dir=rtl] .game-controls button,html[dir=rtl] .mode-bar button,
+    html[dir=rtl] .host-controls button{font-size:12.5px;line-height:1.35}
+    #mute{font-size:0!important;padding-inline:6px}
+    html[dir=rtl] #mute::after{content:"الصوت";font-size:12.5px;line-height:1.35;position:static}
+    html[dir=ltr] #mute::after{content:"Sound";font-size:11.5px;position:static}
+    #langBtn{font-size:0!important;padding-inline:6px}
+    #langBtn::after{content:"ع/EN";font-size:11.5px;position:static}
+    .host-controls .host-info{display:none}
+    body.f4t-lobby .mode-bar{position:static}
+    body.f4t-lobby .game-controls{display:flex}
+    body .seat .f4t-avatar{display:none}
+    body .seat.top .who,body .seat.bottom .who{max-width:132px}
+    body .seat.top .who .name,body .seat.bottom .who .name{max-width:88px}
+    body .seat.top .f4t-name,body .seat.bottom .f4t-name{width:88px;min-width:64px}
+    body .seat.topleft .who,body .seat.topright .who,
+    body .seat.left .who,body .seat.right .who{max-width:104px}
+    body .seat.topleft .who .name,body .seat.topright .who .name,
+    body .seat.left .who .name,body .seat.right .who .name{max-width:64px;text-overflow:ellipsis}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name,
+    body .seat.left .f4t-name,body .seat.right .f4t-name{width:64px;min-width:44px}
+    .felt:has(.seat.bottom) .watermark{display:none}
+  }
+  @media (max-height:420px) and (max-width:900px){
+    header{height:38px;min-height:38px}
+    #headerToggle{height:38px;min-height:38px;position:relative}
+    #headerToggle::after{content:"";position:absolute;inset:-3px 0}
+    body.header-open:not(.f4t-lobby) .game-controls{top:38px;height:36px}
+    body.header-open:not(.f4t-lobby) .mode-bar{top:74px;min-height:36px;max-height:calc(100dvh - 86px)}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:38px}
+    .game-controls button,.mode-bar button,.host-controls button{min-height:36px}
+    .game-controls button::after,.mode-bar button::after,.host-controls button::after{inset:-4px 0}
+    header .hud .score-row{min-height:15px}
+  }
+  @media (max-width:380px){
+    body header .score-names .f4t-name{width:64px;min-width:44px}
+    header .hud .round-chip{font-size:8.5px;max-width:40px;padding:0 3px}
+    #headerToggle{padding:0 7px}
+  }
+
+  /* Premium phone header redesign (2026-12-28, Farouk rejected the
+     floating-pill look): ONE framed walnut/brass bar. Round chip,
+     grouped score rows and the control segment share the same
+     frame, dividers and baseline; no isolated pill, no cramped
+     centre score. Height stays 44px (38px short landscape) and the
+     sheet is an overlay, so felt start/height never move. */
+  @media (max-width:620px),(max-height:420px) and (min-width:621px) and (max-width:900px){
+    header{width:calc(100% - 16px);max-width:none;height:44px;min-height:44px;
+      margin-inline:auto;padding:4px;gap:0;flex-wrap:nowrap;align-items:stretch;
+      background:linear-gradient(180deg,#3a2b1c,#2a1f14 58%,#241a11);
+      border:1px solid rgba(176,141,87,.55);border-radius:14px;
+      box-shadow:inset 0 1px 0 rgba(255,235,200,.14),inset 0 -1px 0 rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.35)}
+    header .hud{flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:0 8px;gap:8px;
+      align-items:center;background:none;border:0;border-radius:0;box-shadow:none}
+    header .hud .round-chip{order:-1;flex:none;max-width:none;padding:3px 8px;
+      font-size:10.5px;line-height:1.35;color:#f3d894;white-space:nowrap;
+      background:rgba(176,141,87,.16);border:1px solid rgba(176,141,87,.45)}
+    header .hud .score{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:1fr;
+      gap:1px;font-size:12px;line-height:1.2}
+    html[dir=rtl] header .hud .score{font-size:13px;line-height:1.25}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr 1fr;column-gap:10px}
+    header .hud .score-row{min-height:16px;gap:7px;min-width:0;overflow:hidden;
+      align-items:center;justify-content:flex-start}
+    header .hud .score-names{flex:1 1 auto;min-width:0;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap;color:#f0e6d2}
+    header .hud .score b{flex:none;min-width:2ch;text-align:center;color:#e9c46a;
+      font-size:13px;font-variant-numeric:tabular-nums}
+    body header .score-names .f4t-name{width:118px;min-width:64px;height:16px;
+      background:transparent;border:0;border-radius:0;box-shadow:none}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:66px;min-width:46px}
+    #headerToggle{position:relative;display:inline-flex;align-items:center;justify-content:center;
+      gap:6px;flex:none;min-width:44px;min-height:34px;height:34px;padding:0 11px;
+      border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.4;
+      color:#f3e3bd;background:linear-gradient(180deg,rgba(176,141,87,.28),rgba(176,141,87,.13));
+      border:1px solid rgba(176,141,87,.5);
+      box-shadow:inset 0 1px 0 rgba(255,235,200,.16)}
+    #headerToggle::after{content:"";position:absolute;inset:-5px 0}
+    #headerToggle .ht-icon{display:inline-flex;flex:none;color:#e9c46a}
+    #headerToggle .ht-icon svg{display:block}
+    #headerToggle .ht-chev{flex:none;font-size:11px;color:#cbbd97;transition:transform .18s}
+    body.header-open #headerToggle{background:linear-gradient(180deg,#c9a86a,#b08d57);
+      color:#241b10;font-weight:700;border-color:#e9c46a}
+    body.header-open #headerToggle .ht-icon,body.header-open #headerToggle .ht-chev{color:#241b10}
+    body.header-open #headerToggle .ht-chev{transform:rotate(180deg)}
+    body.f4t-lobby #headerToggle{display:none}
+    body.f4t-lobby .game-controls{display:flex;align-items:center;gap:4px;flex:none;margin:0}
+    body.f4t-lobby .game-controls button{min-height:34px;border-radius:10px;padding:2px 8px}
+    body.header-open:not(.f4t-lobby) .game-controls{
+      top:44px;inset-inline:8px;height:40px;padding:0 8px;gap:5px;
+      background:linear-gradient(180deg,#372a1c,#2a1f14);
+      border:1px solid rgba(176,141,87,.5);border-bottom:0;border-radius:14px 14px 0 0;
+      box-shadow:inset 0 1px 0 rgba(255,235,200,.12),0 16px 34px rgba(0,0,0,.45)}
+    body.header-open:not(.f4t-lobby) .mode-bar{
+      top:84px;inset-inline:8px;height:40px;min-height:40px;padding:0 8px;gap:5px;
+      background:linear-gradient(180deg,#2a1f14,#241a11);
+      border:1px solid rgba(176,141,87,.5);border-top:1px solid rgba(176,141,87,.28);
+      border-radius:0 0 14px 14px;box-shadow:0 18px 34px rgba(0,0,0,.45)}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:44px;border-radius:14px}
+    body.header-open.f4t-active:not(.f4t-controller):not(.f4t-lobby) .game-controls{
+      border-bottom:1px solid rgba(176,141,87,.5);border-radius:14px}
+    .game-controls button,.mode-bar button,.host-controls button{border-radius:999px}
+    /* Seat plates: name starts at the plate edge, never its middle. */
+    body .seat .f4t-name{background:transparent;border:0;box-shadow:none;flex:none}
+    body .seat .who{min-width:104px;justify-content:space-between}
+    body .seat.top .who,body .seat.bottom .who{min-width:118px}
+    body .seat .who .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    body .seat.topleft .f4t-name,body .seat.topright .f4t-name,
+    body .seat.left .f4t-name,body .seat.right .f4t-name{width:54px;min-width:44px}
+    /* 560-620px: the >=560px one-row top strip pushed the top
+       plate into the corner plate; stack plate over backs here. */
+    body .seat.top{display:block;text-align:center}
+    body .seat.top .who{margin:0 auto 3px}
+    body .seat.top .opp-row{margin:0 auto}
+    /* Lobby bar: title + controls only; the score strip appears
+       in play, so lobby names never squeeze into a corner. */
+    body.f4t-lobby header h1{display:block;flex:none;font-size:18px;padding-inline:8px;color:#f0e6d2}
+    body.f4t-lobby header .hud{display:none}
+    body.f4t-lobby .game-controls{margin-inline-start:auto}
+  }
+  @media (max-height:420px) and (max-width:900px){
+    header{height:38px;min-height:38px;padding:3px}
+    #headerToggle{height:30px;min-height:30px}
+    #headerToggle::after{inset:-4px 0}
+    body.header-open:not(.f4t-lobby) .game-controls{top:38px}
+    body.header-open:not(.f4t-lobby) .mode-bar{top:74px}
+    body.header-open.modes-open:not(.f4t-lobby) .mode-bar{top:38px}
+  }
+  @media (max-width:380px){
+    header .hud{padding-inline:6px;gap:6px}
+    header .hud .round-chip{font-size:9.5px;padding:2px 6px}
+    body header .score-names .f4t-name{width:82px;min-width:52px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:50px;min-width:38px}
+    #headerToggle{padding:0 8px;gap:5px}
+  }
 </style>
 </head>
 <body>
@@ -1233,6 +1496,7 @@
   </span>
   <div class="hud"><div class="score" id="score"></div>
     <div class="meta" id="hudmeta">الأول لـ101</div><div class="round-chip" id="roundChip">الجولة 1</div></div>
+  <button id="headerToggle" aria-expanded="false" aria-controls="modes difficulty hostControls" aria-label="التحكم"><span class="ht-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2" fill="currentColor" stroke="none"/><circle cx="9" cy="17" r="2.2" fill="currentColor" stroke="none"/></svg></span><span class="ht-label">التحكم</span><span class="ht-chev" aria-hidden="true">▾</span></button>
 </header>
 
 <div class="mode-bar">
@@ -1272,6 +1536,7 @@
   <div class="f4t-waiting" id="f4tWaiting" role="status"><div class="f4t-waiting-card">
     <div class="f4t-waiting-title" id="f4tWaitingTitle"></div>
     <div class="f4t-waiting-sub" id="f4tWaitingSub"></div>
+    <button class="f4t-waiting-retry" id="f4tWaitingRetry" type="button"></button>
   </div></div>
 </div></div></div>
 
@@ -1670,6 +1935,11 @@ function applyLanguage(updateGame=true){
   catBtn.title=L.catalog; catBtn.setAttribute("aria-label",L.catalog);
   const langBtn=document.getElementById("langBtn");
   langBtn.textContent=L.toggle; langBtn.setAttribute("aria-label",L.toggleLabel);
+  const headerToggle=document.getElementById("headerToggle");
+  if(headerToggle){ const htLabel=headerToggle.querySelector(".ht-label");
+    if(htLabel) htLabel.textContent=lang==="ar"?"التحكم":"Controls";
+    else headerToggle.textContent=lang==="ar"?"التحكم":"Controls";
+    headerToggle.setAttribute("aria-label",lang==="ar"?"التحكم":"Controls"); }
   const muteBtn=document.getElementById("mute");
   muteBtn.textContent=muted?L.muted:L.soundOn; muteBtn.classList.toggle("muted",muted);
   document.querySelectorAll("#modes [data-mode]").forEach(b=>{
@@ -3116,7 +3386,7 @@ function computeLayout(){
     if(dispH>rectH){ if(ay<PAN_MARGIN)pan.y+=PAN_MARGIN-ay;
                      if(ay>rectH-PAN_MARGIN)pan.y-=(ay-(rectH-PAN_MARGIN)); }
   }
-  LAYOUT={opp,rect,W,H,hasTop,hasLeft,hasRight,rot,handW,topFlat,portrait,pan,
+  LAYOUT={opp,rect,W,H,hasTop,hasLeft,hasRight,rot,handW,topFlat,portrait,pan,boardPad:0,
           panning:pan.x!==0||pan.y!==0};
   return LAYOUT;
 }
@@ -3172,7 +3442,6 @@ function render(){
     }
     if(sc.textContent!==String(pts)) sc.textContent=pts;
   });
-  scoreEl.dataset.sig=scoreSig;
   const roundNo=Math.max(1,MP?MP.round:G?G.round:1);
   document.getElementById("roundChip").textContent=lang==="ar"?`الجولة ${roundNo}`:`Round ${roundNo}`;
   document.getElementById("hudmeta").textContent=
@@ -3246,7 +3515,7 @@ function render(){
      tile length + 4px on every side and tiles offset by PAD, so
      a placed tile or drag ghost at the play-rect edge is whole
      instead of half-clipped, at identical screen pixels. */
-  const PAD=Math.ceil(BL*bs/2)+4; window.__boardPad=PAD;
+  const PAD=Math.ceil(BL*bs/2)+4; LAYOUT.boardPad=PAD;
   board.style.left=(R.x0-PAD)+"px"; board.style.top=(R.y0-PAD)+"px";
   board.style.width=(R.x1-R.x0+2*PAD)+"px"; board.style.height=(R.y1-R.y0+2*PAD)+"px";
   /* GPU pan: cached placements, one translate3d on the inner layer */
@@ -3589,7 +3858,7 @@ function placeClone(clone,x,y,scale,rot){
   clone.style.transform=`translate3d(${x}px,${y}px,0) scale(${scale}) rotate(${rot}deg)`;
 }
 function startDrag(ev,el,t,idx){
-  ev.preventDefault(); ac();
+  ev.preventDefault(); ac(); closeHeaderSheet();
   const r=el.getBoundingClientRect();
   const clone=tileEl(t[0],t[1],"v","dragclone");
   clone.style.width=r.width+"px"; clone.style.height=r.height+"px";
@@ -3607,7 +3876,7 @@ function startDrag(ev,el,t,idx){
     const g=document.createElement("div"); g.className="ghost"; g.id="ghost"+side;
     const w=(disp.orient==="v"?BW:BL)*boardScale, faceH=(disp.orient==="v"?BL:BW)*boardScale;
     g.style.width=w+"px"; g.style.height=faceH+"px";
-    const PAD=window.__boardPad||0;
+    const PAD=LAYOUT?.boardPad||0;
     g.style.left=(PAD+o.x-LAYOUT.rect.x0+disp.cx*boardScale-w/2)+"px";
     g.style.top=(PAD+o.y-LAYOUT.rect.y0+disp.cy*boardScale-faceH/2)+"px";
     g.appendChild(tileEl(disp.va,disp.vb,disp.orient));
@@ -4041,10 +4310,37 @@ function renderCatalog(){
   document.querySelectorAll(".cat-lang button").forEach(b=>
     b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
 }
-function openCatalog(){ renderCatalog();
+function openCatalog(){ closeHeaderSheet(); renderCatalog();
   document.getElementById("catalogOverlay").classList.add("open"); }
 function closeCatalog(){
   document.getElementById("catalogOverlay").classList.remove("open"); }
+
+/* Phone hybrid header sheet: manual tap only, never auto-hide.
+   Closing on drag/dialog happens before either starts, so the
+   sheet never moves during a drag or under a dialog. */
+function syncHeaderToggle(){
+  const b=document.getElementById("headerToggle");
+  if(b) b.setAttribute("aria-expanded",document.body.classList.contains("header-open")?"true":"false");
+}
+function closeHeaderSheet(){
+  if(document.body.classList.contains("header-open")){
+    document.body.classList.remove("header-open","modes-open"); syncHeaderToggle();
+  }
+}
+document.getElementById("headerToggle").addEventListener("click",()=>{
+  document.body.classList.toggle("header-open");
+  if(!document.body.classList.contains("header-open"))
+    document.body.classList.remove("modes-open");
+  syncHeaderToggle();
+});
+document.addEventListener("pointerdown",e=>{
+  if(!document.body.classList.contains("header-open")) return;
+  if(e.target.closest("#headerToggle,.game-controls,.mode-bar")) return;
+  closeHeaderSheet();
+},true);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeHeaderSheet();
+});
 document.getElementById("catalogBtn").addEventListener("click",openCatalog);
 document.getElementById("catalogClose").addEventListener("click",closeCatalog);
 document.getElementById("catalogOverlay").addEventListener("click",e=>{
@@ -4113,10 +4409,16 @@ function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
 function f4tSendReady(){
-  /* Free4Talk condition: announce readiness exactly once, after
-     the message listener is registered. Never re-send READY. */
+  /* Announce readiness once after the listener is registered.
+     The only re-send path is the waiting card's Retry button:
+     one explicit tap resets readySent and sends once more.
+     There is no automatic retry timer or loop. */
   if(F4T.readySent||!F4T.embedded) return;
   F4T.readySent=true; f4tPost({cmd:"READY"});
+}
+function f4tRetryReady(){
+  if(!F4T.embedded||F4T.booted) return;
+  F4T.readySent=false; f4tSendReady(); f4tRenderStatus();
 }
 function f4tSessionId(){
   if(!F4T.sessionId){
@@ -4222,7 +4524,7 @@ function f4tProfileFrame(id,type,cls){
   f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(String(id))+
-    (type==="name"?"&fontSize=12px&fontWeight=bold&color=%231a1208&textAlign=center"+
+    (type==="name"?"&fontSize=12px&fontWeight=bold&color=%231a1208&textAlign=left"+
       "&backgroundColor=%23f3e9d2&background=%23f3e9d2&width=100%25&height=18px&overflow=hidden&whiteSpace=nowrap"+
       "&textOverflow=ellipsis":"&width=18px&height=18px&overflow=hidden");
   if(type!=="name") return f;
@@ -4853,6 +5155,11 @@ function f4tRenderStatus(){
                         :"One table for everyone. Play starts when the game is opened here.")
                    :(ar2?"اللي معاه التحكم هيبدأ اللعب، وكلنا على نفس الطاولة."
                         :"The player in control will start. Everyone shares this table.");
+      const retryBtn=document.getElementById("f4tWaitingRetry");
+      if(retryBtn){
+        retryBtn.classList.toggle("open",!F4T.booted);
+        retryBtn.textContent=ar2?"حاول تاني":"Retry";
+      }
     }
   }
   if(F4T.owner) f4tBroadcastLobby();
@@ -4911,6 +5218,11 @@ function f4tRenderStatus(){
     F4T.waitingSig=waitingIds;
     const show=!!(MP&&F4T.assignment?.role==="player"&&(MP.promotion||waitingOther));
     ab.classList.toggle("open",show);
+    /* Urgent approval must not hide behind the phone sheet. */
+    if(show&&ab.dataset.sheetSig!==waitingIds+String(!!MP.promotion)){
+      ab.dataset.sheetSig=waitingIds+String(!!MP.promotion);
+      if(innerWidth<=620||(innerHeight<=420&&innerWidth<=900)){
+        document.body.classList.add("header-open"); syncHeaderToggle(); } }
     if(show){
       ab.textContent=MP.promotion
         ?(ar?"وافق على دخول المشاهد":"Approve viewer")
@@ -5272,10 +5584,11 @@ function f4tOnMessage(event){
   }
 }
 window.addEventListener("message",f4tOnMessage);
-f4tSendReady(); // listener first, then READY exactly once
+f4tSendReady(); // listener first, then the initial READY
 /* Boot diagnostic only: if ME / PARTICIPANT_LIST / parent READY
    never arrives, name what is missing on the waiting card.
-   READY is never re-sent (exactly once, per Free4Talk docs).
+   READY is not re-sent automatically; the waiting card's Retry
+   button is the sole manual re-send, once per explicit tap.
    Never a local fallback game, never a second init
    (f4tMaybeStart boots exactly once). */
 if(F4T.embedded&&BUILD==="free4talk"){
@@ -5290,6 +5603,7 @@ if(F4T.embedded&&BUILD==="free4talk"){
   },3000);
 }
 
+document.getElementById("f4tWaitingRetry")?.addEventListener("click",f4tRetryReady);
 document.getElementById("roleSwitchBtn").addEventListener("click",f4tOpenRoleSwitch);
 document.getElementById("modeToggleBtn").addEventListener("click",()=>{
   if(!f4tIsController()) return;
@@ -5306,7 +5620,7 @@ document.getElementById("hostTransferBtn").addEventListener("click",()=>{
     f4tRoleToast(lang==="ar"?"سلّمت التحكم للاعب اللي بعدك":"Control handed to the next player"); } });
 document.getElementById("hostManageBtn").addEventListener("click",()=>{
   if(!f4tIsController()) return;
-  F4T.managePending=null; f4tRenderManage();
+  closeHeaderSheet(); F4T.managePending=null; f4tRenderManage();
   document.getElementById("manageOverlay").classList.add("open"); });
 document.getElementById("manageCloseBtn").addEventListener("click",()=>{
   document.getElementById("manageOverlay").classList.remove("open"); });
