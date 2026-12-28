@@ -132,6 +132,12 @@
      freeing the chain width instead of squeezing it. */
   .seat.topleft{top:7px;left:10px;text-align:left}
   .seat.topright{top:7px;right:10px;text-align:right}
+  /* Spectator bottom seat: backs above its plate, centred on the
+     felt bottom, so the four seats sit one per side. */
+  .seat.bottom{bottom:5px;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center}
+  .seat.bottom .opp-row{order:1}
+  .seat.bottom .who{order:2;margin:4px 0 0}
   @media (max-aspect-ratio:21/20){
     .seat.top,.seat.topleft,.seat.topright{top:7px} /* score list lives in brown header */
     .hud{top:8px;left:8px;padding:6px 9px}.hud .score{font-size:13.5px;gap:1px}.hud .meta{display:none}
@@ -955,6 +961,10 @@
     body .seat.left .who .name,body .seat.right .who .name{max-width:76px}
     body .seat.left .f4t-name,body .seat.right .f4t-name{min-width:42px}
   }
+  @media (max-width:900px){
+    body .seat.left .who,body .seat.right .who{max-width:112px}
+    body .seat.left .who .name,body .seat.right .who .name{max-width:64px}
+  }
   @media (max-width:359px){
     body .seat .who{max-width:112px}
     body .seat .who .name{max-width:58px}
@@ -1006,6 +1016,7 @@
     header{flex-wrap:wrap;row-gap:2px}
     header .hud{flex:1 1 auto;width:auto;max-width:calc(100% - 12px)}
     header .hud:has(>.score .score-row:nth-child(3)){width:auto;max-width:calc(100% - 12px)}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr}
     body header .score-names .f4t-name{width:84px;min-width:40px}
     body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:54px;min-width:36px}
     .mode-bar{flex-wrap:wrap;overflow:visible;row-gap:4px;min-height:0}
@@ -1013,6 +1024,10 @@
     .difficulty{flex-wrap:wrap}
     .host-controls{flex-wrap:wrap}
     .seat .tag{display:none}
+    .seat.left{left:2px}.seat.right{right:2px}
+    body .seat.left .who,body .seat.right .who{max-width:72px}
+    body .seat.left .who .name,body .seat.right .who .name{max-width:38px}
+    .seat.topleft{left:4px}.seat.topright{right:4px}
     body .seat .who{max-width:96px}
     body .seat .who .name{max-width:52px}
     body .seat .f4t-name{width:52px;min-width:34px}
@@ -1021,6 +1036,7 @@
     header{min-height:36px;padding-top:1px}
     header .hud{width:auto;max-width:calc(100% - 12px)}
     header .hud:has(>.score .score-row:nth-child(3)){width:auto;max-width:calc(100% - 12px)}
+    header .hud .score:has(>.score-row:nth-child(3)){grid-template-columns:1fr}
     .mode-bar{flex-wrap:nowrap;overflow:hidden;min-height:26px}
     .mode-bar button,.host-controls button{padding:1px 7px}
     html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:12px;line-height:1.35}
@@ -2599,9 +2615,9 @@ function mpSeatsForRender(){
   const n=MP.cfg.players;
   const rel=p=>viewer?p.seat:(p.seat-mySeat+n)%n;
   const pos=viewer
-    ?(MP.mode==="2p"?{0:"left",1:"right"}
-      :MP.mode==="3p"?{0:"left",1:"top",2:"right"}
-      :{0:"topleft",1:"left",2:"top",3:"right"})
+    ?(MP.mode==="2p"?{0:"bottom",1:"top"}
+      :MP.mode==="3p"?{0:"bottom",1:"left",2:"right"}
+      :{0:"bottom",1:"left",2:"top",3:"right"})
     :(MP.mode==="2p"?{1:"top"}:MP.mode==="3p"?{1:"left",2:"right"}
       :{1:"left",2:"top",3:"right"});
   const shown=viewer?MP.players:MP.players.filter(p=>p.seat!==mySeat);
@@ -2739,8 +2755,18 @@ document.getElementById("voteOverlay").addEventListener("click",e=>{
 
 
 /* One continuous snake: endpoint-anchored. Each tile's entry edge
-   touches the previous tile's exit edge; corner tiles bridge the
-   rows flush. No stacked rows, no gaps (2px seam overlap). */
+   touches the previous tile's exit edge (2px seam overlap), so
+   tiles in the same run stay touching end to end. Parallel lanes
+   are separated by LANE_GAP (Farouk 2026-12-28: crosswise doubles
+   in neighbouring lanes touched side by side and the lanes merged
+   visually). Lane pitch was exactly BL, so a double's tip reached
+   the next lane; pitch is now BL+LANE_GAP. LANE_GAP is a quarter
+   of the tile short side: at the bounded board short side
+   (26-34px) that is a 6.5-8.5px visible gap, scaling down only
+   if a very long chain shrinks tiles below that bound. The gap
+   is in board units, so chainBBox/row-length fit/scale all
+   account for it automatically. */
+const LANE_GAP=BW*0.25;
 /* The snake wraps to fit the felt aspect (like a real table):
    wide felt -> long rows, narrow -> more turns. Variant is chosen
    at deal/reset time; logical values/ends are identical.
@@ -2781,7 +2807,13 @@ function buildChainRaw(seq,rowLen){
       const nd=DIRS[turn];
       const prevLast={x:exit.x-dir.x*BW/2,y:exit.y-dir.y*BW/2};
       const firstHalf={x:prevLast.x+dir.x*BW,y:prevLast.y+dir.y*BW};
-      cx=firstHalf.x+nd.x*BW/2; cy=firstHalf.y+nd.y*BW/2;
+      /* Descending (S) corner tile steps LANE_GAP further south
+         when a next lane actually follows, opening the lane gap
+         while still touching the previous tile's side and the
+         next lane tile's top. A lone corner tile at the chain
+         end keeps the flush alignment. */
+      const laneStep=(turn==="S"&&i+1<seq.length)?LANE_GAP:0;
+      cx=firstHalf.x+nd.x*(BW/2+laneStep); cy=firstHalf.y+nd.y*(BW/2+laneStep);
       orient=nd.x?"h":"v";
       if(orient==="h"){ if(nd.x>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
       else{ if(nd.y>0){va=entry;vb=exitVal;}else{va=exitVal;vb=entry;} }
@@ -2831,8 +2863,9 @@ function chooseRowLen(){
      indices 10 and 21, so the chain is exactly 3 horizontal lanes
      (10 + 11 + 7 tiles incl. corner tiles) joined by 2 vertical
      corner segments, no 4th lane can appear. Lane pitch is
-     BL+BW=156 units, so chain height <= 2*156+BW+thickness = 370
-     units and width <= 11*BL = 1144 units before doubles (which
+     BL+LANE_GAP=117 units, so chain height stays bounded
+     (about 400 units) and width <= 11*BL = 1144 units before
+     doubles (which
      only shorten a lane, BW<BL), bounded, overlap-free (verified
      in self-test), and any excess over the play rect is camera
      pan at the 34px board floor, never further shrink. */
@@ -2903,12 +2936,21 @@ function computeLayout(){
   setUnit();
   const seats=MODES[mode].seats;
   const portrait=hyst("portrait",W<H*1.05,W-H*1.05); // 6px hysteresis
-  const hasTop=seats.some(([pos])=>pos==="top");
+  /* Spectator sees every seat: bottom/left/top/right. Layout must
+     reserve for the seats actually rendered, not the player's
+     three opponent seats, or the bottom seat eats the chain. */
+  const viewerSeats=(typeof MP!=="undefined"&&MP&&mpMySeat()===null)
+    ?(mode==="2p"?["bottom","top"]:mode==="3p"?["bottom","left","right"]
+      :["bottom","left","top","right"]):null;
+  const hasTop=viewerSeats?viewerSeats.includes("top"):seats.some(([pos])=>pos==="top");
+  const hasBottom=!!viewerSeats;
   // Portrait: side seats move to the top corners, so they no longer
   // reserve side strips, the chain gets the full width.
-  const hasLeft=!portrait&&seats.some(([pos])=>pos==="left");
-  const hasRight=!portrait&&seats.some(([pos])=>pos==="right");
-  const hasSideTop=portrait&&seats.some(([pos])=>pos!=="top");
+  const hasLeft=!portrait&&(viewerSeats?viewerSeats.includes("left"):seats.some(([pos])=>pos==="left"));
+  const hasRight=!portrait&&(viewerSeats?viewerSeats.includes("right"):seats.some(([pos])=>pos==="right"));
+  const hasSideTop=portrait&&(viewerSeats
+    ?viewerSeats.some(pos=>pos==="left"||pos==="right")
+    :seats.some(([pos])=>pos!=="top"));
   const maxSide=portrait?0:Math.max(0,...seats.filter(([pos])=>pos!=="top").map(s2=>s2[2]));
   const bb=chainBBox();
   // Opponent short side ~63% of hand: readable real tiles at every
@@ -2929,13 +2971,17 @@ function computeLayout(){
     /* Phone/small iframe: reserve ghost room at the chain ends so
        the drag drop-target preview is whole inside the felt, not
        clipped by the felt edge (Farouk screenshot). PC unchanged. */
-    if(phone) sideSafe=Math.max(sideSafe,Math.round(Math.min(64,W*0.16)));
-    const leftR=hasLeft?2*oppR+18:sideSafe;
-    const rightR=hasRight?2*oppR+18:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
+    if(phone) sideSafe=Math.max(26,Math.round(Math.min(42,W*0.11))); // side seats hug edges, chain gets width
+    /* Side plate is wider than its backs column; reserve for the
+       plate at narrow widths or the chain slides under it. Wide
+       PC keeps the approved reserve (chain clears the plate). */
+    const sideSeatR=Math.max(2*oppR+18,phone?86:(W<1000?124:0)); // plate + 12 clearance
+    const leftR=hasLeft?sideSeatR:sideSafe;
+    const rightR=hasRight?sideSeatR:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
     // Top backs lie flat (height = short side) to save vertical
     // space, unless the flat row would crush them, then they stand.
     topFlat=!hasTop||((W-leftR-rightR)*0.96/(2*topCount)>=opp*0.85);
-    if(phone&&H<420&&W>H) topFlat=true; // landscape phone: backs flat, table keeps height
+    if(phone) topFlat=true; // phone: backs flat, table keeps height
     const short=H<(phone?380:300);
     const backH=Math.max(hasTop?(topFlat?opp:2*opp):0, hasSideTop?opp:0);
     const seatTop=7; // score list is in the brown header, seats hug felt top
@@ -2943,19 +2989,23 @@ function computeLayout(){
        below it instead of sliding underneath at iframe sizes. */
     const wideShort=W>=760&&stageSize().h<=560; // compact top strip, chain not pushed down
     const topR=(hasTop||hasSideTop||hasLeft||hasRight)
-      ? Math.max((short?(H>=240?72:30):(portrait?(phone?Math.max(92,Math.min(118,Math.round(H*0.24))):118):(wideShort?30:54)))+backH+(short?2:(wideShort?2:8)),
+      ? Math.max((short?(H>=240?72:30):(portrait?(phone?54:118):(wideShort?30:54)))+backH+(short?2:(wideShort?2:8)),
                  seatTop+(wideShort?23:27)+backH+(wideShort?2:6))  // actual seat extent incl. label
       : (short?30:52);
-    let botR=short?(phone?Math.max(36,Math.round(H*0.14)):16):(phone?Math.max(38,Math.round(H*0.09)):34);
+    let botR=short?(phone?Math.max(36,Math.round(H*0.14)):40):(phone?Math.max(38,Math.round(H*0.09)):34); // ghost whole at bottom end
     if(phone&&portrait) botR=Math.max(botR,Math.max(26,Math.round(H*0.06))); // chain off the felt bottom
+    if(hasBottom) botR=Math.max(botR,Math.round(opp+38)); // spectator bottom backs + plate
     const topReserve=0; // turn lamp sits beside names, no banner strip
-    const labelH=(hasTop&&W<560)?26:0; // stacked label only on narrow stages
+    const labelH=(hasTop&&W<560&&!phone)?26:0; // phone plate is inline, no extra reserve
     /* Measured extents beat estimates: chain never slides under
        the top seat or score bar at any shrunk size. */
-    const seatEl=hasTop?document.querySelector(".seat.top"):null;
-    const measuredTop=seatEl&&seatEl.offsetHeight?seatEl.offsetTop+seatEl.offsetHeight+6:0;
+    const measuredTop=Math.max(0,...[...document.querySelectorAll(".seat.top,.seat.topleft,.seat.topright")]
+      .map(el=>el.offsetHeight?el.offsetTop+el.offsetHeight+6:0));
     /* Score list moved to brown header: no felt reserve for it. */
-    rect={x0:leftR,y0:Math.max(topR+labelH,topReserve,measuredTop),x1:W-rightR,y1:H-botR};
+    /* Phone: top reserve can never eat the felt (council cap);
+       measured seat extent still wins when it is smaller. */
+    const topCap=phone?Math.max(48,H*0.30):1e9;
+    rect={x0:leftR,y0:Math.min(Math.max(topR+labelH,topReserve,measuredTop),topCap),x1:W-rightR,y1:H-botR};
     /* Extreme short felt: reserves can invert the rect and the
        chain vanishes (negative scale). Keep a minimum play rect;
        chain may sit close to seats but stays whole/visible. */
@@ -3022,13 +3072,19 @@ function computeLayout(){
       /* Spread to ~90% of the inset LIVE play rect (chat open/closed,
          shrunk window): longer run before turning, tile size
          itself never grows to fill empty felt. */
-      const spread=rectW0>=rectH0?Math.abs(dispW-rectW0*0.90)/rectW0
-                                  :Math.abs(dispH-rectH0*0.90)/rectH0;
+      /* Phone/spectator: fill BOTH dimensions. Width-only spread
+         made a thin compressed band with empty felt above/below
+         (Farouk phone screenshot); shorter runs use the height
+         before tiles shrink. PC player keeps the approved spread. */
+      const spread=(phone||viewerSeats)
+        ?Math.abs(dispW/rectW0-0.90)+Math.abs(dispH/rectH0-0.85)
+        :(rectW0>=rectH0?Math.abs(dispW-rectW0*0.90)/rectW0
+                                  :Math.abs(dispH-rectH0*0.90)/rectH0);
       const cand={rl,b,score,useRot,fills,spread};
       if(!best||(cand.fills&&!best.fills)
         ||(cand.fills&&best.fills&&cand.spread<best.spread-0.01)
         ||(!cand.fills&&!best.fills&&cand.score>best.score*1.02)
-        ||(!cand.fills&&!best.fills&&cand.score>=best.score*0.98
+        ||(!cand.fills&&!best.fills&&cand.score>=best.score*((phone||viewerSeats)?0.94:0.98)
            &&cand.spread<best.spread-0.02)) best=cand;
     }
     if(best){ rowLen=best.rl; placements=best.b.placements; endsState=best.b.ends;
@@ -3269,7 +3325,7 @@ function render(){
     const gap=3;
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
-    if(pos==="top") // top row fits play width, flat or standing
+    if(pos==="top"||pos==="bottom") // top/bottom row fits play width, flat or standing
       short=Math.min(short,(Math.max(160,(LAYOUT.rect.x1-LAYOUT.rect.x0)-(LAYOUT.W<900?214:0))*0.96-(count-1)*gap)/((flat?2:1)*count));
     /* Compact stack+count fallback: never slivers. Below ~22px (or
        portrait top corners) show 3 overlapped backs at a readable
@@ -3280,7 +3336,7 @@ function render(){
     const compact=false; // council consensus: every back is shown
     if(pos!=="top"&&count>0){
       short=LAYOUT.portrait
-        ? Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.46-(count-1)*gap)/(2*count))
+        ? Math.min(short,((LAYOUT.W*0.34)-(count-1)*gap)/(2*count))
         : Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/count);
     }
     short=Math.max(9,short);
@@ -3298,7 +3354,7 @@ function render(){
     const shown=count;
     if(reveal&&count>0){ // every tile face up, shrink to fit the strip
       if(pos==="top") short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.98-(count-1)*gap)/(2*count));
-      else if(LAYOUT.portrait) short=Math.min(short,((LAYOUT.rect.x1-LAYOUT.rect.x0)*0.46-(count-1)*gap)/(2*count));
+      else if(LAYOUT.portrait) short=Math.min(short,((LAYOUT.W*0.34)-(count-1)*gap)/(2*count));
       else short=Math.min(short,((LAYOUT.rect.y1-LAYOUT.rect.y0)*0.92-(count-1)*gap)/(2*count));
       short=Math.max(9,short);
     }
@@ -3310,7 +3366,7 @@ function render(){
         tiles+=`<div class="tile" data-face="${t[0]},${t[1]}" style="width:${w}px;z-index:${i+1};animation-delay:${i*70}ms"></div>`;});
     }else for(let i=0;i<shown;i++)
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
-    const col=pos!=="top"&&!LAYOUT.portrait;
+    const col=(pos==="left"||pos==="right")&&!LAYOUT.portrait;
     const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
     let who=s.querySelector(":scope > .who"), oppRow=s.querySelector(":scope > .opp-row");
     if(!who||!oppRow){
