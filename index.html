@@ -9,7 +9,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   /* One screen, no page scroll at any size: 100dvh flex column,
      the felt flexes, tile sizes scale with viewport width AND height. */
-  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;touch-action:none}
   body{font-family:Georgia,'Times New Roman',serif;background:#211a13;color:#e8ddc9;
        height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
        /* Drag lock (Farouk bug): the page itself must never move
@@ -637,6 +637,19 @@
     .score-names .f4t-name{width:104px}
     .hud .round-chip{font-size:9.5px;padding:0 4px}
   }
+
+
+  /* Farouk 2026-12-28: score names STACKED under each other on
+     the left, never side by side in a wide bar (4 players too).
+     Compact, translucent, pointer-events none. */
+  .hud{display:flex;flex-direction:column;align-items:stretch;gap:2px;
+    top:8px;left:8px;right:auto;pointer-events:none;
+    max-width:min(196px,calc(100% - 16px));padding:4px 9px;
+    border-radius:10px;background:rgba(20,30,24,.34)}
+  .hud .score{display:grid;grid-template-columns:1fr;gap:1px}
+  .hud .score-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex:none}
+  .hud .round-chip{align-self:flex-start;margin-top:2px}
+  @media (max-width:420px){.hud{max-width:min(176px,calc(100% - 12px))}}
 
 
 
@@ -2258,8 +2271,12 @@ function computeLayout(){
   let opp=handW*0.72, bs=1, rect=null, rot=false, topFlat=true;
   for(let i=0;i<4;i++){
     const oppR=Math.max(opp,14); // reserve for actual rendered backs
-    const leftR=hasLeft?2*oppR+18:12;
-    const rightR=hasRight?2*oppR+18:(boneyardReserve?pileWidthPx()+26:12);
+    /* Farouk: leave about one tile of breathing room on each
+       side, never chain jammed to extreme left/right. Scales
+       down on small stages so nothing disappears. */
+    const sideSafe=Math.round(Math.min(72,Math.max(18,W*0.055)));
+    const leftR=hasLeft?2*oppR+18:sideSafe;
+    const rightR=hasRight?2*oppR+18:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
     // Top backs lie flat (height = short side) to save vertical
     // space, unless the flat row would crush them, then they stand.
     topFlat=!hasTop||((W-leftR-rightR)*0.96/(2*topCount)>=opp*0.85);
@@ -2333,11 +2350,11 @@ function computeLayout(){
          play width. Tile size itself never grows to fill felt. */
       const dispW=(useRot?ch:cw)*score, dispH=(useRot?cw:ch)*score;
       const fills=fitScale>=target*0.98;
-      /* Spread to ~94% of the LIVE play rect (chat open/closed,
+      /* Spread to ~90% of the inset LIVE play rect (chat open/closed,
          shrunk window): longer run before turning, tile size
          itself never grows to fill empty felt. */
-      const spread=rectW0>=rectH0?Math.abs(dispW-rectW0*0.94)/rectW0
-                                  :Math.abs(dispH-rectH0*0.94)/rectH0;
+      const spread=rectW0>=rectH0?Math.abs(dispW-rectW0*0.90)/rectW0
+                                  :Math.abs(dispH-rectH0*0.90)/rectH0;
       const cand={rl,b,score,useRot,fills,spread};
       if(!best||(cand.fills&&!best.fills)
         ||(cand.fills&&best.fills&&cand.spread<best.spread-0.01)
@@ -2711,6 +2728,14 @@ function playSound(name){ if(muted||(typeof F4T!=="undefined"&&F4T.minimized)) r
    moved the whole game up until it vanished). Catalog scroll exempt. */
 document.addEventListener("touchmove",e=>{
   if(!(e.target&&e.target.closest&&e.target.closest(".catalog"))) e.preventDefault();
+},{passive:false});
+/* Council drag lock: while a tile is carried, pointer/wheel can
+   never scroll or rubber-band the game (drag down included). */
+document.addEventListener("pointermove",e=>{
+  if(document.querySelector(".dragclone")&&e.cancelable) e.preventDefault();
+},{passive:false});
+document.addEventListener("wheel",e=>{
+  if(!(e.target&&e.target.closest&&e.target.closest(".catalog"))&&e.cancelable) e.preventDefault();
 },{passive:false});
 document.addEventListener("gesturestart",e=>e.preventDefault());
 window.addEventListener("scroll",()=>{ if(scrollX||scrollY) scrollTo(0,0); },{passive:true});
