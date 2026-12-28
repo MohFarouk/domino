@@ -3793,12 +3793,14 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
-function f4tSendReady(force){
-  if((F4T.readySent&&!force)||!F4T.embedded) return;
+function f4tSendReady(){
+  /* Free4Talk condition: announce readiness exactly once, after
+     the message listener is registered. Never re-send READY. */
+  if(F4T.readySent||!F4T.embedded) return;
   F4T.readySent=true; f4tPost({cmd:"READY"});
 }
 function f4tSessionId(){
@@ -4955,11 +4957,12 @@ function f4tOnMessage(event){
   }
 }
 window.addEventListener("message",f4tOnMessage);
-f4tSendReady(); // listener registered first, READY first
-/* Safe boot retry: if ME / PARTICIPANT_LIST / parent READY never
-   arrives, re-send READY a bounded number of times and name what
-   is missing on the waiting card. Never a local fallback game,
-   never a second init (f4tMaybeStart boots exactly once). */
+f4tSendReady(); // listener first, then READY exactly once
+/* Boot diagnostic only: if ME / PARTICIPANT_LIST / parent READY
+   never arrives, name what is missing on the waiting card.
+   READY is never re-sent (exactly once, per Free4Talk docs).
+   Never a local fallback game, never a second init
+   (f4tMaybeStart boots exactly once). */
 if(F4T.embedded&&BUILD==="free4talk"){
   const bootTimer=setInterval(()=>{
     if(F4T.booted){ clearInterval(bootTimer); return; }
@@ -4968,7 +4971,6 @@ if(F4T.embedded&&BUILD==="free4talk"){
     if(!F4T.participantsSeen) missing.push("PARTICIPANT_LIST");
     if(!F4T.parentReady) missing.push("READY");
     F4T.bootDiag=missing.join(" + ");
-    if(F4T.readyRetries<10){ F4T.readyRetries++; f4tSendReady(true); }
     f4tRenderStatus();
   },3000);
 }
