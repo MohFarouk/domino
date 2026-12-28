@@ -262,7 +262,6 @@
   .difficulty button.on{background:#b08d57;color:#241b10;border-color:#b08d57;font-weight:700}
   .difficulty.locked button{opacity:.42;cursor:not-allowed}
   .difficulty.locked button.on{opacity:.9}
-  .difficulty.locked span::after{content:" 🔒";font-size:10px}
   @media (max-width:640px){.mode-bar{row-gap:4px}#modes{flex:1 1 100%}
     .difficulty span{display:none}
     .difficulty button{font-size:11px;padding:3px 9px}}
@@ -431,10 +430,9 @@
     h1{font-size:13px;white-space:nowrap}.by{font-size:10.5px;white-space:nowrap}
     .game-controls{gap:4px}
     .game-controls button{font-size:10.5px;padding:2px 7px;min-height:28px;min-width:28px}
-    #langBtn,#mute{font-size:0;padding:2px 6px}
+    #langBtn{font-size:0;padding:2px 6px}
+    #mute{font-size:10.5px;padding:2px 6px;white-space:nowrap}
     #langBtn::after{content:"ع/EN";font-size:10.5px}
-    #mute::after{content:"🔊";font-size:12px}
-    #mute.muted::after{content:"🔇"}
     .wrap{padding:2px 6px 1px;min-height:0!important}.frame{padding:4px;border-radius:12px}
     .dock{margin-top:3px;margin-bottom:19px;padding:4px 8px 5px;border-radius:12px} /* strip below dock holds centered credit */
     .hud{top:5px;left:5px;padding:4px 7px;max-width:min(240px,calc(100% - 10px))}.hud .score{font-size:11.5px;gap:0}
@@ -766,7 +764,7 @@
   <span class="game-controls">
     <button id="catalogBtn" title="قاموس القهوة" aria-label="قاموس القهوة">؟</button>
     <button id="langBtn" aria-label="English">English</button>
-    <button id="mute">🔊 الصوت شغال</button>
+    <button id="mute">الصوت شغال</button>
   </span>
 </header>
 
@@ -1051,7 +1049,7 @@ let lang="ar", langChoicePending=false;
 const I18N={
  ar:{title:"دومينو",sub:"دومينو مصري · قاموس القهوة",
   catalog:"قاموس القهوة",toggle:"English",toggleLabel:"English",
-  soundOn:"🔊 الصوت شغال",muted:"🔇 الصوت مقفول",
+  soundOn:"الصوت شغال",muted:"الصوت مقفول",
   modes:{cpu:"ضد الكمبيوتر","2p":"لاعبين","3p":"تلاتة","4p":"أربعة · فريقين"},
   meta:{cpu:"الأول لـ101 · ضد الكمبيوتر","2p":"الأول لـ101 · سحب",
     "3p":"الأول لـ101 · بَلَاطَة بره","4p":"الأول لـ101 · فريقين"},
@@ -1066,7 +1064,7 @@ const I18N={
   panOther:"روح للطرف التاني"},
  en:{title:"Domino",sub:"Egyptian domino · How to Play",
   catalog:"How to Play",toggle:"عربي",toggleLabel:"عربي",
-  soundOn:"🔊 Sound on",muted:"🔇 Muted",
+  soundOn:"Sound on",muted:"Muted",
   modes:{cpu:"Vs Computer","2p":"2 Players","3p":"3 Players","4p":"4 Players · Teams"},
   meta:{cpu:"First to 101 · Vs Computer","2p":"First to 101 · Boneyard",
     "3p":"First to 101 · Balata out","4p":"First to 101 · Teams"},
@@ -1116,7 +1114,7 @@ function applyLanguage(updateGame=true){
   const langBtn=document.getElementById("langBtn");
   langBtn.textContent=L.toggle; langBtn.setAttribute("aria-label",L.toggleLabel);
   const muteBtn=document.getElementById("mute");
-  muteBtn.textContent=muted?L.muted:L.soundOn;
+  muteBtn.textContent=muted?L.muted:L.soundOn; muteBtn.classList.toggle("muted",muted);
   document.querySelectorAll("#modes [data-mode]").forEach(b=>{
     b.textContent=L.modes[b.dataset.mode];});
   const dl=document.getElementById("diffLabel"); if(dl) dl.textContent=L.diffLabel;
@@ -2453,7 +2451,7 @@ function render(){
   if(rd){
     document.getElementById("redealWho").innerHTML=
       rd.player===0
-        ? `<span dir="rtl" lang="ar">${playerName()} · إيدك</span> · ${playerName()}, your hand`
+        ? `<span dir="rtl" lang="ar">إيدك</span> · your hand`
         : `<span dir="rtl" lang="ar">${MP?displayName(MP.players[rd.player].name):"الكمبيوتر"} بيقول</span> · ${MP?displayName(MP.players[rd.player].name):"Computer"} says`;
     document.getElementById("redealBtns").style.display=
       rd.player===0&&!rd.announcing?"flex":"none";
@@ -2467,8 +2465,8 @@ function render(){
     const cast=Object.entries(MP.votes).map(([seat,v])=>
       displayName(MP.players[seat].name)+": "+(v==="hands"?"إيدين":"إيد")).join(" · ");
     document.getElementById("voteTally").innerHTML=
-      `<span dir="rtl" lang="ar">${cast} · ${playerName()}: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
-      `${cast} · ${playerName()}: ?, majority wins, 2-2 = one hand, viewers don't vote`;
+      `<span dir="rtl" lang="ar">${cast} · دورك تصوت: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
+      `${cast} · your vote: ?, majority wins, 2-2 = one hand, viewers don't vote`;
   }
 
   /* board snake, placements recomputed pure from chainSeq */
@@ -3320,7 +3318,7 @@ function f4tRenderStatus(){
   el.innerHTML="";
   const txt=document.createElement("span");
   txt.textContent="Free4Talk · "+role+" · "+F4T.participants.length+
-    (F4T.minimized?" · 🔇":"");
+    (F4T.minimized?(ar?" · الصوت مقفول":" · muted"):"");
   el.appendChild(txt);
   // Viewer asks for a vacant seat; playing players approve.
   if(MP&&F4T.assignment?.role==="viewer"&&!MP.promotion){
