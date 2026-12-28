@@ -1039,8 +1039,8 @@
 
 <div class="mode-bar">
   <div class="bar" id="modes" style="padding:1px 2px">
-    <button data-mode="cpu" class="on">ضد الكمبيوتر</button>
-    <button data-mode="2p">لاعبين</button>
+    <button data-mode="cpu">ضد الكمبيوتر</button>
+    <button data-mode="2p" class="on">لاعبين</button>
     <button data-mode="3p">تلاتة</button>
     <button data-mode="4p">أربعة · فريقين</button>
   </div>
@@ -1469,7 +1469,7 @@ const MODES={
        seats:[["top","Player 3",6,"your team"],["left","Player 2",7,""],["right","Player 4",5,""]],
        scoreRows:[["You + Player 3",47],["Player 2 + Player 4",38]],meta:"First to 101 · Teams",boneyard:false}
 };
-let mode="cpu";
+let mode="2p"; /* Farouk: social play is the default; Vs Computer stays one tap away. No saved mode exists, so an in-session choice is never overridden. */
 let placements,endsState,hand,boneyardCount;
 /* ================= rules engine + Vs Computer (checkpoint 2) =================
    Pure-ish core shared by the UI. One state
