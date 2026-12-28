@@ -995,6 +995,188 @@
   .dock .me{opacity:1;transition:none}
   .f4t-name{background:#2c2318}
   .f4t-name iframe{transform:translateZ(0);backface-visibility:hidden}
+  /* Phone dimensions only (2026-12-28, council-reviewed):
+     Farouk's phone screenshots showed mode/difficulty/start
+     buttons overlapping, the team score clipped, and the chain
+     sitting on the felt bottom in portrait, plus a compressed
+     table in landscape. PC dimensions are approved and must not
+     move, so every rule below is gated to phone widths/heights
+     and the wide-short PC strip (1187x460) matches none of it. */
+  @media (max-width:620px){
+    header{flex-wrap:wrap;row-gap:2px}
+    header .hud{flex:1 1 auto;width:auto;max-width:calc(100% - 12px)}
+    header .hud:has(>.score .score-row:nth-child(3)){width:auto;max-width:calc(100% - 12px)}
+    body header .score-names .f4t-name{width:84px;min-width:40px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:54px;min-width:36px}
+    .mode-bar{flex-wrap:wrap;overflow:visible;row-gap:4px;min-height:0}
+    #modes{flex:1 1 100%}
+    .difficulty{flex-wrap:wrap}
+    .host-controls{flex-wrap:wrap}
+    .seat .tag{display:none}
+    body .seat .who{max-width:96px}
+    body .seat .who .name{max-width:52px}
+    body .seat .f4t-name{width:52px;min-width:34px}
+  }
+  @media (max-height:420px) and (min-width:621px) and (max-width:900px){
+    header{min-height:36px;padding-top:1px}
+    header .hud{width:auto;max-width:calc(100% - 12px)}
+    header .hud:has(>.score .score-row:nth-child(3)){width:auto;max-width:calc(100% - 12px)}
+    .mode-bar{flex-wrap:nowrap;overflow:hidden;min-height:26px}
+    .mode-bar button,.host-controls button{padding:1px 7px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:12px;line-height:1.35}
+    .frame{padding:4px;border-radius:13px}
+    .dock{margin-top:2px;margin-bottom:3px;padding:3px 10px 4px}
+    .seat .tag{display:none}
+  }
+
+  /* Small Free4Talk iframe / phone stage (2026-12-28, Farouk):
+     the iframe area is constrained, so (1) lobby controls sit in
+     clean rows instead of three stacked groups, (2) the round-end
+     card is centred at about a quarter of the game area and can
+     never clip top/bottom, (3) other cards cap height and scroll
+     internally. PC sizes match none of these gates. */
+  @media (max-width:620px){
+    /* Lobby: modes own row 1; difficulty + host share row 2 at the
+       sides, start button stays visible in that same row. */
+    .mode-bar{column-gap:6px;align-items:center}
+    #modes{flex:1 1 100%;flex-wrap:nowrap;gap:4px;padding:1px 2px}
+    #difficulty{flex:0 1 auto;flex-wrap:nowrap;gap:3px}
+    .host-controls{flex:0 1 auto;flex-wrap:nowrap;gap:3px;margin-inline-start:auto}
+    .mode-bar button,.host-controls button{padding:2px 6px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:12.5px;line-height:1.4}
+    #lobbyInfo{flex:1 1 100%;text-align:center}
+  }
+  @media (max-height:420px) and (min-width:621px) and (max-width:900px){
+    /* Short landscape: one clean control row, no internal wrap of
+       the mode group pushing difficulty/host down out of line. */
+    .mode-bar{flex-wrap:nowrap;overflow:visible;align-items:center;gap:4px}
+    #modes{flex:0 1 auto;flex-wrap:nowrap;gap:3px;padding:1px 2px}
+    #difficulty{flex:0 1 auto;flex-wrap:nowrap;gap:3px}
+    #difficulty span{display:none}
+    .host-controls{flex:0 1 auto;flex-wrap:nowrap;gap:3px;margin-inline-start:auto}
+    .mode-bar button,.host-controls button{padding:1px 5px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:11.5px;line-height:1.35}
+  }
+  @media (max-width:620px),(max-height:420px) and (max-width:900px){
+    /* Round-end card: fixed to the stage (the felt is too short in
+       a small iframe and clipped it top and bottom), centred,
+       about a quarter of the game area: ~66% wide, height capped
+       near half the stage, compact type, internal scroll only if
+       a very short stage still cannot fit the content. */
+    .end-banner{position:fixed;inset:0;z-index:65;padding:8px;box-sizing:border-box}
+    .end-card{width:min(66vw,420px);min-width:0;max-width:66vw;
+      max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;
+      padding:12px 14px 12px;border-radius:18px;box-sizing:border-box}
+    .end-card .end-kicker{width:34px;height:34px;font-size:17px}
+    .end-card h2{font-size:clamp(15px,4.6vw,19px);margin:6px 0 2px;line-height:1.45}
+    .end-card .end-pts{font-size:13px;line-height:1.55}
+    .end-card .end-score{min-width:0;width:100%;box-sizing:border-box;
+      margin:8px auto 2px;padding:6px 14px 7px;border-radius:13px}
+    .end-card .end-score-line{font-size:16px;line-height:1.55;gap:14px}
+    .end-card .end-score-line b{font-size:18px}
+    .end-card .f4t-name{width:104px;height:19px}
+    .end-card h2 .f4t-name{width:118px;height:20px}
+    .end-card .end-round{font-size:13px;margin-top:6px}
+    .end-card button{font-size:15px;margin-top:10px;padding:8px 24px}
+    .end-card .end-auto{font-size:11px;margin-top:6px;min-height:13px}
+    /* Same clipping family: redeal/vote/join/language cards cap
+       height and scroll internally on small stages. */
+    .redeal-card,.lang-card{max-height:92dvh;overflow-y:auto;
+      overscroll-behavior:contain;box-sizing:border-box}
+    .redeal-card{padding:16px 16px 14px}
+    .redeal-ar{font-size:clamp(20px,6vw,30px);line-height:1.75}
+    .redeal-btns{margin-top:12px;gap:8px}
+    .redeal-btns button{min-height:42px;padding:7px 16px}
+    .lang-card{padding:18px 16px 16px}
+    .lang-btns{margin-top:14px;gap:10px}
+    .lang-btns button{min-width:118px;min-height:48px;padding:9px 18px;font-size:17px}
+    .lang-card .lang-by{margin-top:10px}
+  }
+  @media (max-height:420px) and (max-width:900px){
+    /* Very short stage: end card wider than tall, ~half width x
+       ~three-fifths height, still centred and never clipped. */
+    .end-card{width:min(54vw,440px);max-width:54vw;max-height:64dvh;
+      padding:8px 14px 9px}
+    .end-card .end-kicker{width:27px;height:27px;font-size:14px}
+    .end-card h2{margin:3px 0 1px}
+    .end-card .end-score{margin-top:5px;padding:4px 14px 5px}
+    .end-card button{margin-top:7px;padding:6px 22px}
+  }
+
+  /* Small-stage refinement: lobby grid keeps counts beside modes
+     and difficulty/host on one row; very short portrait compacts
+     header/dock chrome so the felt survives; end card has no
+     entrance offset on phone (centred from the first frame). */
+  @media (max-width:620px){
+    .mode-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;
+      grid-template-areas:"modes lobby" "difficulty host";
+      column-gap:6px;row-gap:4px;align-items:center}
+    #modes{grid-area:modes}
+    #lobbyInfo{grid-area:lobby;flex:none;text-align:end;font-size:11px}
+    #difficulty{grid-area:difficulty}
+    .host-controls{grid-area:host;justify-self:end;margin-inline-start:0}
+    .end-card{animation:none}
+  }
+  @media (max-height:420px) and (min-width:621px) and (max-width:900px){
+    #modes,#difficulty,.host-controls{flex:none}
+    .end-card{animation:none}
+  }
+  @media (max-width:620px) and (max-height:420px){
+    header{flex-wrap:nowrap;min-height:0;padding:1px 6px 0;gap:4px}
+    header h1{font-size:15px}
+    header .by{display:none}
+    .game-controls{gap:3px}
+    .game-controls button{min-height:24px;padding:1px 5px;font-size:11px}
+    header .hud{width:auto;max-width:46%;padding:1px 5px}
+    header .hud .score-row{min-height:15px;gap:5px}
+    body header .score-names .f4t-name{width:58px;min-width:34px;height:15px}
+    body header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:40px;min-width:28px}
+    .mode-bar button,.host-controls button{padding:1px 5px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:11.5px;line-height:1.35}
+    .dock{margin-top:2px;margin-bottom:3px;padding:3px 8px 4px}
+    .dock .me .f4t-name,.dock .me .f4t-avatar{display:none}
+    .frame{padding:4px;border-radius:13px}
+  }
+
+  @media (max-width:620px){
+    body.f4t-active.f4t-controller .mode-bar,body.f4t-active.f4t-lobby .mode-bar{display:grid!important}
+  }
+  @media (max-width:620px) and (max-height:420px){
+    .game-controls #mute{display:none}
+    header .hud{max-width:42%}
+  }
+
+  @media (max-width:380px){
+    .mode-bar button,.host-controls button{padding:1px 4px}
+    html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:11.5px;line-height:1.35}
+    #modes,#difficulty,.host-controls{gap:2px}
+  }
+
+  /* End card pinned footer on phone: score area scrolls, the
+     next-round button and countdown stay visible at the bottom. */
+  @media (max-width:620px),(max-height:420px) and (max-width:900px){
+    .end-card{display:flex;flex-direction:column}
+    .end-card .end-kicker,.end-card h2,.end-card .end-pts,
+    .end-card .end-round,.end-card button,.end-card .end-auto{flex:none}
+    .end-card .end-score{overflow-y:auto;min-height:0;flex:0 1 auto}
+  }
+
+  @media (max-width:340px){
+    .mode-bar{grid-template-areas:"modes lobby" "difficulty difficulty" "host host"}
+    .host-controls{justify-self:start}
+  }
+
+  @media (max-height:420px) and (max-width:900px){
+    .end-card{padding:6px 14px 7px}
+    .end-card .end-kicker{width:22px;height:22px;font-size:12px}
+    .end-card h2{font-size:16px;line-height:1.35}
+    .end-card .end-pts{font-size:12px;line-height:1.4}
+    .end-card .end-score{padding:3px 14px 4px}
+    .end-card .end-score-line{font-size:15px;line-height:1.4}
+    .end-card .end-round{font-size:12px;margin-top:4px}
+    .end-card button{font-size:14px;margin-top:6px;padding:5px 22px}
+    .end-card .end-auto{margin-top:4px}
+  }
 </style>
 </head>
 <body>
@@ -1313,8 +1495,43 @@ function hyst(key,cond,marginPx){
   if(prev===undefined||Math.abs(marginPx)>6) _hyst[key]=!!cond;
   return _hyst[key];
 }
-const handRows=()=>{const {w:vw}=stageSize();
+/* Phone/small-space gate for tile-size flexibility: the approved
+   PC strip (1187x460 and up) is never a phone stage, so every PC
+   number below stays identical. */
+const phoneStage=()=>{const {w:vw,h:vh}=stageSize();
+  return vw<620||(vh<420&&vw<900);};
+/* Actual hand space inside the dock (after the name plate), not
+   the whole stage: sizing against the stage let a grown hand
+   leave the frame on phones. Falls back before first layout. */
+const handAvailPx=()=>{const el=document.getElementById("hand");
+  const w=el?el.clientWidth:0;return w>40?w:stageSize().w-28;};
+/* Dock height budget on phone/small-iframe stages: hand rows may
+   take at most ~24% of stage height (dock total ~30% with padding
+   and name plate), so many rows can never crush/erase the felt in
+   Free4Talk's constrained iframe. Tile width that fits the budget
+   for r rows (tile height = 2.06 x width, row gap 4px): */
+const dockCapU=(r,vh)=>(0.24*vh-(r-1)*4)/(r*2.06);
+const handRows=()=>{const {w:vw,h:vh}=stageSize();
   const n=(typeof hand!=="undefined"&&hand)?hand.length:7;
+  if(phoneStage()){
+    /* Bounded flexibility: add a row before shrinking below the
+       comfortable 36px, 3 rows past 14 tiles or when 2 rows would
+       fall under 30px. Short landscape keeps one row while tiles
+       stay usable (>=26px) so the dock cannot crush the felt.
+       Small-iframe guard: if the dock budget would shrink tiles
+       under usable 26px, prefer fewer rows with smaller-but-usable
+       tiles over more rows that eat the play area. */
+    const avail=handAvailPx();
+    const fit=r=>{const per=Math.ceil(n/r);return (avail-(per-1)*6)/per;};
+    const eff=r=>Math.min(fit(r),dockCapU(r,vh),r===3?36:r===2?44:48);
+    if(vh<420&&vw>vh&&fit(1)>=26) return 1;
+    let rows=(n>14||fit(2)<30)?3:((n>7||fit(1)<34)?2:1);
+    if(eff(rows)<26){
+      for(let r=rows-1;r>=1;r--)
+        if(eff(r)>=16&&eff(r)>eff(rows)){rows=r;break;}
+    }
+    return rows;
+  }
   /* Min readable/touchable hand tile 28px, gap 6: 21 tiles on a
      320px stage need 3 rows (7/row), never 21px slivers. */
   const perRowMax=Math.max(1,Math.floor((vw-28+6)/(28+6)));
@@ -1326,7 +1543,8 @@ const handWidthPx=()=>{
   const {w:vw,h:vh}=stageSize();
   const n=(typeof hand!=="undefined"&&hand)?hand.length:7;
   const rows=handRows(), perRow=Math.ceil(n/rows);
-  const widthFit=(vw-28-(perRow-1)*6)/perRow; // gap 6, tiles countable
+  const phone=phoneStage();
+  const widthFit=((phone?handAvailPx():vw-28)-(perRow-1)*6)/perRow; // gap 6, tiles countable
   const wideShort=vw>=760&&vh<=560&&vw/vh>=1.7;
   let u=vw>vh ? Math.min(vw/16, vh/(rows===3?19:rows===2?15:13.8), widthFit)
               : Math.min(widthFit, vh/(rows===3?20:rows===2?16:15));
@@ -1337,12 +1555,23 @@ const handWidthPx=()=>{
   /* 28px floor only when width AND height allow (hand21@320x568:
      3 rows x 28 fits; short stages shrink instead of crushing felt). */
   const floor=(widthFit>=28&&vh/(rows===3?20:rows===2?16:14)>=28)?28:24;
+  /* Phone: widthFit always wins over the floor (emergency 20px),
+     so the whole hand stays inside the dock frame however many
+     tiles were drawn, and the dock height budget caps tile size
+     so hand rows stay near 30% of stage height at most (the
+     emergency floor only yields when even 20px would break the
+     budget on a very short stage). PC keeps the approved floor
+     and size exactly: the phone gate is false there. */
+  if(phone){
+    const capU=dockCapU(rows,vh);
+    return Math.min(widthFit,Math.max(Math.min(20,capU),Math.min(u,capU)));
+  }
   return Math.max(floor,Math.min(u,widthFit));
 };
 const setUnit=()=>{const u=handWidthPx()+"px";
   document.body.style.setProperty("--u",u);
   document.body.style.setProperty("--hand-w",u);};
-const pileWidthPx=()=>Math.max(40,Math.min(54,handWidthPx()*1.0));
+const pileWidthPx=()=>Math.max(phoneStage()?28:40,Math.min(54,handWidthPx()*1.0));
 /* Language design (Farouk): Arabic is the default, English is
    optional. First visit shows a blurred choice screen, the choice
    persists in localStorage, and the toggle works anytime. This is
@@ -2685,29 +2914,40 @@ function computeLayout(){
   // Opponent short side ~63% of hand: readable real tiles at every
   // size. Iterate so it also stays below the ACTUAL board tile.
   const topCount=Math.max(0,...seats.filter(s=>s[0]==="top").map(s=>s[2]));
+  /* Phone gate (2026-12-28): felt-sized, so the approved PC
+     strip (1187x460, felt wider than 900) is phone=false and
+     every number below is byte-identical there. Only phone
+     portrait/landscape get the adjusted reserves. */
+  const phone=(W<620)||(H<420&&W<900);
   let opp=handW*0.72, bs=1, rect=null, rot=false, topFlat=true;
   for(let i=0;i<4;i++){
     const oppR=Math.max(opp,14); // reserve for actual rendered backs
     /* Farouk: leave about one tile of breathing room on each
        side, never chain jammed to extreme left/right. Scales
        down on small stages so nothing disappears. */
-    const sideSafe=Math.round(Math.min(72,Math.max(18,W*0.055)));
+    let sideSafe=Math.round(Math.min(72,Math.max(18,W*0.055)));
+    /* Phone/small iframe: reserve ghost room at the chain ends so
+       the drag drop-target preview is whole inside the felt, not
+       clipped by the felt edge (Farouk screenshot). PC unchanged. */
+    if(phone) sideSafe=Math.max(sideSafe,Math.round(Math.min(64,W*0.16)));
     const leftR=hasLeft?2*oppR+18:sideSafe;
     const rightR=hasRight?2*oppR+18:(boneyardReserve?Math.max(sideSafe,pileWidthPx()+26):sideSafe);
     // Top backs lie flat (height = short side) to save vertical
     // space, unless the flat row would crush them, then they stand.
     topFlat=!hasTop||((W-leftR-rightR)*0.96/(2*topCount)>=opp*0.85);
-    const short=H<300;
+    if(phone&&H<420&&W>H) topFlat=true; // landscape phone: backs flat, table keeps height
+    const short=H<(phone?380:300);
     const backH=Math.max(hasTop?(topFlat?opp:2*opp):0, hasSideTop?opp:0);
     const seatTop=7; // score list is in the brown header, seats hug felt top
     /* Reserve the named score HUD too: board/seat labels start
        below it instead of sliding underneath at iframe sizes. */
     const wideShort=W>=760&&stageSize().h<=560; // compact top strip, chain not pushed down
     const topR=(hasTop||hasSideTop||hasLeft||hasRight)
-      ? Math.max((short?(H>=240?72:30):(portrait?118:(wideShort?30:54)))+backH+(short?2:(wideShort?2:8)),
+      ? Math.max((short?(H>=240?72:30):(portrait?(phone?Math.max(92,Math.min(118,Math.round(H*0.24))):118):(wideShort?30:54)))+backH+(short?2:(wideShort?2:8)),
                  seatTop+(wideShort?23:27)+backH+(wideShort?2:6))  // actual seat extent incl. label
       : (short?30:52);
-    const botR=short?16:34;
+    let botR=short?(phone?Math.max(36,Math.round(H*0.14)):16):(phone?Math.max(38,Math.round(H*0.09)):34);
+    if(phone&&portrait) botR=Math.max(botR,Math.max(26,Math.round(H*0.06))); // chain off the felt bottom
     const topReserve=0; // turn lamp sits beside names, no banner strip
     const labelH=(hasTop&&W<560)?26:0; // stacked label only on narrow stages
     /* Measured extents beat estimates: chain never slides under
@@ -2716,6 +2956,13 @@ function computeLayout(){
     const measuredTop=seatEl&&seatEl.offsetHeight?seatEl.offsetTop+seatEl.offsetHeight+6:0;
     /* Score list moved to brown header: no felt reserve for it. */
     rect={x0:leftR,y0:Math.max(topR+labelH,topReserve,measuredTop),x1:W-rightR,y1:H-botR};
+    /* Extreme short felt: reserves can invert the rect and the
+       chain vanishes (negative scale). Keep a minimum play rect;
+       chain may sit close to seats but stays whole/visible. */
+    if(phone&&rect.y1-rect.y0<48){
+      rect.y0=Math.min(rect.y0,Math.max(26,H*0.36));
+      rect.y1=Math.max(rect.y1,H-16);
+    }
     const rectW=rect.x1-rect.x0, rectH=rect.y1-rect.y0;
     rot=rectW<rectH*0.95 && bb.w>bb.h;
     const chainW=(rot?bb.h:bb.w)+BL, chainH=(rot?bb.w:bb.h)+BL; // ghost room
@@ -2728,12 +2975,15 @@ function computeLayout(){
        (0.82x, capped 34px short side), never enlarged to fill
        empty felt or shrunk by chain length; long chains wrap
        and camera-pan instead (council + Farouk screenshot). */
-    const MIN_BOARD=34; const boardTarget=Math.max(MIN_BOARD,Math.min(34,handW*0.82));
+    /* Board short side: PC fixed 34; phone bounded 26-34 at
+       0.82x hand, fixed within a round unless the chain itself
+       must shrink to fit the rect (below). */
+    const boardTarget=phone?Math.max(26,Math.min(34,handW*0.82)):34;
     bs=boardTarget/BW;
     const wide=W>=900;
     const cap=(BW*bs)*(wide?0.72:0.74); // restored: opp backs below board tile
     const colCap=maxSide?(H-76)/maxSide-3:1e9;
-    const next=Math.max(12,Math.min(handW*0.72,cap,colCap,wide?40:1e9));
+    const next=Math.max(phone?14:12,Math.min(handW*0.72,cap,colCap,wide?40:1e9));
     if(Math.abs(next-opp)<0.5){opp=next;break;}
     opp=next;
   }
@@ -2744,7 +2994,7 @@ function computeLayout(){
      floor 18px short side, pan only below that. */
   if(chainSeq.length>1){
     const rectW0=rect.x1-rect.x0, rectH0=rect.y1-rect.y0;
-    const target=Math.max(34,Math.min(34,handW*0.82))/BW; /* fixed board: long chain adapts below target rather than panning */
+    const target=(phone?Math.max(26,Math.min(34,handW*0.82)):34)/BW; /* fixed board: long chain adapts below target rather than panning */
     let best=null;
     for(let rl=3;rl<=28;rl++){ // run length from LIVE rect width, no stale cap
       const b=buildChain(chainSeq,rl);
@@ -2753,8 +3003,11 @@ function computeLayout(){
         mnx=Math.min(mnx,pl.cx-w/2);mxx=Math.max(mxx,pl.cx+w/2);
         mny=Math.min(mny,pl.cy-h/2);mxy=Math.max(mxy,pl.cy+h/2);});
       const cw=mxx-mnx,ch=mxy-mny;
-      const fit=Math.min(rectW0/(cw+BL*0.5),rectH0/(ch+BL*0.5));
-      const fitRot=Math.min(rectW0/(ch+BL*0.5),rectH0/(cw+BL*0.5));
+      /* Phone: reserve a full ghost length so the drop-target
+         preview at either end stays inside the felt. */
+      const gPad=phone?BL*0.8:BL*0.5;
+      const fit=Math.min(rectW0/(cw+gPad),rectH0/(ch+gPad));
+      const fitRot=Math.min(rectW0/(ch+gPad),rectH0/(cw+gPad));
       const useRot=fitRot>fit*1.15;
       const fitScale=useRot?fitRot:fit;
       const score=Math.min(target,fitScale);
@@ -2933,8 +3186,13 @@ function render(){
   const inner=document.getElementById("boardInner"); inner.innerHTML="";
   computeLayout(); const bs=boardScale;
   const R=LAYOUT.rect;
-  board.style.left=R.x0+"px"; board.style.top=R.y0+"px";
-  board.style.width=(R.x1-R.x0)+"px"; board.style.height=(R.y1-R.y0)+"px";
+  /* PAD clip window (council): the board box expands by half a
+     tile length + 4px on every side and tiles offset by PAD, so
+     a placed tile or drag ghost at the play-rect edge is whole
+     instead of half-clipped, at identical screen pixels. */
+  const PAD=Math.ceil(BL*bs/2)+4; window.__boardPad=PAD;
+  board.style.left=(R.x0-PAD)+"px"; board.style.top=(R.y0-PAD)+"px";
+  board.style.width=(R.x1-R.x0+2*PAD)+"px"; board.style.height=(R.y1-R.y0+2*PAD)+"px";
   /* GPU pan: cached placements, one translate3d on the inner layer */
   inner.style.transform=`translate3d(${LAYOUT.pan.x+camExtra.x}px,${LAYOUT.pan.y+camExtra.y}px,0)`;
   const o={x:(R.x0+R.x1)/2,y:(R.y0+R.y1)/2}; // tile coords pre-pan
@@ -2948,8 +3206,8 @@ function render(){
       el.title=L10n().lastPlayed; el.setAttribute("aria-label",L10n().lastPlayed); }
     const w=(p.orient==="v"?BW:BL)*bs, faceH=(p.orient==="v"?BL:BW)*bs;
     el.style.position="absolute"; el.style.width=w+"px"; el.style.height=faceH+"px";
-    el.style.left=(o.x-R.x0+p.cx*bs-w/2)+"px";
-    el.style.top=(o.y-R.y0+p.cy*bs-faceH/2)+"px";
+    el.style.left=(PAD+o.x-R.x0+p.cx*bs-w/2)+"px";
+    el.style.top=(PAD+o.y-R.y0+p.cy*bs-faceH/2)+"px";
     el.style.zIndex=i+1;
     inner.appendChild(el);
   });
@@ -3293,8 +3551,9 @@ function startDrag(ev,el,t,idx){
     const g=document.createElement("div"); g.className="ghost"; g.id="ghost"+side;
     const w=(disp.orient==="v"?BW:BL)*boardScale, faceH=(disp.orient==="v"?BL:BW)*boardScale;
     g.style.width=w+"px"; g.style.height=faceH+"px";
-    g.style.left=(o.x-LAYOUT.rect.x0+disp.cx*boardScale-w/2)+"px";
-    g.style.top=(o.y-LAYOUT.rect.y0+disp.cy*boardScale-faceH/2)+"px";
+    const PAD=window.__boardPad||0;
+    g.style.left=(PAD+o.x-LAYOUT.rect.x0+disp.cx*boardScale-w/2)+"px";
+    g.style.top=(PAD+o.y-LAYOUT.rect.y0+disp.cy*boardScale-faceH/2)+"px";
     g.appendChild(tileEl(disp.va,disp.vb,disp.orient));
     document.getElementById("boardInner").appendChild(g);
     ghosts[side]={g,spec,disp};
