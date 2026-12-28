@@ -83,8 +83,11 @@
   .seat.turn .who{border-color:rgba(255,201,77,.9);
     box-shadow:0 0 0 1px rgba(255,201,77,.35),0 0 16px rgba(255,201,77,.28)}
   .dock .me.turn b{color:#ffe9a8}
-  .board .tile.last-played{outline:2px solid #e9c46a;outline-offset:1px;border-radius:7px;
-    filter:drop-shadow(0 0 7px rgba(233,196,106,.75)) drop-shadow(0 9px 14px rgba(0,0,0,.34))}
+  /* Last played: a quiet hairline only. A bright gold frame plus
+     glow read as a playable target and distracted from the ends;
+     the normal board contact shadow stays, with no glow/pulse. */
+  .board .tile.last-played{outline:1px solid rgba(201,168,106,.38);outline-offset:1px;
+    border-radius:7px;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.40))}
   .role-switch{display:none;white-space:nowrap}
   .role-switch.open{display:inline-block}
   @media (max-width:1200px){body.role-switch-on .sub{display:none}}
@@ -973,6 +976,25 @@
     body header .score-names .f4t-name{width:74px;min-width:48px}
     .mode-bar{min-height:28px}
   }
+  /* Real-room polish final layer (975980b observations):
+     1) When the hand plus a symmetric reserve for the name plate
+        fits the dock, the plate leaves the flow and the hand is
+        centred on the dock axis itself, not in the space left
+        after the plate. JS adds .hand-centered only when that
+        reserve fits, so narrow/full hands keep the old no-overlap
+        layout instead of clipping or covering the name.
+     2) Human profile plates are fully opaque and their filtered
+        iframe is layer-pinned; together with preserving the iframe
+        nodes in render(), the name no longer blanks for a frame
+        on every play. The dock plate also stops dimming on turn
+        change (the lamp is the turn cue). */
+  .dock .row{position:relative}
+  .dock .row.hand-centered .me{position:absolute;inset-inline-start:0;top:50%;
+    transform:translateY(-50%);z-index:3}
+  .dock .row.hand-centered .hand{flex:none;margin-inline:auto}
+  .dock .me{opacity:1;transition:none}
+  .f4t-name{background:#2c2318}
+  .f4t-name iframe{transform:translateZ(0);backface-visibility:hidden}
 </style>
 </head>
 <body>
@@ -1345,7 +1367,7 @@ const I18N={
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"جولة",openEnds:(l,r)=>`الطرفين <b>${l} · ${r}</b>`,
   yourTurn:"دورك",openRound:"دورك، افتح الجولة",opens:n=>n+" بيفتح",
-  cancel:"إلغاء",panEnd:"روح للطرف ده",
+  cancel:"إلغاء",panEnd:"روح للطرف ده",lastPlayed:"آخر لعبة",
   diffLabel:"مستوى الكمبيوتر",diff:{easy:"مبتدئ",medium:"لاعب قهوة",hard:"أسطى القهوة"},
   panOther:"روح للطرف التاني"},
  en:{title:"Domino",sub:"Egyptian domino · How to Play",
@@ -1360,7 +1382,7 @@ const I18N={
   lockHand:"قفل على إيد",lockHands:"قفل على إيدين",
   round:"Round",openEnds:(l,r)=>`Open ends <b>${l} · ${r}</b>`,
   yourTurn:"your turn",openRound:"Your turn, open the round",opens:n=>n+" opens",
-  cancel:"Cancel",panEnd:"Pan to this end",
+  cancel:"Cancel",panEnd:"Pan to this end",lastPlayed:"Last tile played",
   diffLabel:"Computer level",diff:{easy:"Beginner",medium:"Café Player",hard:"Ahwa Master"},
   panOther:"Pan to the other end"}
 };
@@ -2799,17 +2821,49 @@ const boardOrigin=()=>{
 function render(){
   camExtra={x:0,y:0}; // edge auto-pan offset resets each turn/render
   const m=MODES[mode];
-  const scoreEl=document.getElementById("score"); scoreEl.innerHTML="";
+  const scoreEl=document.getElementById("score");
   if(MP&&mpMySeat()!==null&&!(typeof F4T!=="undefined"&&F4T.active)) MP.players[mpMySeat()].name=playerName();
   const waitingTable=!MP&&!G;
   const scoreRows=(waitingTable?[]:MP?mpScoreRows():G?[[playerName(),G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
     .map(([names,pts])=>[names.split(" + ").map(displayName).join(teamJoin()),pts]);
-  scoreRows.forEach(([names,pts])=>{
-    const row=document.createElement("div"); row.className="score-row";
-    const nm=document.createElement("span"); nm.className="score-names"; nm.textContent=names; nm.title=names;
-    const sc=document.createElement("b"); sc.textContent=pts;
-    row.append(nm,sc); scoreEl.appendChild(row);
+  /* Preserve scoreboard rows (and their Free4Talk profile
+     iframes) across renders: rebuilding them every play destroyed
+     and reloaded the human name iframe, so it vanished and came
+     back while plain-text computer names stayed put. Rows are
+     rebuilt only when identity/order/language actually changes;
+     a normal play updates the score numbers in place. */
+  const f4tOn=typeof F4T!=="undefined"&&F4T.active;
+  const scoreGroups=f4tOn?(MP?(MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i])):[[0],[]]):null;
+  const scorePids=scoreGroups?scoreGroups.map(g=>g.map(seat=>
+    MP?MP.players[seat]?.participantId||"":(seat===0?F4T.me?.id||"":""))):null;
+  const scoreSig=JSON.stringify([mode,lang,f4tOn,scoreRows.map(r=>r[0]),scorePids,
+    MP?MP.players.map(pl=>[pl.participantId||"",pl.name||"",!!pl.ai]):null]);
+  /* Granular per row: one identity changing must not destroy the
+     other rows' profile iframes either. */
+  while(scoreEl.children.length>scoreRows.length) scoreEl.lastElementChild.remove();
+  scoreRows.forEach(([names,pts],ri)=>{
+    let row=scoreEl.children[ri];
+    if(!row){ row=document.createElement("div"); row.className="score-row";
+      row.innerHTML='<span class="score-names"></span><b></b>'; scoreEl.appendChild(row); }
+    const nm=row.querySelector(".score-names"), sc=row.querySelector("b");
+    nm.title=names;
+    const rowSig=JSON.stringify([mode,lang,f4tOn,names,scorePids?scorePids[ri]:null,
+      MP?scoreGroups?.[ri]?.map(seat=>[MP.players[seat]?.participantId||"",
+        MP.players[seat]?.name||"",!!MP.players[seat]?.ai]):null]);
+    if(row.dataset.sig!==rowSig){
+      row.dataset.sig=rowSig; nm.textContent="";
+      if(f4tOn&&!(!MP&&ri===1)){
+        (scoreGroups[ri]||[]).forEach((seat,gi)=>{
+          if(gi) nm.appendChild(document.createTextNode(teamJoin()));
+          const pid=scorePids[ri][gi];
+          if(pid) nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
+          else nm.appendChild(document.createTextNode(
+            displayName(MP?MP.players[seat]?.name||"":playerName()))); });
+      }else nm.textContent=names;
+    }
+    if(sc.textContent!==String(pts)) sc.textContent=pts;
   });
+  scoreEl.dataset.sig=scoreSig;
   const roundNo=Math.max(1,MP?MP.round:G?G.round:1);
   document.getElementById("roundChip").textContent=lang==="ar"?`الجولة ${roundNo}`:`Round ${roundNo}`;
   document.getElementById("hudmeta").textContent=
@@ -2890,7 +2944,8 @@ function render(){
   placements.forEach((p0,i)=>{
     const p=xform(p0);
     const el=tileEl(p.va,p.vb,p.orient);
-    if(i===lastIdx) el.classList.add("last-played");
+    if(i===lastIdx){ el.classList.add("last-played");
+      el.title=L10n().lastPlayed; el.setAttribute("aria-label",L10n().lastPlayed); }
     const w=(p.orient==="v"?BW:BL)*bs, faceH=(p.orient==="v"?BL:BW)*bs;
     el.style.position="absolute"; el.style.width=w+"px"; el.style.height=faceH+"px";
     el.style.left=(o.x-R.x0+p.cx*bs-w/2)+"px";
@@ -2933,12 +2988,21 @@ function render(){
   /* Opponent rows: backs side by side, NO overlap. Short side is
      ~63% of hand AND capped below the actual board tile short side;
      row/column fit caps keep them inside the felt at any size. */
-  const seats=document.getElementById("seats"); seats.innerHTML="";
-  (waitingTable?[]:MP?mpSeatsForRender():m.seats).forEach(([pos,name,count0,tag,pid,seatIdx0],si)=>{ const seatIdx=seatIdx0===undefined?si+1:seatIdx0; const count=G?G.hands[1].length:(MP?count0:count0);
+  /* Seat nodes are preserved in place for the same reason as the
+     scoreboard: a human seat name is a profile iframe, and
+     recreating (or even re-parenting) it reloads it blank. Only
+     the lamp/tag/count and opponent tiles update per render. */
+  const seats=document.getElementById("seats");
+  const seatList=waitingTable?[]:MP?mpSeatsForRender():m.seats;
+  const oldSeats=[...seats.children], usedSeats=new Set();
+  seatList.forEach(([pos,name,count0,tag,pid,seatIdx0],si)=>{ const seatIdx=seatIdx0===undefined?si+1:seatIdx0; const count=G?G.hands[1].length:(MP?count0:count0);
     // Portrait: side seats relocate to the top corners.
     const dispPos=(LAYOUT.portrait&&pos==="left")?"topleft"
                  :(LAYOUT.portrait&&pos==="right")?"topright":pos;
-    const s=document.createElement("div");
+    const seatKey=pid?"pid:"+pid:"seat:"+seatIdx+":"+name;
+    let s=oldSeats.find(el=>el.dataset.seatKey===seatKey&&!usedSeats.has(el));
+    if(!s){ s=document.createElement("div"); s.dataset.seatKey=seatKey; }
+    usedSeats.add(s);
     const reveal=MP?(MP.phase==="roundEnd"||MP.phase==="matchEnd")
                     :(G&&(G.phase==="roundEnd"||G.phase==="matchEnd"));
     const revealTiles=reveal?(MP?MP.hands[seatIdx]:G.hands[1]):null;
@@ -2990,19 +3054,44 @@ function render(){
       tiles+=`<div class="tile" data-back="${orient}" style="width:${w}px;z-index:${i+1}"></div>`;
     const col=pos!=="top"&&!LAYOUT.portrait;
     const seatTurn=(MP?MP.phase==="playing"&&MP.turn===seatIdx:G?si===0&&G.phase==="playing"&&G.turn===1:false);
-    s.innerHTML=`<div class="who"><span class="turn-lamp${seatTurn?" lit":""}" aria-hidden="true"></span><span class="name">${displayName(name)}</span>${tag?`<span class="tag">${tag==="your team"?L10n().yourTeam:tag}</span>`:""}<span class="badge">${reveal?revealPips:count}</span></div>
-      <div class="opp-row${col?" col":""}${compact?" stack":""}" data-stack="${Math.round(short*0.95)}">${tiles}</div>`;
-    s.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
-    s.querySelectorAll("[data-face]").forEach(el=>{
+    let who=s.querySelector(":scope > .who"), oppRow=s.querySelector(":scope > .opp-row");
+    if(!who||!oppRow){
+      s.innerHTML=`<div class="who"><span class="turn-lamp" aria-hidden="true"></span><span class="name"></span><span class="badge"></span></div>
+        <div class="opp-row"></div>`;
+      who=s.querySelector(":scope > .who"); oppRow=s.querySelector(":scope > .opp-row");
+      delete who.dataset.nameKey;
+    }
+    who.querySelector(".turn-lamp").classList.toggle("lit",!!seatTurn);
+    const nameKey=(typeof F4T!=="undefined"&&F4T.active&&pid)
+      ?"pid:"+pid:"text:"+displayName(name);
+    if(who.dataset.nameKey!==nameKey){
+      who.dataset.nameKey=nameKey;
+      const nm=who.querySelector(".name"); nm.textContent="";
+      if(typeof F4T!=="undefined"&&F4T.active&&pid){
+        nm.appendChild(f4tProfileFrame(pid,"avatar","f4t-avatar"));
+        nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
+      }else nm.textContent=displayName(name);
+    }
+    let tagEl=who.querySelector(":scope > .tag");
+    const tagText=tag?(tag==="your team"?L10n().yourTeam:tag):"";
+    if(tagText&&!tagEl){ tagEl=document.createElement("span"); tagEl.className="tag";
+      who.insertBefore(tagEl,who.querySelector(":scope > .badge")); }
+    if(tagEl){ if(tagText) tagEl.textContent=tagText; else tagEl.remove(); }
+    who.querySelector(":scope > .badge").textContent=reveal?revealPips:count;
+    oppRow.className="opp-row"+(col?" col":"")+(compact?" stack":"");
+    oppRow.dataset.stack=Math.round(short*0.95);
+    oppRow.innerHTML=tiles;
+    oppRow.querySelectorAll("[data-back]").forEach(el=>{el.innerHTML=backSVG(el.dataset.back);});
+    oppRow.querySelectorAll("[data-face]").forEach(el=>{
       const [a,b]=el.dataset.face.split(",").map(Number);
       el.innerHTML=tileSVG(a,b,orient);});
-    if(typeof F4T!=="undefined"&&F4T.active&&pid){
-      const nm=s.querySelector(".name"); nm.textContent="";
-      nm.appendChild(f4tProfileFrame(pid,"avatar","f4t-avatar"));
-      nm.appendChild(f4tProfileFrame(pid,"name","f4t-name")); }
-    if(col) s.style.top=((LAYOUT.rect.y0+LAYOUT.rect.y1)/2)+"px";
-    seats.appendChild(s);
+    s.style.top=col?((LAYOUT.rect.y0+LAYOUT.rect.y1)/2)+"px":"";
+    /* Insert only on a real order change: moving a node that holds
+       a profile iframe can reload it, so steady-state renders do
+       not touch the seat's place in the DOM at all. */
+    if(seats.children[si]!==s) seats.insertBefore(s,seats.children[si]||null);
   });
+  oldSeats.forEach(el=>{ if(!usedSeats.has(el)) el.remove(); });
 
   /* boneyard: ordered row on the side, draw in order from ONE end */
   const by=document.getElementById("boneyard"); by.innerHTML="";
@@ -3033,21 +3122,14 @@ function render(){
   h.classList.toggle("two-rows",handRows()===2);
   h.classList.toggle("three-rows",handRows()===3);
   if(typeof F4T!=="undefined"&&F4T.active){
-    // Score names are Free4Talk profile iframes, never scraped text.
-    // Solo Vs Computer (MP null) still shows the owner profile.
-    const rows=[...scoreEl.querySelectorAll(".score-row")];
-    const groups=MP?(MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i])):[[0],[]];
-    rows.forEach((row,ri)=>{ const nm=row.querySelector(".score-names");
-      if(!MP&&ri===1) return; // Computer label stays text
-      nm.textContent=""; (groups[ri]||[]).forEach((seat,gi)=>{
-        if(gi) nm.appendChild(document.createTextNode(teamJoin()));
-        const pid=MP?MP.players[seat]?.participantId:(seat===0?F4T.me?.id:null);
-        if(pid) nm.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
-        else nm.appendChild(document.createTextNode(displayName(MP?MP.players[seat]?.name||"":playerName()))); }); });
+    /* Dock name: created once per participant identity and then
+       left untouched (scoreboard/seat names are preserved above),
+       so no profile iframe reloads on a normal play. */
     const me=document.getElementById("meName");
     if(F4T.me?.id&&me.dataset.pid!==F4T.me.id){ me.dataset.pid=F4T.me.id;
       me.textContent=""; me.appendChild(f4tProfileFrame(F4T.me.id,"avatar","f4t-avatar"));
       me.appendChild(f4tProfileFrame(F4T.me.id,"name","f4t-name")); }
+    else if(!F4T.me?.id&&me.dataset.pid){ delete me.dataset.pid; me.textContent=playerName(); }
     f4tRenderStatus();
   }
   (hand||[]).forEach((t,i)=>{
@@ -3056,6 +3138,22 @@ function render(){
     if(playable(t)) el.addEventListener("pointerdown",ev=>startDrag(ev,el,t,i));
     h.appendChild(el);
   });
+  /* Centre the hand on the dock axis only when a symmetric
+     reserve for the name plate fits beside it. Otherwise keep
+     the plate in flow: a centred-but-overlapping/clipped hand
+     on narrow screens or with 14/21 tiles would be worse. */
+  const dockRow=h.parentElement, meBox=document.getElementById("meBox");
+  dockRow.classList.remove("hand-centered"); h.style.width="";
+  /* Measure the laid-out tile union (actual wrapped rows), then
+     pin that width when centring so freeing the name plate does
+     not let wrapped rows unwrap into one long row over the plate. */
+  const tileRects=[...h.children].map(el=>el.getBoundingClientRect());
+  const handContentW=tileRects.length
+    ?Math.max(...tileRects.map(r=>r.right))-Math.min(...tileRects.map(r=>r.left)):0;
+  if(handContentW&&handContentW+2*(meBox.offsetWidth+8)<=dockRow.clientWidth+1){
+    dockRow.classList.add("hand-centered");
+    h.style.width=(handContentW+2)+"px";
+  }
 }
 
 /* ================= physical sounds v2 (Web Audio, quiet, randomized) ================= */
