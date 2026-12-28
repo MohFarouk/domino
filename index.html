@@ -28,7 +28,7 @@
   header,.mode-bar,.wrap,.dock{width:min(1080px,100%,160dvh);margin-inline:auto}
   header{display:flex;align-items:center;gap:10px;padding:4px 16px 2px;flex-wrap:wrap;flex:none}
   h1{font-size:clamp(17px,3.4dvh,24px);font-weight:600;letter-spacing:.4px;color:#f0e6d2}
-  .by{color:#b08d57;font-style:italic;font-size:15px}
+  .by{display:none} /* credit once only: bottom watermark */
   .sub{color:#a99a80;font-size:13px;font-family:inherit}
   .bar{display:flex;gap:6px;flex-wrap:wrap;padding:3px 16px;align-items:center;flex:none}
   .bar button{font-family:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
@@ -494,10 +494,28 @@
   .host-controls.open{display:inline-flex}
   .host-controls .host-info{font-size:12px;color:#cbbd97;white-space:nowrap}
   .host-controls button{white-space:nowrap}
+  .manage-overlay{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;background:rgba(20,15,10,.38);backdrop-filter:blur(2px);padding:12px;box-sizing:border-box}
+  .manage-overlay.open{display:flex}
+  .manage-card{width:min(404px,100%);max-height:min(92dvh,560px);overflow:auto;background:linear-gradient(165deg,#3a2c1c,#241a10);border:1px solid #8a6d3f;border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#f3e9d2}
+  .manage-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .manage-title{font-size:19px;font-weight:700}
+  .manage-sub{font-size:12.5px;color:#cbbd97;margin:3px 0 10px;line-height:1.5}
+  .manage-row{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:7px 9px;border:1px solid rgba(212,175,55,.28);border-radius:11px;margin-bottom:7px;background:rgba(0,0,0,.18);flex-wrap:wrap}
+  .manage-row .f4t-name{width:118px}
+  .manage-badge{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid #8a6d3f;color:#e8d9ae;white-space:nowrap}
+  .manage-badge.player{background:rgba(46,94,62,.55)}
+  .manage-badge.waiting{border-style:dashed;color:#f0d48a;background:rgba(176,141,87,.16)}
+  .manage-badge.control{border-color:#d4af37;color:#ffe9a8;background:rgba(176,141,87,.22)}
+  .manage-row button{margin-inline-start:auto;white-space:nowrap}
+  .manage-confirm{flex-basis:100%;font-size:12.5px;color:#e8d9ae;line-height:1.55;display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(212,175,55,.22);margin-top:2px;padding-top:8px}
+  .manage-confirm span{flex:1;min-width:180px}
+  .manage-confirm button{margin-inline-start:0}
+  .manage-card button{font-family:inherit;font-size:12.5px;min-height:32px;padding:5px 12px;border-radius:999px;cursor:pointer;background:#2c2318;color:#e8d9ae;border:1px solid #8a6d3f}
+  .manage-card button:hover{background:#3d2f1e}
   body.f4t-active .mode-bar{display:none!important}
   body.f4t-active.f4t-controller .mode-bar{display:flex!important}
   .f4t-profile{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
-  .f4t-profile iframe,.f4t-name,.f4t-avatar{border:0;background:transparent;pointer-events:none}
+  .f4t-profile iframe,.f4t-name,.f4t-avatar{border:0;background:transparent;color-scheme:dark;pointer-events:none}
   .f4t-avatar{display:block;width:26px;height:26px;border-radius:50%;overflow:hidden;flex:0 0 auto}
   .f4t-name{display:inline-block;width:118px;height:22px;flex:0 1 auto;vertical-align:middle}
   .score-names .f4t-name{width:124px;height:22px}
@@ -841,7 +859,7 @@
     <button data-diff="medium" class="on">لاعب قهوة</button>
     <button data-diff="hard">أسطى القهوة</button>
   </div>
-  <div class="host-controls" id="hostControls"><span class="host-info" id="hostInfo"></span><button id="hostStartBtn"></button><button id="hostTransferBtn"></button></div>
+  <div class="host-controls" id="hostControls"><span class="host-info" id="hostInfo"></span><button id="hostStartBtn"></button><button id="hostTransferBtn"></button><button id="hostManageBtn"></button></div>
 </div>
 
 <div class="wrap"><div class="frame"><div class="felt" id="felt">
@@ -914,6 +932,13 @@
       <button class="redeal-yes" id="roleSwitchConfirm"></button>
       <button class="redeal-no" id="roleSwitchCancel"></button>
     </div>
+  </div>
+</div>
+<div class="manage-overlay" id="manageOverlay" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+  <div class="manage-card">
+    <div class="manage-head"><div class="manage-title" id="manageTitle"></div><button id="manageCloseBtn"></button></div>
+    <div class="manage-sub" id="manageSub"></div>
+    <div id="manageList"></div>
   </div>
 </div>
 <div class="role-toast" id="roleToast" aria-live="polite"></div>
@@ -3310,7 +3335,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:""};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -3342,15 +3367,25 @@ function f4tAssignmentFor(id){
   if(seat>=0) return {role:"player",seat};
   return {role:"viewer",seat:null};
 }
+function f4tRoster(){
+  return F4T.participants.map(part=>{
+    const seat=MP?MP.players.findIndex(pl=>pl.participantId===part.id):-1;
+    const choice=part.id===F4T.me?.id?F4T.myChoice:F4T.choices[part.id];
+    return {id:part.id,seat:seat>=0?seat:null,
+      role:seat>=0||(!MP&&choice==="player")?"player":choice==="player"?"waiting":"viewer",
+      controller:part.id===F4T.controllerId};
+  });
+}
 function f4tBroadcast(){
   if(!F4T.owner||!MP) return;
+  const roster=f4tRoster(); F4T.roster=roster;
   for(const part of F4T.participants){
     if(part.id===F4T.me.id) continue;
     const assignment=f4tAssignmentFor(part.id);
     const state=mpProject(MP,assignment.role==="player"
       ?{role:"player",seat:assignment.seat}:{role:"viewer",id:part.id});
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"STATE",ownerId:F4T.me.id,controllerId:F4T.controllerId,assignment,state}});
+      data:{type:"STATE",ownerId:F4T.me.id,controllerId:F4T.controllerId,roster,assignment,state}});
   }
 }
 function f4tAiVote(){
@@ -3400,15 +3435,16 @@ function f4tBroadcastLobby(){
   if(!F4T.owner||!F4T.me) return;
   f4tEnsureController();
   const counts=f4tLobbyCounts();
+  const roster=f4tRoster(); F4T.roster=roster;
   const sig=[F4T.controllerId,mode,counts.players,counts.viewers,
-    F4T.lobby?1:0,MP?1:0].join("|");
+    F4T.lobby?1:0,MP?1:0,JSON.stringify(roster)].join("|");
   if(sig===F4T.lobbySig) return;
   F4T.lobbySig=sig;
   for(const part of F4T.participants){
     if(part.id===F4T.me.id) continue;
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
       data:{type:"LOBBY",ownerId:F4T.me.id,
-        controllerId:F4T.controllerId,mode,counts,
+        controllerId:F4T.controllerId,mode,counts,roster,
         lobby:F4T.lobby,started:!!MP}});
   }
 }
@@ -3688,6 +3724,91 @@ function f4tSyncOwnerSeat(){
   MP.revision++;
   F4T.assignment={role:"player",seat:0};
 }
+/* Manage table (Farouk + council): only the controller (a player)
+   sees it. Tap a person, confirm, they move player/viewer. No
+   kick. Demotion is immediate, the seat keeps its hand and score
+   (AI stand-in / open seat), private hand is revoked by the
+   per-recipient projection. Promotion by the admin takes an open
+   seat at once; with no open seat the request waits for a seat. */
+function f4tAdminRole(targetId,choice){
+  if(!F4T.owner||(choice!=="player"&&choice!=="viewer")) return false;
+  if(!F4T.participants.some(p=>p.id===targetId)) return false;
+  if(choice==="viewer") return f4tOwnerRoleSwitch(targetId,"viewer");
+  if(!MP){ F4T.choices[targetId]="player";
+    if(targetId===F4T.me.id) F4T.myChoice="player";
+    f4tRenderStatus(); return "player"; }
+  if(MP.players.some(pl=>pl.participantId===targetId)) return "player";
+  const seat=MP.players.findIndex(pl=>pl.vacant||pl.openSeat);
+  F4T.choices[targetId]="player";
+  if(seat<0){ MP.revision++; render(); f4tBroadcast(); return "waiting"; }
+  MP.viewers=MP.viewers.filter(v=>v.participantId!==targetId);
+  if(MP.promotion&&MP.promotion.viewerId===targetId) MP.promotion=null;
+  MP.players[seat]={...MP.players[seat],participantId:targetId,ai:false,
+    vacant:false,openSeat:false,name:"P"+(seat+1)};
+  if(targetId===F4T.me.id) f4tSyncOwnerSeat();
+  f4tEnsureController(); F4T.lobbySig=""; MP.revision++;
+  mpProceed(); return "player";
+}
+function f4tRenderManage(){
+  const list=document.getElementById("manageList"); if(!list) return;
+  const ar=lang==="ar";
+  document.getElementById("manageTitle").textContent=ar?"إدارة الطاولة":"Manage table";
+  document.getElementById("manageSub").textContent=ar
+    ?"انقل أي حد بين لاعب ومتفرج. مفيش طرد، والنقط بتفضل على الكرسي."
+    :"Move anyone between player and viewer. No kicking, score stays with the seat.";
+  document.getElementById("manageCloseBtn").textContent=ar?"قفل":"Close";
+  const roster=(F4T.owner?f4tRoster():F4T.roster)||[];
+  list.innerHTML="";
+  roster.forEach(row=>{
+    const el=document.createElement("div"); el.className="manage-row";
+    el.appendChild(f4tProfileFrame(row.id,"avatar","f4t-avatar"));
+    el.appendChild(f4tProfileFrame(row.id,"name","f4t-name"));
+    const badge=document.createElement("span");
+    badge.className="manage-badge"+(row.role==="player"?" player":row.role==="waiting"?" waiting":"");
+    badge.textContent=row.role==="player"?(ar?"لاعب":"Player")
+      :row.role==="waiting"?(ar?"مستني كرسي":"Waiting for a seat")
+      :(ar?"متفرج":"Viewer");
+    el.appendChild(badge);
+    if(row.controller){ const c=document.createElement("span");
+      c.className="manage-badge"; c.className="manage-badge control"; c.textContent=ar?"معاه التحكم":"Has control"; el.appendChild(c); }
+    if(row.id===F4T.me?.id){ const c=document.createElement("span");
+      c.className="manage-badge"; c.textContent=ar?"أنت":"You"; el.appendChild(c); }
+    else{
+      const target=row.role==="viewer"?"player":"viewer";
+      const b=document.createElement("button");
+      b.textContent=target==="viewer"?(ar?"نقل إلى المشاهدين":"Move to viewers")
+                                     :(ar?"تعيين كلاعب":"Set as player");
+      b.addEventListener("click",()=>{
+        F4T.managePending={id:row.id,choice:target}; f4tRenderManage(); });
+      el.appendChild(b);
+      if(F4T.managePending&&F4T.managePending.id===row.id){
+        const box=document.createElement("div"); box.className="manage-confirm";
+        const txt=document.createElement("span");
+        txt.textContent=target==="viewer"
+          ?(ar?"هيبقى متفرج دلوقتي، إيده هتختفي من عنده والكمبيوتر يكمل كرسيه لحد ما حد يدخل، والنقط تفضل على الكرسي."
+              :"They become a viewer now, their hand is hidden from them, the computer plays their seat until someone takes it, and the score stays with the seat.")
+          :(ar?"لو فيه كرسي فاضي هيدخل عليه دلوقتي، ولو مفيش هيبقى مستني كرسي ويدخل أول ما كرسي يفضى."
+              :"If a seat is open they take it now; otherwise they wait and take the first seat that opens.");
+        const yes=document.createElement("button");
+        yes.textContent=ar?"تأكيد النقل":"Confirm move";
+        yes.addEventListener("click",()=>{
+          F4T.managePending=null;
+          if(F4T.owner){ const r=f4tAdminRole(row.id,target);
+            f4tRoleToast(r==="waiting"
+              ?(ar?"اتسجل، هيبقى لاعب أول ما كرسي يفضى":"Recorded, they play when a seat opens")
+              :(ar?"اتنقل خلاص":"Moved")); }
+          else { f4tIntent("adminRole",{targetId:row.id,choice:target});
+            f4tRoleToast(ar?"طلب النقل اتبعت":"Move request sent"); }
+          f4tRenderManage(); f4tRenderStatus(); });
+        const no=document.createElement("button");
+        no.textContent=ar?"إلغاء":"Cancel";
+        no.addEventListener("click",()=>{ F4T.managePending=null; f4tRenderManage(); });
+        box.append(txt,yes,no); el.appendChild(box);
+      }
+    }
+    list.appendChild(el);
+  });
+}
 function f4tRenderStatus(){
   f4tUpdateRoleSwitch();
   if(F4T.owner) f4tBroadcastLobby();
@@ -3718,6 +3839,9 @@ function f4tRenderStatus(){
       tb.textContent=ar?"سلّم التحكم":"Hand over control";
       tb.title=ar?"التحكم يروح للاعب اللي بعدك، وهو يقدر يسلمه لغيره"
                   :"Control passes to the next player, who can pass it on";
+      const mb=document.getElementById("hostManageBtn");
+      mb.textContent=ar?"إدارة الطاولة":"Manage table";
+      mb.title=ar?"انقل أي حد بين لاعب ومتفرج":"Move anyone between player and viewer";
     }
   }
   const ab=document.getElementById("approveViewerBtn");
@@ -3736,10 +3860,12 @@ function f4tOwnerApprovePromotion(seat){
 function f4tHandleIntent(from,data){
   if(!F4T.owner||!data||data.type!=="INTENT"){F4T.rejected++;return false;}
   if(data.action==="hostMode"||data.action==="hostStart"||
-     data.action==="hostTransfer"){
+     data.action==="hostTransfer"||data.action==="adminRole"){
     f4tEnsureController();
     if(from!==F4T.controllerId){ F4T.rejected++; return false; }
     if(data.action==="hostTransfer") return f4tTransferControl();
+    if(data.action==="adminRole")
+      return f4tAdminRole(String(data.targetId||""),data.choice)!==false;
     if(!MP_CFG[data.mode]) return false;
     mode=data.mode;
     document.querySelectorAll("#modes [data-mode]").forEach(x=>
@@ -3898,6 +4024,7 @@ function f4tOnMessage(event){
       else if(inner.type==="LOBBY"){
         F4T.ownerId=inner.ownerId||F4T.ownerId;
         F4T.controllerId=inner.controllerId||null;
+        if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         F4T.lobby=!!inner.lobby; F4T.lobbyInfo=inner;
         if(inner.mode&&MP_CFG[inner.mode]){ mode=inner.mode;
           document.querySelectorAll("#modes [data-mode]").forEach(x=>
@@ -3908,6 +4035,7 @@ function f4tOnMessage(event){
         F4T.ownerId=inner.ownerId||F4T.ownerId;
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
+        if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         F4T.lobby=false;
         f4tApplyProjection(inner.state,inner.assignment);
         f4tRenderStatus();
@@ -3929,6 +4057,14 @@ document.getElementById("hostTransferBtn").addEventListener("click",()=>{
     f4tRoleToast(lang==="ar"?"سلّمت التحكم للاعب اللي بعدك":"Control handed to the next player"); }
   else { f4tIntent("hostTransfer",{});
     f4tRoleToast(lang==="ar"?"سلّمت التحكم للاعب اللي بعدك":"Control handed to the next player"); } });
+document.getElementById("hostManageBtn").addEventListener("click",()=>{
+  if(!f4tIsController()) return;
+  F4T.managePending=null; f4tRenderManage();
+  document.getElementById("manageOverlay").classList.add("open"); });
+document.getElementById("manageCloseBtn").addEventListener("click",()=>{
+  document.getElementById("manageOverlay").classList.remove("open"); });
+document.getElementById("manageOverlay").addEventListener("click",e=>{
+  if(e.target.id==="manageOverlay") e.target.classList.remove("open"); });
 document.getElementById("approveViewerBtn").addEventListener("click",()=>{
   if(F4T.owner) f4tOwnerApprovePromotion(0);
   else f4tIntent("promotionApprove",{}); });
