@@ -198,7 +198,7 @@
   .hand .tile.playable:hover{transform:translateY(-8px)}
   .hand .tile.playable::after{content:"";position:absolute;inset:-3px;border-radius:10px;
     border:1.5px solid rgba(201,168,106,.8);pointer-events:none}
-  .hand .tile.dim{opacity:.45}
+  .hand .tile.dim{opacity:.75}
   .hand .tile.src{opacity:.22}
   .hint{display:none;font-family:inherit;font-size:12px;color:#a99a80;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hint b{color:#c9a86a;font-weight:600}
@@ -440,14 +440,14 @@
     /* labels shrink before the board does */
     .seat .tag{display:none}
     .seat .who{font-size:10px;gap:4px;padding:1px 6px;margin-bottom:3px}
-    .seat.left .name,.seat.right .name{display:none}
+    .seat.left .name,.seat.right .name{display:inline-flex;max-width:76px;overflow:hidden}
     .badge{min-width:18px;height:18px;font-size:10.5px;padding:0 4px}
     .watermark{display:none}
     .seat .who{font-size:11px}
     .name-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
     .catalog{padding:18px 16px 22px}
   }
-  @media (max-width:340px){.seat .name{display:none}.hud{max-width:calc(100% - 16px)}.hud .score{font-size:12px}}
+  @media (max-width:340px){.seat .name{display:inline-flex;max-width:58px;overflow:hidden}.hud{max-width:calc(100% - 16px)}.hud .score{font-size:12px}}
   @media (max-height:640px){
     .hud{padding:6px 10px}.hud .score{font-size:14px}.hud .meta{display:none}
     .seat.left,.seat.right{top:60%}
@@ -474,7 +474,7 @@
     .dock{margin-top:3px;margin-bottom:19px;padding:4px 8px 5px;border-radius:12px} /* strip below dock holds centered credit */
     .hud{top:5px;left:5px;padding:4px 7px;max-width:min(240px,calc(100% - 10px))}.hud .score{font-size:11.5px;gap:0}
     .seat.top,.seat.topleft,.seat.topright{top:62px}
-    .seat .name,.seat .tag{display:none}
+    .seat .tag{display:none}.seat .name{display:inline-flex;max-width:58px;overflow:hidden}
     .seat .who{font-size:10px;padding:1px 5px;margin-bottom:2px}
     .boneyard{top:30px}.boneyard .who{font-size:0;gap:0}
     .boneyard .badge{font-size:11px}
@@ -840,6 +840,119 @@
   html[dir=rtl] body,html[dir=rtl] button,html[dir=rtl] input,html[dir=rtl] select,html[dir=rtl] textarea,[lang=ar]{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif !important}
   html[dir=ltr] body,html[dir=ltr] button,html[dir=ltr] input,html[dir=ltr] select,html[dir=ltr] textarea,[lang=en]{font-family:Georgia,'Times New Roman',serif !important}
   .by,.watermark,.lang-by{font-family:Georgia,serif !important}
+
+  /* Dimension restoration 2026-12-28: return to the proportions
+     Farouk had already adjusted (fluid/top-raised 1017x460):
+     one compact header row, one compact control row, top opponent
+     name and backs in ONE row, hand below the old 51-56px growth.
+     Identity/name plates are fitted into that layout; no redesign. */
+  body{justify-content:flex-start}
+  header{flex-wrap:nowrap;gap:6px;padding:2px 10px 0;min-height:44px}
+  header h1{font-size:19px;flex:none;white-space:nowrap}
+  header .sub{display:none}
+  .game-controls{gap:5px;flex:none}
+  .game-controls button{min-height:30px;padding:2px 9px;white-space:nowrap}
+  html[dir=rtl] .game-controls button{font-size:13.5px;line-height:1.45}
+  header .hud{flex:none;width:202px;max-width:202px;padding:2px 7px;gap:6px}
+  header .hud .score{gap:1px 12px}
+  header .hud .score-row{gap:7px;min-height:19px;align-items:center}
+  header .score-names{flex:none;overflow:visible}
+  header .score-names .f4t-name{width:132px;height:19px;flex:none}
+  header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:76px}
+  header .hud:has(>.score .score-row:nth-child(3)){width:292px;max-width:292px}
+  .mode-bar{flex-wrap:nowrap;min-height:32px;padding:1px 8px;gap:5px;overflow:hidden}
+  .mode-bar button,.host-controls button{padding:2px 9px;white-space:nowrap}
+  html[dir=rtl] .mode-bar button,html[dir=rtl] .host-controls button{font-size:13.5px;line-height:1.45}
+  .host-controls{gap:4px}
+  .wrap{padding:2px 8px 1px}
+  .frame{padding:8px;border-radius:18px}
+  .seat.top{top:4px}
+  .seat .who{padding:1px 7px;margin-bottom:3px;gap:5px}
+  .seat .name{display:inline-flex;align-items:center;gap:5px;min-width:0}
+  .seat .f4t-name{width:116px;height:20px;flex:none}
+  .seat .f4t-avatar{width:20px;height:20px}
+  @media (min-width:560px){
+    .seat.top{display:flex;align-items:center;gap:8px}
+    .seat.top .who{margin-bottom:0;flex:none;max-width:214px}
+    .seat.top .opp-row{margin:0;flex:none}
+    .seat.top .name,.seat.topleft .name,.seat.topright .name{display:inline-flex!important}
+    .seat.top .tag{display:inline-block}
+  }
+  .boneyard{right:10px;top:42px;bottom:10px;min-width:48px}
+  .boneyard .who{margin-bottom:4px;font-size:11.5px;gap:4px}
+  .draw-note{margin-top:4px}
+  .watermark{position:absolute;left:50%;right:auto;transform:translateX(-50%);
+    bottom:7px;font-size:13px}
+  .dock{margin-top:4px;margin-bottom:6px;padding:5px 12px 6px;border-radius:15px}
+  .dock .row{gap:8px}
+  .dock .me{flex:none;gap:6px}
+  .dock .me b{display:flex;align-items:center;gap:5px}
+  .me .f4t-name{width:132px;height:20px;flex:none}
+  .dock .me .f4t-avatar{width:22px;height:22px}
+  #mecount{display:block;line-height:1.25}
+  @media (max-width:820px){
+    header{padding-inline:6px;gap:4px}
+    header h1{font-size:17px}
+    header .hud{width:190px;max-width:190px;padding-inline:5px}
+    header .score-names .f4t-name{width:124px}
+    header .hud:has(>.score .score-row:nth-child(3)){width:258px;max-width:258px}
+    header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:66px}
+    .game-controls{gap:3px}
+    .game-controls button{padding-inline:7px}
+    .seat .f4t-name{width:108px}
+    .me .f4t-name{width:124px}
+  }
+  @media (max-height:520px){
+    header{min-height:42px}
+    .mode-bar{min-height:30px}
+    .frame{padding:6px;border-radius:15px}
+    .dock{margin-top:3px;margin-bottom:4px;padding:4px 10px 5px}
+    .boneyard{top:38px;bottom:8px}
+  }
+  @media (max-width:559px){
+    header{flex-wrap:wrap}
+    header .hud{width:min(190px,100%);max-width:190px}
+    .seat .f4t-name{width:104px}
+    .me .f4t-name{width:112px}
+  }
+
+  /* Compact human plate = computer plate proportions (Farouk):
+     one short row for avatar, full name, count and lamp. */
+  .seat .who{max-width:154px;min-height:26px;padding:1px 5px;gap:3px;flex-wrap:nowrap}
+  .seat .name{gap:3px}
+  .seat .f4t-name,.seat.top .f4t-name,.me .f4t-name,header .score-names .f4t-name{
+    width:104px;height:18px;flex:none}
+  .seat .f4t-avatar,.seat.top .f4t-avatar,.dock .me .f4t-avatar{width:18px;height:18px}
+  .seat .badge{min-width:18px;height:18px;padding:0 4px;font-size:11px}
+  .seat .turn-lamp,.dock .me .turn-lamp{width:11px;height:11px}
+  header .hud{width:176px;max-width:176px}
+  header .hud:has(>.score .score-row:nth-child(3)){width:246px;max-width:246px}
+  header .score-names:has(.f4t-name~.f4t-name) .f4t-name{width:64px}
+  .manage-row .f4t-name,.end-card .f4t-name{width:124px;height:20px}
+  @media (max-width:820px){
+    .seat .f4t-name,.me .f4t-name,header .score-names .f4t-name{width:104px}
+    header .hud{width:176px;max-width:176px}
+  }
+  /* Council final layer: one authoritative compact plate/name rule.
+     Names never disappear; they shrink with ellipsis inside the
+     brown/brass plate. This supersedes earlier stacked HUD/name
+     overrides without changing restored dimensions. */
+  body .seat .who{max-width:154px;min-height:26px}
+  body .seat .who .name{display:inline-flex;align-items:center;gap:3px;
+    min-width:0;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body .seat .f4t-name,body .me .f4t-name,body header .score-names .f4t-name{
+    width:104px;height:18px;flex:0 1 104px;min-width:48px}
+  body .seat .f4t-avatar,body .seat .badge,body .seat .turn-lamp{flex:none}
+  @media (max-width:640px){
+    body .seat.left .who,body .seat.right .who{max-width:124px}
+    body .seat.left .who .name,body .seat.right .who .name{max-width:76px}
+    body .seat.left .f4t-name,body .seat.right .f4t-name{min-width:42px}
+  }
+  @media (max-width:359px){
+    body .seat .who{max-width:112px}
+    body .seat .who .name{max-width:58px}
+    body .seat .f4t-name{min-width:36px}
+  }
 </style>
 </head>
 <body>
@@ -1173,11 +1286,11 @@ const handWidthPx=()=>{
   const rows=handRows(), perRow=Math.ceil(n/rows);
   const widthFit=(vw-28-(perRow-1)*6)/perRow; // gap 6, tiles countable
   const wideShort=vw>=760&&vh<=560&&vw/vh>=1.7;
-  let u=vw>vh ? Math.min(vw/14, vh/(rows===3?19:rows===2?15:(wideShort?11.4:12.8)), widthFit)
-              : Math.min(widthFit, vh/(rows===3?20:rows===2?16:14));
+  let u=vw>vh ? Math.min(vw/16, vh/(rows===3?19:rows===2?15:13.8), widthFit)
+              : Math.min(widthFit, vh/(rows===3?20:rows===2?16:15));
   /* Cap 60 (56-60 consensus); two-row cap 44 so dock stays compact.
      Touch-target floor ~36px wherever width/height allow it. */
-  u=Math.min(rows===3?36:rows===2?44:64,u);
+  u=Math.min(rows===3?36:rows===2?44:48,u);
   if(widthFit>=36&&vh/(rows===3?20:rows===2?16:14)>=36) u=Math.max(u,Math.min(36,widthFit));
   /* 28px floor only when width AND height allow (hand21@320x568:
      3 rows x 28 fits; short stages shrink instead of crushing felt). */
@@ -1187,7 +1300,7 @@ const handWidthPx=()=>{
 const setUnit=()=>{const u=handWidthPx()+"px";
   document.body.style.setProperty("--u",u);
   document.body.style.setProperty("--hand-w",u);};
-const pileWidthPx=()=>Math.max(42,Math.min(70,handWidthPx()*1.0));
+const pileWidthPx=()=>Math.max(40,Math.min(54,handWidthPx()*1.0));
 /* Language design (Farouk): Arabic is the default, English is
    optional. First visit shows a blurred choice screen, the choice
    persists in localStorage, and the toggle works anytime. This is
@@ -1511,7 +1624,7 @@ function commentaryHTML(){
   const ar=lang==="ar";
   const passBtn=attr=>`<button ${attr}="pass">${ar?"عدّي":"Pass"}</button>`;
   if(MP){
-    if(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0||mpLegal(MP,0).length) return "";
+    const mySeat=mpMySeat(); if(MP.phase!=="playing"||mySeat===null||MP.turn!==mySeat||mpLegal(MP,mySeat).length) return "";
     return MP.boneyard.length
       ? `<b>${ar?"اسحب من برة":"Draw from the boneyard"}</b>`
       : passBtn("data-mp");
@@ -1561,7 +1674,7 @@ function endInfo(){
   }
   if(MP&&(MP.phase==="roundEnd"||MP.phase==="matchEnd")){
     const r=MP.roundResult, match=MP.phase==="matchEnd";
-    const mine=mpMySeat()!==null&&r.winner!==null&&r.winner===0;
+    const mySeat=mpMySeat(); const mine=mySeat!==null&&r.winner!==null&&(MP.cfg.teams?r.winner===(mySeat%2):r.winner===mySeat);
     const winnerName=r.winner===null?""
       :(MP.cfg.teams?mpScoreRows()[r.winner][0]:displayName(MP.players[r.winner].name));
     const title=match
@@ -1827,7 +1940,7 @@ function startGameRound(openerMode){
 }
 document.getElementById("redealOverlay").addEventListener("click",e=>{
   const b=e.target.closest("[data-redeal]"); if(!b) return;
-  if(MP){ if(MP.phase!=="redeal"||!MP.redeal||MP.redeal.player!==0||
+  if(MP){ if(MP.phase!=="redeal"||!MP.redeal||MP.redeal.player!==mpMySeat()||
       mpMySeat()===null||MP.redeal.announcing) return;
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
       f4tIntent("redeal",{accept:b.dataset.redeal==="yes"});
@@ -1840,7 +1953,7 @@ document.getElementById("redealOverlay").addEventListener("click",e=>{
     if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner) f4tBroadcast();
     const token=mpToken;
     setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="redeal"||
-        !MP.redeal||MP.redeal.player!==0) return;
+        !MP.redeal||MP.redeal.player!==mpMySeat()) return;
       mpToken++; mpResolveRedeal(MP,true,null); // then redeal happens
       playSound("draw"); mpProceed(); },REDEAL_ANNOUNCE_MS);
     return; }
@@ -1864,7 +1977,7 @@ document.getElementById("hint").addEventListener("click",e=>{
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
       if(mb.dataset.mp==="pass"&&mpMySeat()!==null) f4tIntent("pass",{});
       return; }
-    if(mb.dataset.mp==="pass"){ if(mpMySeat()!==null&&mpPass(MP,0)){playSound("pass");mpProceed();} }
+    if(mb.dataset.mp==="pass"){ const mySeat=mpMySeat(); if(mySeat!==null&&mpPass(MP,mySeat)){playSound("pass");mpProceed();} }
     else if(mb.dataset.mp==="nextround"){
       mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
       mpProceed(); }
@@ -2096,7 +2209,7 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
         announcing:!!st.redeal.announcing}:null,
     lastSide:st.lastSide||"R",lastEvent:st.lastEvent||null,
     promotion:st.promotion?{viewerId:st.promotion.viewerId,
-      seat:st.promotion.seat,approvals:[...st.promotion.approvals]}:null,
+      seat:st.promotion.seat,approvals:[...(st.promotion.approvals||[])]}:null,
     roundResult:st.roundResult?{...st.roundResult,left:st.roundResult.left.slice()}:null,
     /* Reveal: only once the round is over, every remaining hand
        becomes public so all tiles flip face up before the next
@@ -2169,13 +2282,18 @@ function mpChoose(st,pl){
    A viewer has NO local seat and NO hand, and must never see or
    play seat 0. Identity comes from the assignment, never assumed. */
 function mpMySeat(){
-  if(typeof F4T!=="undefined"&&F4T.active)
-    return F4T.assignment&&F4T.assignment.role==="player"?0:null;
+  if(typeof F4T!=="undefined"&&F4T.active){
+    if(!F4T.assignment||F4T.assignment.role!=="player") return null;
+    /* Guest MP is a projection rotated to local seat 0. Owner MP is
+       authoritative and unrotated, so the owner seat is the real
+       assignment seat, which may be non-zero after promotion/manage. */
+    return F4T.owner?F4T.assignment.seat:0;
+  }
   return 0;
 }
 function mpSyncGlobals(){
   chainSeq=MP.chain.map(t=>t.slice());
-  hand=mpMySeat()===null?[]:(MP.hands[0]||[]).map(t=>t.slice());
+  const mySeat=mpMySeat(); hand=mySeat===null?[]:(MP.hands[mySeat]||[]).map(t=>t.slice());
   boneyardCount=MP.boneyard.length;
   boneyardReserve=MP.mode==="2p";
   lastMoveSide=MP.lastSide||"R";
@@ -2184,17 +2302,19 @@ function mpSyncGlobals(){
   placements=built.placements; endsState=built.ends;
 }
 function mpSeatsForRender(){
-  const viewer=mpMySeat()===null;
+  const mySeat=mpMySeat(), viewer=mySeat===null;
+  const n=MP.cfg.players;
+  const rel=p=>viewer?p.seat:(p.seat-mySeat+n)%n;
   const pos=viewer
     ?(MP.mode==="2p"?{0:"left",1:"right"}
       :MP.mode==="3p"?{0:"left",1:"top",2:"right"}
       :{0:"topleft",1:"left",2:"top",3:"right"})
     :(MP.mode==="2p"?{1:"top"}:MP.mode==="3p"?{1:"left",2:"right"}
       :{1:"left",2:"top",3:"right"});
-  const shown=viewer?MP.players:MP.players.slice(1);
-  return shown.map(p=>[pos[p.seat],p.name,
+  const shown=viewer?MP.players:MP.players.filter(p=>p.seat!==mySeat);
+  return shown.map(p=>[pos[rel(p)],p.name,
     MP.hands[p.seat]?MP.hands[p.seat].length:0,
-    MP.cfg.teams?(p.team===0?L10n().yourTeam:""):"",p.participantId||null,p.seat]);
+    MP.cfg.teams?((mySeat!==null&&p.team===(mySeat%2))?L10n().yourTeam:""):"",p.participantId||null,p.seat]);
 }
 function mpScoreRows(){
   if(MP.cfg.teams) return [
@@ -2208,7 +2328,7 @@ function mpMessage(){
     return `<button data-mp="newmatch">${ar?"ماتش جديد":"New match"}</button>`;
   if(MP.phase==="roundEnd")
     return `<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`;
-  if(MP.phase==="playing"&&mpMySeat()!==null&&MP.turn===0&&!mpLegal(MP,0).length&&!MP.boneyard.length)
+  if(MP.phase==="playing"&&mpMySeat()!==null&&MP.turn===mpMySeat()&&!mpLegal(MP,mpMySeat()).length&&!MP.boneyard.length)
     return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
 }
@@ -2266,14 +2386,14 @@ function mpAiTurn(token){
   mpProceed();
 }
 function mpHumanPlay(idx,side){
-  if(!MP||mpMySeat()===null||MP.turn!==0) return false;
+  const mySeat=mpMySeat(); if(!MP||mySeat===null||MP.turn!==mySeat) return false;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-    const t=MP.hands[0][idx]; if(!t) return false;
+    const t=MP.hands[mySeat][idx]; if(!t) return false;
     f4tIntent("play",{tile:tileKey(t),side}); playSound("place");
     if(navigator.vibrate)navigator.vibrate(12);
     return true; }
-  const played=MP.hands[0][idx];
-  if(!mpApply(MP,0,idx,side)){ playSound("invalid"); render(); return false; }
+  const played=MP.hands[mySeat][idx];
+  if(!mpApply(MP,mySeat,idx,side)){ playSound("invalid"); render(); return false; }
   playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
   mpProceed(); return true;
 }
@@ -2310,8 +2430,8 @@ document.getElementById("voteOverlay").addEventListener("click",e=>{
   const b=e.target.closest("[data-vote]"); if(!b||!MP||MP.phase!=="vote"||mpMySeat()===null) return;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     f4tIntent("vote",{choice:b.dataset.vote});
-    MP.votes[0]=b.dataset.vote; render(); return; }
-  if(mpVote(MP,0,b.dataset.vote)){
+    MP.votes[mpMySeat()]=b.dataset.vote; render(); return; }
+  if(mpVote(MP,mpMySeat(),b.dataset.vote)){
     playSound("place");
     if(MP.phase==="dealing") mpStartRound(MP,null,"highest");
     mpProceed();
@@ -2446,7 +2566,7 @@ function reset(){
 }
 const ends=()=>chainSeq.length?({L:endsState.L.value,R:endsState.R.value}):({L:null,R:null});
 const playable=t=>{
-  if(MP){ if(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0) return false;
+  if(MP){ if(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==mpMySeat()) return false;
     if(MP.forced&&tileKey(t)!==MP.forced) return false;
     if(!chainSeq.length) return true; }
   if(G){ if(G.phase!=="playing"||G.turn!==0) return false;
@@ -2519,7 +2639,7 @@ function computeLayout(){
       : (short?30:52);
     const botR=short?16:34;
     const topReserve=0; // turn lamp sits beside names, no banner strip
-    const labelH=(hasTop&&W<760)?26:0; // stacked label above backs
+    const labelH=(hasTop&&W<560)?26:0; // stacked label only on narrow stages
     /* Measured extents beat estimates: chain never slides under
        the top seat or score bar at any shrunk size. */
     const seatEl=hasTop?document.querySelector(".seat.top"):null;
@@ -2538,10 +2658,10 @@ function computeLayout(){
        (0.82x, capped 34px short side), never enlarged to fill
        empty felt or shrunk by chain length; long chains wrap
        and camera-pan instead (council + Farouk screenshot). */
-    const boardTarget=Math.max(30,Math.min(34,handW*0.82));
+    const MIN_BOARD=34; const boardTarget=Math.max(MIN_BOARD,Math.min(34,handW*0.82));
     bs=boardTarget/BW;
     const wide=W>=900;
-    const cap=(BW*bs)*(wide?0.78:0.80); // wide: opp ~0.78x board
+    const cap=(BW*bs)*(wide?0.72:0.74); // restored: opp backs below board tile
     const colCap=maxSide?(H-76)/maxSide-3:1e9;
     const next=Math.max(12,Math.min(handW*0.72,cap,colCap,wide?40:1e9));
     if(Math.abs(next-opp)<0.5){opp=next;break;}
@@ -2554,7 +2674,7 @@ function computeLayout(){
      floor 18px short side, pan only below that. */
   if(chainSeq.length>1){
     const rectW0=rect.x1-rect.x0, rectH0=rect.y1-rect.y0;
-    const target=Math.max(30,Math.min(34,handW*0.82))/BW;
+    const target=Math.max(34,Math.min(34,handW*0.82))/BW; /* fixed board: long chain adapts below target rather than panning */
     let best=null;
     for(let rl=3;rl<=28;rl++){ // run length from LIVE rect width, no stale cap
       const b=buildChain(chainSeq,rl);
@@ -2632,7 +2752,7 @@ function render(){
   camExtra={x:0,y:0}; // edge auto-pan offset resets each turn/render
   const m=MODES[mode];
   const scoreEl=document.getElementById("score"); scoreEl.innerHTML="";
-  if(MP&&mpMySeat()!==null) MP.players[0].name=playerName();
+  if(MP&&mpMySeat()!==null&&!(typeof F4T!=="undefined"&&F4T.active)) MP.players[mpMySeat()].name=playerName();
   const waitingTable=!MP&&!G;
   const scoreRows=(waitingTable?[]:MP?mpScoreRows():G?[[playerName(),G.scores[0]],["Computer",G.scores[1]]]:m.scoreRows)
     .map(([names,pts])=>[names.split(" + ").map(displayName).join(teamJoin()),pts]);
@@ -2655,7 +2775,7 @@ function render(){
   const phaseNow=MP?MP.phase:G?G.phase:null;
   const localIsPlayer=!MP||!(typeof F4T!=="undefined"&&F4T.active)||
     F4T.assignment?.role==="player";
-  const myTurn=phaseNow==="playing"&&localIsPlayer&&(MP?MP.turn===0:G&&G.turn===0);
+  const myTurn=phaseNow==="playing"&&localIsPlayer&&(MP?MP.turn===mpMySeat():G&&G.turn===0);
   document.getElementById("meLamp").classList.toggle("lit",!!myTurn);
   document.getElementById("meBox").classList.toggle("turn",!!myTurn);
   if(MP) document.getElementById("hint").innerHTML=mpMessage();
@@ -2682,11 +2802,11 @@ function render(){
   ro.classList.toggle("open",!!rd);
   if(rd){
     document.getElementById("redealWho").innerHTML=
-      rd.player===0&&mpMySeat()!==null
+      rd.player===mpMySeat()&&mpMySeat()!==null
         ? `<span dir="rtl" lang="ar">إيدك</span> · your hand`
         : `<span dir="rtl" lang="ar">${MP?displayName(MP.players[rd.player].name):"الكمبيوتر"} بيقول</span> · ${MP?displayName(MP.players[rd.player].name):"Computer"} says`;
     document.getElementById("redealBtns").style.display=
-      rd.player===0&&mpMySeat()!==null&&!rd.announcing?"flex":"none";
+      rd.player===mpMySeat()&&mpMySeat()!==null&&!rd.announcing?"flex":"none";
   }
   const vo=document.getElementById("voteOverlay");
   const showVote=!!(MP&&MP.phase==="vote"&&
@@ -2698,9 +2818,9 @@ function render(){
     document.getElementById("voteTally").innerHTML=
       `<span dir="rtl" lang="ar">${cast} · دورك تصوت: ؟، الأغلبية تكسب، 2-2 يعني قفل على إيد، المشاهدين ما بيصوتوش</span><br>`+
       `${cast} · your vote: ?, majority wins, 2-2 = one hand, viewers don't vote`+
-      (MP.votes[0]!==undefined?`<br><span dir="rtl" lang="ar">صوتك اتسجل، مستني باقي اللعيبة</span> · vote recorded, waiting for the others`:"");
+      (MP.votes[mpMySeat()]!==undefined?`<br><span dir="rtl" lang="ar">صوتك اتسجل، مستني باقي اللعيبة</span> · vote recorded, waiting for the others`:"");
     document.querySelectorAll("#voteOverlay [data-vote]").forEach(b=>{
-      b.disabled=MP.votes[0]!==undefined;
+      b.disabled=MP.votes[mpMySeat()]!==undefined;
       b.style.opacity=b.disabled?".45":""; });
   }
 
@@ -2780,7 +2900,7 @@ function render(){
     let short=LAYOUT.opp;
     let flat=pos!=="top"||LAYOUT.topFlat;
     if(pos==="top") // top row fits play width, flat or standing
-      short=Math.min(short,(Math.max(160,(LAYOUT.rect.x1-LAYOUT.rect.x0)-(LAYOUT.W<900?238:0))*0.96-(count-1)*gap)/((flat?2:1)*count));
+      short=Math.min(short,(Math.max(160,(LAYOUT.rect.x1-LAYOUT.rect.x0)-(LAYOUT.W<900?214:0))*0.96-(count-1)*gap)/((flat?2:1)*count));
     /* Compact stack+count fallback: never slivers. Below ~22px (or
        portrait top corners) show 3 overlapped backs at a readable
        size; the badge carries the true count. */
@@ -3222,7 +3342,7 @@ function startDraw(ev,el){
   if(boneyardCount<=0) return;
   if(G&&(G.phase!=="playing"||G.turn!==0||legalMoves(G,0).length)){
     playSound("invalid"); return; } // must play if able
-  if(MP&&(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==0||mpLegal(MP,0).length)){
+  if(MP&&(MP.phase!=="playing"||mpMySeat()===null||MP.turn!==mpMySeat()||mpLegal(MP,mpMySeat()).length)){
     playSound("invalid"); return; }
   const r=el.getBoundingClientRect();
   const clone=backEl("v",r.width);
@@ -3527,13 +3647,29 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:""};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,readyRetries:0,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
 function f4tSendReady(force){
   if((F4T.readySent&&!force)||!F4T.embedded) return;
   F4T.readySent=true; f4tPost({cmd:"READY"});
+}
+function f4tSessionId(){
+  if(!F4T.sessionId){
+    const rnd=(window.crypto&&crypto.getRandomValues)
+      ?crypto.getRandomValues(new Uint32Array(2)).join("-")
+      :Math.random().toString(36).slice(2)+"-"+Date.now().toString(36);
+    F4T.sessionId=(F4T.me?.id||"owner")+":"+rnd;
+  }
+  return F4T.sessionId;
+}
+function f4tAcceptSession(inner,allowNew){
+  const sid=inner&&inner.sessionId;
+  if(!sid||typeof sid!=="string") return false;
+  if(!F4T.ownerSession||F4T.ownerSession===sid){ F4T.ownerSession=sid; return true; }
+  if(allowNew&&!MP){ F4T.ownerSession=sid; F4T.gameId=null; F4T.privateHand=null; return true; }
+  return false;
 }
 /* Canonical participant list. PARTICIPANT_LIST may contain guests
    only (owner absent) or omit me; identity must still include me
@@ -3571,9 +3707,9 @@ function f4tProfileFrame(id,type,cls){
   f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(String(id))+
-    (type==="name"?"&fontSize=15px&fontWeight=bold&color=%231a1208&textAlign=center"+
-      "&backgroundColor=%23f3e9d2&background=%23f3e9d2&width=100%25&height=24px&overflow=hidden&whiteSpace=nowrap"+
-      "&textOverflow=ellipsis":"&width=26px&height=26px&overflow=hidden");
+    (type==="name"?"&fontSize=12px&fontWeight=bold&color=%231a1208&textAlign=center"+
+      "&backgroundColor=%23f3e9d2&background=%23f3e9d2&width=100%25&height=18px&overflow=hidden&whiteSpace=nowrap"+
+      "&textOverflow=ellipsis":"&width=18px&height=18px&overflow=hidden");
   if(type!=="name") return f;
   const plate=document.createElement("span");
   plate.className=cls; plate.appendChild(f);
@@ -3636,7 +3772,7 @@ function f4tBroadcast(){
   const state=mpProject(MP,{role:"viewer",id:null});
   f4tPost({cmd:"MESSAGE",protocol:"TCP",
     to:guests.map(p=>p.id).join("|"),
-    data:{type:"STATE",ownerId:F4T.me.id,
+    data:{type:"STATE",ownerId:F4T.me.id,sessionId:f4tSessionId(),
       controllerId:F4T.controllerId,roster,assignments,state}});
   /* Private hands: targeted, one recipient each, never in the
      broadcast. A viewer receives no HAND message at all. */
@@ -3645,7 +3781,7 @@ function f4tBroadcast(){
     if(a.role!=="player") continue;
     const mine=mpProject(MP,{role:"player",seat:a.seat});
     f4tPost({cmd:"MESSAGE",protocol:"TCP",to:part.id,
-      data:{type:"HAND",ownerId:F4T.me.id,recipientId:part.id,
+      data:{type:"HAND",ownerId:F4T.me.id,sessionId:f4tSessionId(),recipientId:part.id,
         seat:a.seat,revision:MP.revision,gameId:MP.gameId||null,
         hand:mine.hand,forced:mine.forced,redeal:mine.redeal}});
   }
@@ -3716,7 +3852,7 @@ function f4tBroadcastLobby(){
   if(!guests.length) return;
   f4tPost({cmd:"MESSAGE",protocol:"TCP",
     to:guests.map(p=>p.id).join("|"),
-    data:{type:"LOBBY",ownerId:F4T.me.id,
+    data:{type:"LOBBY",ownerId:F4T.me.id,sessionId:f4tSessionId(),
       controllerId:F4T.controllerId,mode,counts,roster,
       lobby:F4T.lobby,started:!!MP}});
 }
@@ -3766,7 +3902,7 @@ function f4tOwnerStart(modeKey,opts){
         showAiFillConfirm(modeKey,humans,seats);
       else if(F4T.controllerId)
         f4tPost({cmd:"MESSAGE",protocol:"TCP",to:F4T.controllerId,
-          data:{type:"START_CONFIRM",ownerId:F4T.me.id,
+          data:{type:"START_CONFIRM",ownerId:F4T.me.id,sessionId:f4tSessionId(),
             mode:modeKey,humans,seats}});
       f4tRenderStatus(); return false;
     }
@@ -3803,7 +3939,7 @@ function f4tOwnerStart(modeKey,opts){
   MP=mpNewMatch(modeKey,Array.from({length:cfg.players},(_,i)=>"P"+(i+1)),
     [],null);
   MP.transport="free4talk"; MP.roomCode=""; // no standalone code here
-  F4T.gameSeq++; MP.gameId=F4T.me.id+":"+F4T.gameSeq; F4T.gameId=MP.gameId;
+  F4T.gameSeq++; MP.gameId=f4tSessionId()+":"+F4T.gameSeq; F4T.gameId=MP.gameId;
   F4T.privateHand=null; F4T.helloRev=-1;
   MP.players.forEach((p,seat)=>{
     const part=ordered[seat];
@@ -4211,9 +4347,9 @@ function f4tRenderStatus(){
     if(show){
       const counts=F4T.owner?f4tLobbyCounts()
         :(F4T.lobbyInfo?.counts||{players:0,viewers:0});
+      /* Counts live once in lobbyInfo; hostInfo is control state. */
       document.getElementById("hostInfo").textContent=F4T.lobby
-        ?(ar?`لاعبين ${counts.players} · متفرجين ${counts.viewers}`
-            :`Players ${counts.players} · Viewers ${counts.viewers}`)
+        ?""
         :(ar?"التحكم معاك":"You control the table");
       document.getElementById("difficulty").style.display=
         mode==="cpu"?"flex":"none";
@@ -4397,7 +4533,7 @@ function f4tParticipantsChanged(next){
   }
 }
 function f4tMaybeStart(){
-  if(!F4T.me||!F4T.parentReady) return;
+  if(!F4T.me||!F4T.parentReady||!F4T.participantsSeen) return;
   F4T.bootDiag="";
   if(F4T.booted){ f4tRenderStatus(); return; } // boot exactly once
   F4T.booted=true;
@@ -4445,7 +4581,7 @@ function f4tOnMessage(event){
       const list=Array.isArray(data.participants)?data.participants
         :Array.isArray(data.list)?data.list
         :Array.isArray(data.data)?data.data:null;
-      if(list){ const seenIds=new Set();
+      if(list){ F4T.participantsSeen=true; const seenIds=new Set();
         f4tParticipantsChanged(list.filter(p=>p&&p.id!=null)
         .map(p=>({id:String(p.id),role:p.role}))
         .filter(p=>!seenIds.has(p.id)&&seenIds.add(p.id))); }
@@ -4467,16 +4603,14 @@ function f4tOnMessage(event){
            game epoch. Misdelivered, stale or wrong-seat hands are
            ignored; a hand arriving before its STATE is kept pending
            and merged atomically when that STATE lands. */
-        if(!f4tAcceptOwner(from,inner)||!Array.isArray(inner.hand)||
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,false)||
+           !Array.isArray(inner.hand)||!inner.gameId||
+           !Number.isInteger(inner.revision)||
            !F4T.me||inner.recipientId!==F4T.me.id||
-           (F4T.assignment?.role==="player"&&
-            inner.seat!==F4T.assignment.seat)||
-           (MP&&inner.gameId&&MP.gameId&&inner.gameId!==MP.gameId&&
-            F4T.gameId&&inner.gameId!==F4T.gameId)||
-           (MP&&(!inner.gameId||inner.gameId===MP.gameId)&&
-            inner.revision<MP.revision)||
-           (F4T.privateHand&&inner.gameId===F4T.privateHand.gameId&&
-            inner.revision<F4T.privateHand.revision)){
+           F4T.assignment?.role!=="player"||
+           inner.seat!==F4T.assignment.seat||
+           !MP||inner.gameId!==MP.gameId||
+           inner.revision!==MP.revision){
           F4T.rejected++; break; }
         F4T.privateHand={revision:inner.revision,seat:inner.seat,
           gameId:inner.gameId||null,hand:inner.hand,
@@ -4491,11 +4625,11 @@ function f4tOnMessage(event){
         }
       }
       else if(inner.type==="START_CONFIRM"){
-        if(!f4tAcceptOwner(from,inner)||!MP_CFG[inner.mode]){ F4T.rejected++; break; }
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)||!MP_CFG[inner.mode]){ F4T.rejected++; break; }
         showAiFillConfirm(inner.mode,inner.humans|0,inner.seats|0);
       }
       else if(inner.type==="LOBBY"){
-        if(!f4tAcceptOwner(from,inner)){ F4T.rejected++; break; }
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)){ F4T.rejected++; break; }
         F4T.controllerId=inner.controllerId||null;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
         f4tSyncMyChoiceFromRoster();
@@ -4513,13 +4647,15 @@ function f4tOnMessage(event){
         f4tRenderStatus();
       }
       else if(inner.type==="STATE"&&inner.state){
-        if(!f4tAcceptOwner(from,inner)){ F4T.rejected++; break; }
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)||
+           !inner.state.gameId||!Number.isInteger(inner.state.revision)){
+          F4T.rejected++; break; }
         /* Stale state from the same game never rolls the table back;
-           a new game epoch is accepted even though revision resets. */
-        if(MP&&inner.state.gameId&&MP.gameId&&
-           inner.state.gameId===MP.gameId&&
+           a new game epoch in the same owner session is accepted even
+           though revision resets. Other owner/session/game is rejected. */
+        if(MP&&inner.state.gameId===MP.gameId&&
            inner.state.revision<MP.revision){ F4T.rejected++; break; }
-        if(inner.state.gameId) F4T.gameId=inner.state.gameId;
+        F4T.gameId=inner.state.gameId;
         if(inner.controllerId!==undefined)
           F4T.controllerId=inner.controllerId;
         if(Array.isArray(inner.roster)) F4T.roster=inner.roster;
@@ -4567,7 +4703,7 @@ if(F4T.embedded&&BUILD==="free4talk"){
     if(F4T.booted){ clearInterval(bootTimer); return; }
     const missing=[];
     if(!F4T.me) missing.push("ME");
-    if(!F4T.participants.length) missing.push("PARTICIPANT_LIST");
+    if(!F4T.participantsSeen) missing.push("PARTICIPANT_LIST");
     if(!F4T.parentReady) missing.push("READY");
     F4T.bootDiag=missing.join(" + ");
     if(F4T.readyRetries<10){ F4T.readyRetries++; f4tSendReady(true); }
