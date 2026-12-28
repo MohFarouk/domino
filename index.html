@@ -176,14 +176,14 @@
     box-shadow:0 4px 14px rgba(0,0,0,.45)}
 
   /* ---------- boneyard: ordered row on the side, draw from ONE end ---------- */
-  .boneyard{position:absolute;right:12px;top:58px;bottom:18px;z-index:5;width:auto;min-width:56px;
+  .boneyard{position:absolute;right:12px;top:58px;bottom:18px;z-index:9;width:auto;min-width:56px;
     font-family:inherit;text-align:center;display:flex;flex-direction:column;align-items:center}
   .boneyard .who{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#d8cbab;
     text-shadow:0 1px 3px rgba(0,0,0,.65);margin-bottom:8px;white-space:nowrap}
   .pile{display:flex;flex-direction:column;justify-content:center;gap:2px;flex:1;min-height:0;overflow:hidden}
   .pile .tile{filter:drop-shadow(1px 2px 2px rgba(0,0,0,.38))}
   .pile .tile{transition:filter .15s,transform .15s}
-  .pile .tile.inert{opacity:.92}
+  .pile .tile.inert{opacity:.92;pointer-events:none}
   .pile .tile.draw-end{cursor:grab;touch-action:none;outline:2px solid rgba(227,192,126,.9);
     outline-offset:2px;border-radius:6px}
   .pile .tile.draw-end:hover{transform:translateX(-5px);filter:brightness(1.12)
@@ -386,7 +386,7 @@
   .catalog .cat-sub{text-align:center;color:#8a6d3f;font-size:14px;margin:-4px 0 6px;line-height:1.9}
   .catalog h3{font-size:19px;color:#5c4126;margin:20px 0 8px;border-bottom:1.5px solid rgba(176,141,87,.55);
     padding-bottom:3px;line-height:2}
-  .catalog p{font-size:15.5px;line-height:2}
+  .catalog p{font-size:15.5px;line-height:2;margin:0 0 8px}
   .catalog[dir=ltr] p{line-height:1.65}
   .cat-close{position:absolute;top:12px;inset-inline-end:14px;width:34px;height:34px;border-radius:50%;
     border:1px solid #b08d57;background:#f7efdb;color:#5c4126;font-size:17px;cursor:pointer}
@@ -1548,6 +1548,45 @@
     body.f4t-viewer .seat.left .f4t-name,body.f4t-viewer .seat.right .f4t-name{
       width:50px;min-width:40px}
   }
+
+  /* Phone portrait score name (Farouk 2026-12-28 20:42): the
+     team row clipped to "Mohamed ..." because control + round +
+     score column starved the profile plate, and Free4Talk's blue
+     open tab overlays the header top edge. Reclaim width from
+     chrome (not the name), drop the header 6px clear of the tab. */
+  @media (max-width:620px){
+    header{margin-top:6px;padding-inline:3px}
+    header .hud{padding-inline:4px;gap:4px}
+    html[dir=rtl] header .hud .score{font-size:12px;line-height:1.3}
+    header .hud .score-row{grid-template-columns:minmax(0,1fr) 24px;gap:4px}
+    header .hud .score b{width:24px;min-width:24px;padding-inline-start:2px}
+    header .hud .score-names{gap:3px}
+    body header .score-names .f4t-name{max-width:136px}
+    header .hud .round-chip{padding:2px 5px;font-size:10px}
+    #headerToggle{padding:0 7px;gap:4px;font-size:12px}
+  }
+  @media (max-width:380px){
+    header .hud .score-row{grid-template-columns:minmax(0,1fr) 22px;gap:3px}
+    header .hud .score b{width:22px;min-width:22px}
+    body header .score-names .f4t-name{max-width:128px}
+    #headerToggle{padding:0 6px}
+    #headerToggle .ht-icon svg{width:13px;height:13px}
+  }
+
+  @media (max-width:480px){
+    #headerToggle .ht-label{display:none}
+    #headerToggle{min-width:44px;padding:0 8px}
+    header{width:calc(100% - 8px)}
+    header .hud{padding-inline:2px;gap:3px}
+    html[dir=rtl] header .hud .score{font-size:11.5px}
+    header .hud .score-row{grid-template-columns:minmax(0,1fr) 22px;gap:3px}
+    header .hud .score b{width:22px;min-width:22px}
+    header .hud .score-names{max-width:none}
+  }
+  @media (display-mode:fullscreen){
+    body{justify-content:flex-start;padding-top:env(safe-area-inset-top,0px)}
+    header{flex:none}
+  }
 </style>
 </head>
 <body>
@@ -1999,7 +2038,7 @@ const displayName=(n,seat)=>{
       if(typeof MP!=="undefined"&&MP&&seat!==null&&seat!==undefined){
         const ais=MP.players.filter(pl=>pl.ai||pl.name==="AI"||pl.name==="Computer");
         if(ais.length>1){
-          const idx=MP.players.slice(0,seat+1)
+          const idx=MP.players.slice(0,Number(seat)+1)
             .filter(pl=>pl.ai||pl.name==="AI"||pl.name==="Computer").length;
           const arNum=["١","٢","٣","٤"][idx-1]||idx;
           return lang==="ar"?"الكمبيوتر "+arNum:"Computer "+idx;
@@ -2221,7 +2260,8 @@ function applyMoveState(st,pl,idx,side){
 function drawState(st,pl){ // ordered draw from the one glowing end
   if(st.turn!==pl||st.phase!=="playing"||!st.boneyard.length) return null;
   if(legalMoves(st,pl).length) return null; // must play if able
-  const t=st.boneyard.pop(); st.hands[pl].push(t); return t;
+  const t=st.boneyard.pop(); st.hands[pl].push(t);
+  st.lastEvent={type:"draw",seat:pl}; return t;
 }
 function passState(st,pl){
   if(st.turn!==pl||st.phase!=="playing") return false;
@@ -2386,9 +2426,12 @@ function updateEndBanner(){
     const inF4T=typeof F4T!=="undefined"&&F4T.active;
     let used=false;
     if(inF4T&&seats&&seats.length){ seats.forEach((seat,gi)=>{
+      if(gi) parent.appendChild(document.createTextNode(teamJoin()));
       const pid=MP?MP.players[seat]?.participantId:(seat===0?F4T.me?.id:null);
-      if(pid){ if(used) parent.appendChild(document.createTextNode(teamJoin()));
-        parent.appendChild(f4tProfileFrame(pid,"name","f4t-name")); used=true; } }); }
+      if(pid) parent.appendChild(f4tProfileFrame(pid,"name","f4t-name"));
+      else parent.appendChild(document.createTextNode(
+        MP?displayName(MP.players[seat]?.name||"",seat):computerName()));
+      used=true; }); }
     if(!used) parent.appendChild(document.createTextNode(label||""));
   };
   if(info.titleSegs) info.titleSegs.forEach(seg=>{
@@ -2663,7 +2706,7 @@ document.getElementById("hint").addEventListener("click",e=>{
   const mb=e.target.closest("[data-mp]");
   if(mb&&MP){
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-      if(mb.dataset.mp==="pass"&&mpMySeat()!==null) f4tIntent("pass",{});
+      if(mb.dataset.mp==="pass"&&mpMySeat()!==null){ f4tIntent("pass",{}); markOwnSound("pass"); playSound("pass"); }
       return; }
     if(mb.dataset.mp==="pass"){ const mySeat=mpMySeat(); if(mySeat!==null&&mpPass(MP,mySeat)){playSound("pass");mpProceed();} }
     else if(mb.dataset.mp==="nextround"){
@@ -2857,6 +2900,7 @@ function mpDraw(st,seat){ // 2P ordered draw from the one end
   if(st.phase!=="playing"||st.turn!==seat||!st.boneyard.length) return null;
   if(mpLegal(st,seat).length) return null; // must play if able
   const t=st.boneyard.pop(); st.hands[seat].push(t); st.revision++;
+  st.lastEvent={type:"draw",seat};
   return t;
 }
 function mpPass(st,seat){
@@ -3083,7 +3127,7 @@ function mpHumanPlay(idx,side){
   const mySeat=mpMySeat(); if(!MP||mySeat===null||MP.turn!==mySeat) return false;
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     const t=MP.hands[mySeat][idx]; if(!t) return false;
-    f4tIntent("play",{tile:tileKey(t),side}); playSound("place");
+    f4tIntent("play",{tile:tileKey(t),side}); markOwnSound("play"); playSound("place");
     if(navigator.vibrate)navigator.vibrate(12);
     return true; }
   const played=MP.hands[mySeat][idx];
@@ -3856,7 +3900,8 @@ function render(){
 }
 
 /* ================= physical sounds v2 (Web Audio, quiet, randomized) ================= */
-let AC=null,muted=false;
+let AC=null,muted=false,ownSoundEvent=null;
+function markOwnSound(type){ ownSoundEvent={type,at:Date.now()}; }
 /* iOS/iframe audio: resume AudioContext on the FIRST touch/click/key
    INSIDE this iframe document (a gesture in the Free4Talk parent
    does not unlock audio here). */
@@ -4225,10 +4270,10 @@ function startDraw(ev,el){
     setTimeout(()=>{
       clone.remove();
       if(MP){ if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-          f4tIntent("draw",{}); return; }
-        const drawnMp=mpDraw(MP,0); playSound("draw");
+          f4tIntent("draw",{}); markOwnSound("draw"); return; }
+        const drawnMp=mpDraw(MP,mpMySeat());
         mpProceed(); return; }
-      if(G){ const drawn=drawState(G,0); playSound("draw");
+      if(G){ const drawn=drawState(G,0);
         syncGameGlobals(); render(); return; }
     },400);
   }
@@ -4357,7 +4402,6 @@ function catalogHTML(){
     <div class="cat-note"><p>خد بالك: دُش 6-6 هو أعلى بفة، وبَلَاطَة 0-0 هي البيضا.</p></div>
     <h3>المسميات المصرية</h3>
     <p><b>الدور:</b> لعبة لاعب واحد، قطعة واحدة على طرف من الطرفين، وبعدها الدور يروح للي بعده.</p>
-    <p><b>الدور:</b> دور لاعب واحد، قطعة واحدة على طرف من الطرفين.</p>
     <p><b>الجولة:</b> من توزيع الورق لحد ما حد يخلّص قطعه أو تبقى قفلة، وبعدها الورق كله يتقلب وتتحسب النقط.</p>
     <p><b>الماتش:</b> مجموع الجولات كلها لحد ما حد يوصل <b>101</b>، وفي آخره بيبان الماتش خلص في كام جولة.</p>
     <h3>الأوضاع</h3>
@@ -4928,6 +4972,7 @@ function f4tOwnerStart(modeKey,opts){
   return true;
 }
 function f4tApplyProjection(state,assignment){
+  const prevGame=MP?MP.gameId:null,prevRev=MP?MP.revision:null;
   /* Identity guard: a player assignment is only mine if that seat
      is actually assigned to my participant id. Anything else is a
      viewer view, never someone else's hand. */
@@ -4981,6 +5026,23 @@ function f4tApplyProjection(state,assignment){
     if(!mine||mine.role!=="waiting") F4T.myChoice=assignment.role; }
   document.getElementById("f4tPaused").classList.remove("open");
   mpSyncGlobals(); render();
+  /* Every seat sounds the same on every device: a guest/viewer
+     applying a newer state hears the opponent/computer place,
+     draw or pass exactly once. Same-revision resync and first
+     join stay silent; my own optimistic sound is not repeated
+     when the authoritative state comes back. Mute/minimized are
+     respected inside playSound. */
+  if(prevGame&&state.gameId===prevGame&&prevRev!==null&&
+     state.revision>prevRev&&MP.lastEvent){
+    const ev=MP.lastEvent;
+    const own=ownSoundEvent&&ownSoundEvent.type===ev.type&&
+      ev.seat===0&&assignment&&assignment.role==="player"&&
+      Date.now()-ownSoundEvent.at<6000;
+    if(own) ownSoundEvent=null;
+    else if(ev.type==="play") playSound("place");
+    else if(ev.type==="draw") playSound("draw");
+    else if(ev.type==="pass") playSound("pass");
+  }
 }
 
 /* Switch player/viewer from inside (Farouk): a header button plus
@@ -5212,7 +5274,8 @@ function f4tRenderManage(){
     ?"انقل أي حد بين لاعب ومتفرج. مفيش طرد، والنقط بتفضل على الكرسي."
     :"Move anyone between player and viewer. No kicking, score stays with the seat.";
   document.getElementById("manageCloseBtn").textContent=ar?"قفل":"Close";
-  const roster=(F4T.owner?f4tRoster():F4T.roster)||[];
+  const roster=[...new Map(((F4T.owner?f4tRoster():F4T.roster)||[])
+    .filter(r=>r&&r.id!=null).map(r=>[String(r.id),r])).values()];
   list.innerHTML="";
   roster.forEach(row=>{
     const el=document.createElement("div"); el.className="manage-row";
@@ -5473,7 +5536,11 @@ function f4tHandleIntent(from,data){
       ok=seat!==null&&mpApprovePromotion(MP,seat)!==false; break;
     default: break;
   }
-  if(ok){ if(data.action==="promotionApprove") f4tSyncOwnerSeat(); mpProceed(); }
+  if(ok){ if(data.action==="promotionApprove") f4tSyncOwnerSeat();
+    if(data.action==="play") playSound("place");
+    else if(data.action==="draw") playSound("draw");
+    else if(data.action==="pass") playSound("pass");
+    mpProceed(); }
   else { F4T.rejected++; f4tBroadcast(); }
   return ok;
 }
