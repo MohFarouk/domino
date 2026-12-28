@@ -72,6 +72,10 @@
     transition:opacity .25s,box-shadow .25s,background .25s}
   .turn-lamp.lit{opacity:1;background:radial-gradient(circle at 38% 32%,#fff8dc,#ffd35c 55%,#c98f1f);
     border-color:#e9c46a;box-shadow:0 0 0 3px rgba(233,196,106,.18),0 0 16px rgba(255,201,77,.9),inset 0 1px 1px rgba(255,255,255,.8)}
+  @keyframes lampThinking{from{box-shadow:0 0 0 2px rgba(233,196,106,.14),0 0 10px rgba(255,201,77,.65),inset 0 1px 1px rgba(255,255,255,.8)}
+    to{box-shadow:0 0 0 4px rgba(233,196,106,.28),0 0 20px rgba(255,201,77,1),inset 0 1px 1px rgba(255,255,255,.8)}}
+  .turn-lamp.lit{animation:lampThinking .9s ease-in-out infinite alternate}
+  @media (prefers-reduced-motion:reduce){.turn-lamp.lit{animation:none}}
   .seat .who{opacity:.78;transition:opacity .25s,box-shadow .25s,border-color .25s}
   .seat.turn .who{opacity:1}
   .dock .me{opacity:.85;transition:opacity .25s}
@@ -1881,13 +1885,29 @@ function gameMessage(){
     return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
 }
-/* Computer pace (council + Farouk): a short human beat, never a
-   hang. A forced opening double needs no decision, so it comes
-   faster, not slower. Draws step every 250ms. */
-function cpuThinkMs(forced){
-  return forced?Math.round(340+Math.random()*180)
-               :Math.round(540+Math.random()*320);
+/* Computer pace (council + Farouk): a deliberate human beat in
+   every mode, including 2 humans + 1 computer, so everyone can
+   see what the computer played. Three computers in a row take
+   about 4.5 seconds total and stay under a 6 second burst. */
+const CPU_DELAY_MS={normal:[1300,1800],first:[1500,1900],
+  opening:[1600,2100],forced:[1000,1300],draw:[900,1100],
+  pass:[1000,1300]};
+function cpuDelayMs(kind){
+  const r=CPU_DELAY_MS[kind]||CPU_DELAY_MS.normal;
+  return Math.round(r[0]+Math.random()*(r[1]-r[0]));
 }
+function cpuThinkMs(forced,kind){
+  return cpuDelayMs(kind||(forced?"opening":"normal"));
+}
+function cpuTurnDelayMs(st,seat,multiplayer,firstAfterHuman){
+  if(st.forced||!st.chain.length) return cpuDelayMs("opening");
+  const moves=multiplayer?mpLegal(st,seat):legalMoves(st,seat);
+  const tiles=new Set(moves.map(m=>m.idx)).size;
+  if(tiles===1) return cpuDelayMs("forced");
+  if(!moves.length) return cpuDelayMs(st.boneyard.length?"draw":"pass");
+  return cpuDelayMs(firstAfterHuman?"first":"normal");
+}
+function cpuWatchdogMs(delay){ return Math.max(2400,delay+900); }
 function afterHumanAction(){
   syncGameGlobals(); render();
   if(G.phase==="playing"&&G.turn===0&&!legalMoves(G,0).length&&!G.boneyard.length){
@@ -1895,9 +1915,10 @@ function afterHumanAction(){
       if(passState(G,0)){ playSound("pass"); afterHumanAction(); } },1200); return; }
   if(G.phase!=="playing") return; // end banner plays the win sound once
   if(G.turn===1){ const tok=gameToken, sig=G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length;
-    setTimeout(()=>cpuTurn(tok),cpuThinkMs(!!G.forced));
+    const delay=cpuTurnDelayMs(G,1,false,true);
+    setTimeout(()=>cpuTurn(tok),delay);
     setTimeout(()=>{ if(G&&tok===gameToken&&mode==="cpu"&&G.phase==="playing"&&G.turn===1&&
-      sig===G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length) cpuTurn(tok); },1700); }
+      sig===G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length) cpuTurn(tok); },cpuWatchdogMs(delay)); }
 }
 function humanPlay(idx,side){
   if(!G||G.turn!==0) return false;
@@ -1917,7 +1938,7 @@ function cpuTurn(token){
       return;
     }
     if(G.boneyard.length){ drawState(G,1); playSound("draw");
-      syncGameGlobals(); render(); setTimeout(step,250); return; }
+      syncGameGlobals(); render(); setTimeout(step,cpuDelayMs("draw")); return; }
     passState(G,1); playSound("pass");
     afterHumanAction(); // human auto-pass / next step, never a hang
   };
@@ -1949,9 +1970,10 @@ function proceedAfterDeal(){
       if(passState(G,0)){ playSound("pass"); afterHumanAction(); } },1200); return; }
   if(G.phase==="playing"&&G.turn===1){
     const sig=G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length;
-    setTimeout(()=>cpuTurn(token),cpuThinkMs(!!G.forced));
+    const delay=cpuTurnDelayMs(G,1,false,false);
+    setTimeout(()=>cpuTurn(token),delay);
     setTimeout(()=>{ if(G&&token===gameToken&&mode==="cpu"&&G.phase==="playing"&&G.turn===1&&
-      sig===G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length) cpuTurn(token); },1700); }
+      sig===G.chain.length+"/"+G.boneyard.length+"/"+G.hands[1].length) cpuTurn(token); },cpuWatchdogMs(delay)); }
 }
 function startGameRound(openerMode){
   gameToken++;
@@ -2385,10 +2407,16 @@ function mpProceed(){
     (!(typeof F4T!=="undefined"&&F4T.active)&&MP.turn!==0));
   if(MP.phase==="playing"&&turnAi&&!guestF4T){
     const rev=MP.revision,seat=MP.turn;
-    setTimeout(()=>mpAiTurn(token),cpuThinkMs(!!MP.forced));
-    /* Watchdog: if the AI timer was ever lost, the turn still moves. */
+    const prevSeat=MP.lastEvent?MP.lastEvent.seat:null;
+    const prev=prevSeat===null?null:MP.players[prevSeat];
+    const prevAi=!!prev&&(prev.ai||
+      (!(typeof F4T!=="undefined"&&F4T.active)&&prevSeat!==0));
+    const delay=cpuTurnDelayMs(MP,seat,true,!!prev&&!prevAi);
+    setTimeout(()=>mpAiTurn(token),delay);
+    /* Watchdog: only if the AI timer was lost. Revision/turn guards
+       stop it double-triggering after a play, draw or pass. */
     setTimeout(()=>{ if(MP&&token===mpToken&&MP.phase==="playing"&&
-      MP.turn===seat&&MP.revision===rev&&MP.players[seat].ai) mpAiTurn(token); },1700); }
+      MP.turn===seat&&MP.revision===rev&&turnAi) mpAiTurn(token); },cpuWatchdogMs(delay)); }
 }
 function mpAiTurn(token){
   if(!MP||token!==mpToken||MP.phase!=="playing"||(MP.turn===0&&!MP.players[0].ai)) return;
@@ -2400,7 +2428,7 @@ function mpAiTurn(token){
     }
   else if(MP.boneyard.length){ mpDraw(MP,seat); playSound("draw");
     mpSyncGlobals(); render();
-    setTimeout(()=>mpAiTurn(token),250); return; }
+    setTimeout(()=>mpAiTurn(token),cpuDelayMs("draw")); return; }
   else { mpPass(MP,seat); playSound("pass");
     }
   mpProceed();
