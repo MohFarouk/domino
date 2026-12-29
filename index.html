@@ -3009,6 +3009,21 @@ function mpDeal(st,rng){
   return st;
 }
 function mpStartRound(st,rng,openerMode){
+  /* A leaver seat released only for the round-end window closes
+     again if nobody took it before this deal, so nobody inherits
+     the computer's fresh hand mid-round. Initial AI placeholders
+     and voluntary role-switch seats carry no boundary flag and
+     keep their existing open-seat behaviour. */
+  st.players.forEach(p=>{
+    if(p.boundaryOpenSeat&&p.ai&&!p.participantId){
+      p.openSeat=false; p.pendingOpenSeat=true;
+      p.boundaryOpenSeat=false;
+    }
+  });
+  if(st.promotion&&st.players[st.promotion.seat]&&
+     st.players[st.promotion.seat].pendingOpenSeat)
+    st.promotion=null; /* waiting choice survives; request reopens
+                          at the next round boundary */
   st.openerMode=openerMode; st.round++; return mpDeal(st,rng);
 }
 function mpResolveRedeal(st,accept,rng){
@@ -3045,6 +3060,16 @@ function mpEndRound(st,winnerSeat,kind){
     left:st.hands.map(handPips),
     rule:st.cfg.teams?st.teamBlockRule:null};
   st.phase=(winner!==null&&st.scores[winner]>=101)?"matchEnd":"roundEnd";
+  /* Round boundary: a leaver seat the computer finished becomes
+     joinable only now, before the next deal. Until this point it
+     was pendingOpenSeat, so no viewer/admin could take over the
+     abandoned hand mid-round. */
+  st.players.forEach(p=>{
+    if(p.pendingOpenSeat){
+      p.pendingOpenSeat=false; p.openSeat=true;
+      p.boundaryOpenSeat=true;
+    }
+  });
   st.revision++;
 }
 /* Blocked قفلة resolution. Non-team: lowest hand, tie = 0.
@@ -3117,7 +3142,10 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
     forced:(isPlayer&&recipient.seat===st.turn)?st.forced:null,
     boneyardCount:st.boneyard.length,
     players:st.players.map((p,i)=>({name:p.name,seat:p.seat,team:p.team,
-      role:p.role,vacant:p.vacant,openSeat:!!p.openSeat,participantId:p.participantId||null,
+      role:p.role,vacant:p.vacant,openSeat:!!p.openSeat,
+      pendingOpenSeat:!!p.pendingOpenSeat,
+      boundaryOpenSeat:!!p.boundaryOpenSeat,
+      participantId:p.participantId||null,
       ai:!!p.ai,count:st.hands[i]?st.hands[i].length:0})),
     viewers:st.viewers.map(v=>({name:v.name,role:"viewer",
       participantId:v.participantId||v.id||null})),
@@ -3138,8 +3166,12 @@ function mpProject(st,recipient){ // recipient: {role:"player",seat} | {role:"vi
       ?st.hands.map(h=>(h||[]).map(t=>t.slice())):null
   };
 }
-/* Viewer promotion: vacant seat + request + approval of ALL
-   remaining playing players. Viewer inherits seat/team/hand. */
+/* Viewer promotion: OPEN seat + request + approval of ALL
+   remaining playing players. A vacant grace seat and a pending
+   leaver seat are deliberately not joinable: the first may still
+   be reclaimed by its owner, the second opens only at the round
+   boundary. Viewer inherits seat/team and, for a boundary seat,
+   joins before the next deal rather than taking a live hand. */
 function mpVacate(st,seat){
   if(!st.players[seat]) return false;
   st.players[seat].vacant=true; st.revision++; return true;
@@ -3147,7 +3179,7 @@ function mpVacate(st,seat){
 function mpRequestPromotion(st,viewerId,seat){
   const v=st.viewers.find(x=>x.id===viewerId);
   const target=st.players[seat];
-  if(!v||!target||!(target.vacant||target.openSeat)||st.promotion) return false;
+  if(!v||!target||!target.openSeat||st.promotion) return false;
   st.promotion={viewerId,seat,approvals:new Set()}; st.revision++;
   /* No seated human left to approve (AI stand-ins do not vote):
      the switch completes at once instead of waiting forever. */
@@ -3157,6 +3189,10 @@ function mpRequestPromotion(st,viewerId,seat){
 }
 function mpApprovePromotion(st,seat,auto){
   const pr=st.promotion; if(!pr) return false;
+  const target=st.players[pr.seat];
+  if(!target||!target.openSeat||!st.viewers.some(v=>v.id===pr.viewerId)){
+    st.promotion=null; st.revision++; return false;
+  }
   const pl=st.players[seat];
   /* auto = nobody seated can approve; the seat argument is the
      target seat itself, so approver checks must not reject it. */
@@ -3170,7 +3206,8 @@ function mpApprovePromotion(st,seat,auto){
     const v=st.viewers.splice(vi,1)[0];
     st.players[pr.seat]={id:v.id,participantId:v.participantId||v.id,
       name:v.name,seat:pr.seat,role:"player",ai:false,
-      vacant:false,openSeat:false,team:st.cfg.teams?mpTeamOf(pr.seat):null};
+      vacant:false,openSeat:false,pendingOpenSeat:false,
+      boundaryOpenSeat:false,team:st.cfg.teams?mpTeamOf(pr.seat):null};
     st.promotion=null; st.revision++;
     return "promoted";
   }
@@ -3253,6 +3290,14 @@ function mpMessage(){
   return "";
 }
 function mpProceed(){
+  /* At the round boundary the owner immediately offers a released
+     leaver seat to a waiting player-choice viewer (approval still
+     required). Doing it before render/broadcast means the request
+     travels with the round-end state, not a later resync. */
+  if(MP&&(MP.phase==="roundEnd"||MP.phase==="matchEnd")&&
+     typeof F4T!=="undefined"&&F4T.active&&F4T.owner&&
+     typeof f4tMaybeWaitingPlayer==="function")
+    f4tMaybeWaitingPlayer();
   mpSyncGlobals(); render();
   /* Only the OWNER device (or a local simulation) executes AI,
      auto-pass and AI redeal. A guest running them locally plays
@@ -5243,6 +5288,7 @@ function f4tOwnerStart(modeKey,opts){
     p.participantId=part?part.id:null;
     p.ai=!part; p.vacant=false;
     p.openSeat=!part; /* AI placeholder: a late human can take it */
+    p.pendingOpenSeat=false; p.boundaryOpenSeat=false;
     p.name=part?"P"+(seat+1):"AI";
   });
   const seatedIds=new Set(ordered.slice(0,cfg.players).map(p=>p.id));
@@ -5373,7 +5419,7 @@ function f4tOpenRoleSwitch(){
   const target=role==="viewer"?"player":"viewer";
   F4T.pendingRole=target;
   const ar=lang==="ar";
-  const openSeat=MP?MP.players.some(p=>p.vacant||p.openSeat):false;
+  const openSeat=MP?MP.players.some(p=>p.openSeat):false;
   const title=document.getElementById("roleSwitchTitle");
   const text=document.getElementById("roleSwitchText");
   title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
@@ -5411,13 +5457,18 @@ function f4tEnsureViewer(id){
 }
 function f4tMaybeWaitingPlayer(){
   if(!MP||MP.promotion) return false;
-  const seat=MP.players.findIndex(p=>p.vacant||p.openSeat);
+  /* Only a truly open seat is offered. Vacant grace seats and
+     pending leaver seats stay reserved until return/boundary. */
+  const seat=MP.players.findIndex(p=>p.openSeat);
   if(seat<0) return false;
   const waiting=f4tAllParticipants().find(p=>f4tChoiceOf(p.id)==="player"&&
     !MP.players.some(pl=>pl.participantId===p.id));
   if(!waiting) return false;
   f4tEnsureViewer(waiting.id);
-  return mpRequestPromotion(MP,waiting.id,seat);
+  const r=mpRequestPromotion(MP,waiting.id,seat);
+  if(r==="promoted"&&MP.players[seat]&&
+     MP.players[seat].participantId===F4T.me.id) f4tSyncOwnerSeat();
+  return r;
 }
 function f4tOwnerRoleSwitch(id,target){
   if(!F4T.owner||(target!=="player"&&target!=="viewer")) return false;
@@ -5429,7 +5480,8 @@ function f4tOwnerRoleSwitch(id,target){
     const seat=MP.players.findIndex(p=>p.participantId===id);
     if(seat>=0){
       MP.players[seat]={...MP.players[seat],participantId:null,ai:true,
-        vacant:false,openSeat:true,name:"AI"};
+        vacant:false,openSeat:true,pendingOpenSeat:false,
+        boundaryOpenSeat:false,name:"AI"};
     }
     if(MP.promotion&&MP.promotion.viewerId===id) MP.promotion=null;
     f4tEnsureViewer(id);
@@ -5451,7 +5503,7 @@ function f4tOwnerRoleSwitch(id,target){
   if(MP.promotion&&MP.promotion.viewerId===id){
     MP.revision++; render(); f4tBroadcast(); return "pending";
   }
-  const seat=MP.players.findIndex(p=>p.vacant||p.openSeat);
+  const seat=MP.players.findIndex(p=>p.openSeat);
   if(seat<0){ MP.revision++; render(); f4tBroadcast();
     f4tRenderStatus(); return "waiting"; }
   const r=mpRequestPromotion(MP,id,seat);
@@ -5539,13 +5591,14 @@ function f4tAdminRole(targetId,choice,actor){
     if(targetId===F4T.me.id) F4T.myChoice="player";
     f4tRenderStatus(); return "player"; }
   if(MP.players.some(pl=>pl.participantId===targetId)) return "player";
-  const seat=MP.players.findIndex(pl=>pl.vacant||pl.openSeat);
+  const seat=MP.players.findIndex(pl=>pl.openSeat);
   F4T.choices[targetId]="player";
   if(seat<0){ MP.revision++; render(); f4tBroadcast(); return "waiting"; }
   MP.viewers=MP.viewers.filter(v=>v.participantId!==targetId);
   if(MP.promotion&&MP.promotion.viewerId===targetId) MP.promotion=null;
   MP.players[seat]={...MP.players[seat],participantId:targetId,ai:false,
-    vacant:false,openSeat:false,name:"P"+(seat+1)};
+    vacant:false,openSeat:false,pendingOpenSeat:false,
+    boundaryOpenSeat:false,name:"P"+(seat+1)};
   if(targetId===F4T.me.id) f4tSyncOwnerSeat();
   f4tEnsureController(); F4T.lobbySig=""; MP.revision++;
   mpProceed(); return "player";
@@ -5852,6 +5905,8 @@ function f4tParticipantsChanged(next){
       if(part.id===F4T.me.id||prev.has(part.id)) continue;
       const back=MP.players.find(p=>p.participantId===part.id);
       if(back){ back.vacant=false; back.ai=false;
+        back.openSeat=false; back.pendingOpenSeat=false;
+        back.boundaryOpenSeat=false;
         clearTimeout(F4T.graceTimers[part.id]); }
       else if(!MP.viewers.some(v=>v.participantId===part.id))
         MP.viewers.push({id:part.id,participantId:part.id,
@@ -5871,11 +5926,18 @@ function f4tParticipantsChanged(next){
              participantId kept their Free4Talk profile iframe in
              the seat plate and score row while the computer played
              under their name. participantId:null makes both render
-             the computer name; openSeat lets a viewer request the
-             seat (players' approval), exactly like role-switch. */
+             the computer name. Joinability is boundary-only: if
+             the round already ended the seat opens now; mid-round
+             it stays pendingOpenSeat while the computer finishes
+             the hand under the normal domino rules (play/draw/
+             pass), and mpEndRound releases it before the next
+             deal. Nobody inherits the abandoned live hand. */
+          const boundary=MP.phase==="roundEnd"||MP.phase==="matchEnd";
           MP.players[seat]={...MP.players[seat],participantId:null,
-            vacant:false,openSeat:true,ai:true,name:"AI"};
+            vacant:false,openSeat:boundary,pendingOpenSeat:!boundary,
+            boundaryOpenSeat:boundary,ai:true,name:"AI"};
           MP.revision++; f4tEnsureController();
+          if(MP.phase==="vote") f4tAiVote();
           f4tMaybeWaitingPlayer(); mpProceed();
         },60000);
       }else{
