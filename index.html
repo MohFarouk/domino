@@ -5860,15 +5860,24 @@ function f4tParticipantsChanged(next){
     for(const part of prev.values()){
       if(now.has(part.id)||part.id===F4T.me.id) continue;
       const seat=MP.players.findIndex(p=>p.participantId===part.id);
-      if(seat>=0){ // grace period, then AI stand-in
+      if(seat>=0){ // 60s grace to return, then AI stand-in
         MP.players[seat].vacant=true; MP.revision++;
         clearTimeout(F4T.graceTimers[part.id]);
         F4T.graceTimers[part.id]=setTimeout(()=>{
+          delete F4T.graceTimers[part.id];
           if(!MP||!MP.players[seat].vacant||
              MP.players[seat].participantId!==part.id) return;
-          MP.players[seat].vacant=false; MP.players[seat].ai=true;
-          MP.players[seat].name="AI"; MP.revision++; mpProceed();
-        },30000);
+          /* Detach the leaver identity with the name: keeping
+             participantId kept their Free4Talk profile iframe in
+             the seat plate and score row while the computer played
+             under their name. participantId:null makes both render
+             the computer name; openSeat lets a viewer request the
+             seat (players' approval), exactly like role-switch. */
+          MP.players[seat]={...MP.players[seat],participantId:null,
+            vacant:false,openSeat:true,ai:true,name:"AI"};
+          MP.revision++; f4tEnsureController();
+          f4tMaybeWaitingPlayer(); mpProceed();
+        },60000);
       }else{
         MP.viewers=MP.viewers.filter(v=>v.participantId!==part.id);
         if(MP.promotion&&MP.promotion.viewerId===part.id) MP.promotion=null;
