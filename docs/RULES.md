@@ -40,3 +40,11 @@ Two players is the default mode in a Free4Talk room. Solo play remains available
 Numbers: **أَبْيَض، يِك، دُو، سِه، جِهَار، بِيش، شِيش**
 
 Doubles: **بَلَاطَة 0-0، هَبِيك 1-1، دُوبَارَة 2-2، دُوسَة 3-3، دُرجي 4-4، دَبْش 5-5، دُش 6-6**
+
+## Leaving, computer stand-in and seats
+
+- If a player leaves during a match, a 60-second grace period starts only after they have left. It does not run while they are still present.
+- During the grace period a computer stand-in plays the seat. The seat is shown as a computer stand-in, not under the leaver's name, so it is always clear who is actually playing.
+- The seat opens to another player only at a round boundary. A seat never changes hands in the middle of a round.
+- Lobby buttons that set up the game (mode, number of players, computer level, start and similar controls) respond only to the controller. Other players and spectators cannot change the setup.
+- At the end of a round and at the end of the match, an end card shows the result, the score lines and the round, with the button for the next step and a note when the next round starts automatically.
