@@ -4,7 +4,7 @@
 
 Domino is a free, non-commercial Egyptian classic domino game built as a Free4Talk External App. It opens ready for two players, with solo play against the computer, three-player games, and four-player team games also available.
 
-> **Status:** implemented and playable in Free4Talk Developer Mode; not yet submitted to or approved for the Free4Talk App Store. A standalone room-code version is planned, not implemented. See [Roadmap](docs/ROADMAP.md) and [Testing](docs/TESTING.md) for what has and has not been verified.
+> **Status:** implemented and playable in Free4Talk Developer Mode; not yet submitted to or approved for the Free4Talk App Store. A standalone room-code version, [Domino Rooms](https://github.com/MohFarouk/domino-rooms), is also available at https://domino.mohfarouk.workers.dev/. See [Roadmap](docs/ROADMAP.md) and [Testing](docs/TESTING.md) for what has and has not been verified.
 
 **Play:** https://mohfarouk.github.io/domino/
 
@@ -24,7 +24,7 @@ Domino is a free, non-commercial Egyptian classic domino game built as a Free4Ta
 - Three computer levels: **مبتدئ / Beginner**, **لاعب قهوة / Café Player**, and **أسطى القهوة / Ahwa Master**
 - Deliberate computer pacing so every move is easy to follow
 - Synthesized table sounds with a mute control
-- Responsive layout for desktop, mobile, narrow screens, and Free4Talk room sizes
+- Responsive layout for desktop, mobile, narrow screens, and Free4Talk room sizes; on phones the whole table fits one screen with no page scroll while dragging a tile. Lobby controls (mode, players, computer level, start and similar buttons) respond only to the controller, so other players and spectators cannot change the setup. If a player leaves during a match, a 60-second grace period starts only after they have left; a computer stand-in plays their seat in the meantime and is shown as a stand-in, not under the leaver's name. The leaver's seat opens to another player only at a round boundary, never in the middle of a round. End-of-round and end-of-match card showing the result, score lines and round, with the next step button and a note when the next round starts automatically
 
 ![Domino on a mobile-sized screen](docs/screenshots/game-mobile.png)
 
