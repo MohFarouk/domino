@@ -1774,6 +1774,54 @@
       width:min(58px,calc(26vw - 42px));min-width:0;
       max-width:min(58px,calc(26vw - 42px))}
   }
+
+  /* Clean name plates and flexible teams (2026-12-29): profile
+     names are centered inside one consistent brass-brown plate.
+     Free4Talk never sends name text to the app, so the official
+     profile frame remains; fixed context widths plus centered
+     ellipsis keep short and long names tidy in RTL and LTR. */
+  .f4t-name{border-radius:10px;border-color:rgba(176,141,87,.72);
+    background:linear-gradient(180deg,#3a2c1c,#241a10);
+    box-shadow:inset 0 1px 0 rgba(255,235,200,.14),0 1px 4px rgba(0,0,0,.28)}
+  .manage-card{width:min(460px,100%)}
+  .manage-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;column-gap:8px;row-gap:6px}
+  .manage-row>.f4t-avatar{width:28px;height:28px}
+  .manage-row>.f4t-name{width:100%;height:30px;min-width:0}
+  .manage-row>.manage-badge{justify-self:end}
+  .manage-row>.manage-badge~.manage-badge{grid-column:2;justify-self:start}
+  .manage-row>button{grid-column:3;justify-self:end;margin-inline-start:0}
+  .manage-row>.manage-confirm{grid-column:1/-1}
+  .manage-row.team-panel{display:block}
+  .team-hint{text-align:center;color:#d8c9a8;font-size:13px;line-height:1.6;margin:-2px 0 10px}
+  .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .team-card{border:1px solid rgba(212,175,55,.38);border-radius:13px;
+    padding:9px;background:rgba(255,233,168,.06);min-width:0}
+  .team-card h4{margin:0 0 8px;text-align:center;color:#ffe9a8;font-size:16px}
+  .manage-card .team-player{display:block;width:100%;min-height:42px;
+    padding:5px;margin:0 0 7px;border-radius:12px;background:rgba(0,0,0,.2)}
+  .manage-card .team-player:last-child{margin-bottom:0}
+  .manage-card .team-player.selected{outline:2px solid #e9c46a;
+    background:rgba(176,141,87,.28);box-shadow:0 0 0 3px rgba(233,196,106,.16)}
+  .team-player .f4t-name{display:block;width:100%;height:30px;pointer-events:none}
+  .dock .me-text{display:grid;gap:2px;justify-items:center}
+  .dock .me b{display:flex;align-items:center;gap:6px}
+  body .dock .me .f4t-name{width:118px;height:24px;flex:none}
+  #mecount{text-align:center;color:#d8c9a8}
+  .end-card .end-score-line{display:grid;grid-template-columns:minmax(0,1fr) 44px;
+    align-items:center;gap:14px}
+  .end-score-line .who{display:flex;align-items:center;gap:6px;min-width:0;width:100%}
+  .end-card .end-score-line .f4t-name{flex:1 1 auto;width:auto;min-width:0;
+    max-width:230px;height:30px}
+  .end-card h2 .f4t-name{width:min(220px,72vw);height:30px}
+  @media (max-width:420px){
+    .team-grid{gap:7px}.team-card{padding:7px}
+    .manage-row{grid-template-columns:auto minmax(0,1fr)}
+    .manage-row>.manage-badge,.manage-row>button{grid-column:2;justify-self:start}
+    .manage-row>.manage-badge~.manage-badge{grid-column:2}
+    body .dock .me .f4t-name{width:104px}
+    .end-card .end-score-line{grid-template-columns:minmax(0,1fr) 36px;gap:9px}
+  }
 </style>
 </head>
 <body>
@@ -5019,7 +5067,7 @@ const F4T_ORIGIN="https://www.free4talk.com";
 const F4T={active:false,embedded:window.parent!==window,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],teamPickId:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
 function f4tPost(msg){
   if(F4T.embedded) window.parent.postMessage(msg,F4T_ORIGIN);
 }
@@ -5139,7 +5187,7 @@ function f4tProfileFrame(id,type,cls){
   f.loading="eager"; f.setAttribute("scrolling","no");
   f.src=F4T_ORIGIN+"/external-app-client.html?type="+type+
     "&id="+encodeURIComponent(String(id))+
-    (type==="name"?"&fontSize=12px&fontWeight=bold&color=%231a1208&textAlign=left"+
+    (type==="name"?"&fontSize=12px&fontWeight=bold&color=%231a1208&textAlign=center"+
       "&backgroundColor=%23f3e9d2&background=%23f3e9d2&width=100%25&height=18px&overflow=hidden&whiteSpace=nowrap"+
       "&textOverflow=ellipsis":"&width=18px&height=18px&overflow=hidden");
   if(type!=="name") return f;
@@ -5756,26 +5804,36 @@ function f4tRenderManage(){
     const panel=document.createElement("div"); panel.className="manage-row team-panel";
     const title=document.createElement("div"); title.className="team-title";
     title.textContent=ar?"ترتيب الفرق قبل الماتش":"Teams before the match"; panel.appendChild(title);
+    const hint=document.createElement("div"); hint.className="team-hint";
+    hint.textContent=ar?"دوس على لاعب وبعدين لاعب تاني عشان تبدل أماكنهم وتعمل أي فريقين."
+      :"Tap one player, then another, to swap them and make any two teams.";
+    panel.appendChild(hint);
+    const grid=document.createElement("div"); grid.className="team-grid";
+    if(!ids.includes(F4T.teamPickId)) F4T.teamPickId=null;
     [0,1].forEach(team=>{
-      const line=document.createElement("div"); line.className="team-line";
-      const label=document.createElement("span");
-      label.textContent=ar?(team?"الفريق التاني:":"الفريق الأول:"):(team?"Team 2:":"Team 1:");
-      line.appendChild(label);
-      [team,team+2].forEach((seat,i)=>{
+      const card=document.createElement("div"); card.className="team-card";
+      const label=document.createElement("h4");
+      label.textContent=ar?(team?"الفريق التاني":"الفريق الأول"):(team?"Team 2":"Team 1");
+      card.appendChild(label);
+      [team,team+2].forEach(seat=>{
         if(ids[seat]==null) return;
-        if(i){ const plus=document.createElement("span"); plus.textContent="+"; line.appendChild(plus); }
-        line.appendChild(f4tProfileFrame(ids[seat],"name","f4t-name"));
+        const id=ids[seat], pick=document.createElement("button");
+        pick.type="button"; pick.className="team-player"+(F4T.teamPickId===id?" selected":"");
+        pick.setAttribute("aria-pressed",F4T.teamPickId===id?"true":"false");
+        pick.appendChild(f4tProfileFrame(id,"name","f4t-name"));
+        pick.addEventListener("click",()=>{
+          if(!F4T.teamPickId||F4T.teamPickId===id){
+            F4T.teamPickId=F4T.teamPickId===id?null:id; f4tRenderManage(); return;
+          }
+          const aId=F4T.teamPickId; F4T.teamPickId=null;
+          if(F4T.owner) f4tTeamSwap(aId,id);
+          else { f4tIntent("teamSwap",{aId,bId:id}); f4tRenderManage(); }
+        });
+        card.appendChild(pick);
       });
-      panel.appendChild(line);
+      grid.appendChild(card);
     });
-    if(ids.length===4){
-      const sw=document.createElement("button"); sw.className="team-swap";
-      sw.textContent=ar?"بدّل الفرق":"Swap teams";
-      sw.addEventListener("click",()=>{
-        if(F4T.owner) f4tTeamSwap(ids[1],ids[2]);
-        else f4tIntent("teamSwap",{aId:ids[1],bId:ids[2]}); });
-      panel.appendChild(sw);
-    }
+    panel.appendChild(grid);
     list.appendChild(panel);
   }
   roster.forEach(row=>{
