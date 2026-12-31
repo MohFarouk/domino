@@ -102,6 +102,8 @@
   .join-overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
     background:rgba(12,16,13,.55);backdrop-filter:blur(3px)}
   .join-overlay.open{display:flex}
+  #modeConfirmOverlay{z-index:70} /* above end banner (65): a confirmation must never open hidden */
+  #modeConfirmDiff{justify-content:center;margin-top:12px;flex-wrap:wrap}
 
   /* ---------- tiles: one locked 2:1 geometry, 3 planes, light top-left ---------- */
   .tile{position:relative;flex:0 0 auto;min-width:12px;
@@ -695,7 +697,7 @@
     border:1px solid rgba(201,168,106,.08);
     background:radial-gradient(circle,rgba(201,168,106,.055) 0%,transparent 62%)}
   .score-names{display:inline-flex;align-items:center;gap:2px;overflow:visible}
-  /* Chic type everywhere (Farouk style): Amiri Arabic, Georgia English. No external fonts. */
+  /* Chic type everywhere (Farouk / Claude style): Amiri Arabic, Georgia English. No external fonts. */
   html[dir=rtl] body,html[dir=rtl] button,html[dir=rtl] input,html[dir=rtl] select,html[dir=rtl] textarea{
     font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',Georgia,serif}
   html[dir=ltr] body,html[dir=ltr] button,html[dir=ltr] input,html[dir=ltr] select,html[dir=ltr] textarea{
@@ -1991,6 +1993,12 @@
   <div class="redeal-card">
     <div class="redeal-ar" id="modeConfirmTitle" dir="rtl" lang="ar"></div>
     <div class="role-switch-text" id="modeConfirmText"></div>
+    <div class="difficulty" id="modeConfirmDiff" role="group" aria-label="مستوى الكمبيوتر" style="display:none">
+      <span id="modeConfirmDiffLabel">مستوى الكمبيوتر</span>
+      <button type="button" data-confirm-diff="easy">مبتدئ</button>
+      <button type="button" data-confirm-diff="medium">لاعب قهوة</button>
+      <button type="button" data-confirm-diff="hard">أسطى القهوة</button>
+    </div>
     <div class="redeal-btns">
       <button class="redeal-yes" id="modeConfirmYes"></button>
       <button class="redeal-no" id="modeConfirmNo"></button>
@@ -2355,6 +2363,10 @@ function applyLanguage(updateGame=true){
   const dl=document.getElementById("diffLabel"); if(dl) dl.textContent=L.diffLabel;
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>{
     b.textContent=L.diff[b.dataset.diff];});
+  const cdl=document.getElementById("modeConfirmDiffLabel");
+  if(cdl) cdl.textContent=L.diffLabel;
+  document.querySelectorAll("[data-confirm-diff]").forEach(b=>{
+    b.textContent=L.diff[b.dataset.confirmDiff];});
   document.getElementById("langOverlay").classList.toggle("open",langChoicePending);
   const toast=document.getElementById("roleToast");
   if(toast){ toast.classList.remove("open"); toast.textContent=""; }
@@ -2572,11 +2584,11 @@ function refreshDifficultyLock(){
   });
   return locked;
 }
-function setDifficulty(d,announce=true){
+function setDifficulty(d,announce=true,force=false,persist=true){
   if(d!=="easy"&&d!=="medium"&&d!=="hard") return false;
-  if(difficultyLocked()){ refreshDifficultyLock(); return false; }
+  if(!force&&difficultyLocked()){ refreshDifficultyLock(); return false; }
   difficulty=d;
-  try{localStorage.setItem(DIFF_KEY,d);}catch(e){}
+  if(persist) try{localStorage.setItem(DIFF_KEY,d);}catch(e){}
   document.querySelectorAll("#difficulty [data-diff]").forEach(b=>
     b.classList.toggle("on",b.dataset.diff===d));
   refreshDifficultyLock();
@@ -2623,7 +2635,7 @@ forwardHintButton(document.getElementById("commentary"));
    after round 1 the game must never just stop). The banner shows
    who took the round, the points, the score and the round number,
    with a clear next-round button and an auto-deal countdown. */
-let END_AUTO_MS=5000, END_REVEAL_MS=3400, endAnnouncedKey="", endAutoTimer=0, endRevealTimer=0, endShowNow=null;
+let END_AUTO_MS=10000, END_REVEAL_MS=3400, endAnnouncedKey="", endAutoTimer=0, endRevealTimer=0, endShowNow=null;
 function endInfo(){
   const ar=lang==="ar";
   if(G&&(G.phase==="roundEnd"||G.phase==="matchEnd")){
@@ -2658,7 +2670,12 @@ function endInfo(){
            :(ar?`${r.kind==="blocked"?"قفلة، ":""}${winnerName} كسب الجولة \u2066+${r.pts}\u2069`
                 :`${r.kind==="blocked"?"Blocked, ":""}${winnerName} won the round +${r.pts}`);
     const pts="";
-    const guest=typeof F4T!=="undefined"&&F4T.active&&!F4T.owner;
+    const inRoom=typeof F4T!=="undefined"&&F4T.active;
+    const canStart=!inRoom||f4tIsController();
+    const guest=!canStart;
+    const waiting=guest?(match
+      ?(ar?"مستني المتحكم يبدأ ماتش جديد":"Waiting for the controller to start a new match")
+      :(ar?"مستني المتحكم يبدأ الجولة الجديدة":"Waiting for the controller to start the next round")):"";
     return {key:`MP-${MP.round}-${MP.phase}-${MP.scores.join("-")}`,match,mine,
       title,pts,score:(MP.cfg.teams?[[0,2],[1,3]]:MP.players.map((_,i)=>[i])).map((seats,i)=>({seats,
         label:seats.map(x=>displayName(MP.players[x].name,x)).join(teamJoin()),points:MP.scores[i]})),
@@ -2669,7 +2686,7 @@ function endInfo(){
         return [prefix,{seats},suffix];})(),
       round:match?(ar?`الماتش خلص في ${MP.round} جولة`:`Match finished in ${MP.round} rounds`):(ar?`الجولة ${MP.round}`:`Round ${MP.round}`),
       btn:match?(ar?"ماتش جديد":"New match"):(ar?"جولة جديدة":"New round"),
-      btnAttr:"data-mp",btnVal:match?"newmatch":"nextround",guest};
+      btnAttr:"data-mp",btnVal:match?"newmatch":"nextround",guest,waiting};
   }
   return null;
 }
@@ -2738,6 +2755,7 @@ function updateEndBanner(){
     if(!now||now.key!==info.key) return;
     clearTimeout(endRevealTimer);
     banner.classList.add("open");
+    if(now.waiting) document.getElementById("endAuto").textContent=now.waiting;
     if(now.match||now.guest) return;
     clearTimeout(endAutoTimer);
     endAutoTimer=setTimeout(()=>{
@@ -2964,17 +2982,41 @@ document.getElementById("redealOverlay").addEventListener("click",e=>{
     gameToken++; resolveRedealState(G,true,null); // then redeal happens
     playSound("draw"); proceedAfterDeal(); },REDEAL_ANNOUNCE_MS);
 });
+let guestPassRetries=0,guestPassTimer=0,guestPassRound=null,guestPassSeat=null;
+function guestPassReset(){ guestPassRetries=0; guestPassRound=null;
+  guestPassSeat=null; clearTimeout(guestPassTimer); }
+function guestPassIntent(){
+  guestPassRound=MP?MP.round:null; guestPassSeat=mpMySeat();
+  f4tIntent("pass",{});
+  clearTimeout(guestPassTimer);
+  guestPassTimer=setTimeout(()=>{
+    const seat=mpMySeat();
+    /* Turn or round moved on: the pass landed (or the table did),
+       so retries reset instead of leaking into the next stuck turn. */
+    if(!MP||MP.round!==guestPassRound||MP.turn!==guestPassSeat||
+       seat!==guestPassSeat){ guestPassReset(); return; }
+    const stillStuck=seat!==null&&MP.phase==="playing"&&
+      !mpLegal(MP,seat).length&&!MP.boneyard.length;
+    if(stillStuck&&guestPassRetries<2){ guestPassRetries++; guestPassIntent(); }
+    else guestPassReset();
+  },900);
+}
 document.getElementById("hint").addEventListener("click",e=>{
   const mb=e.target.closest("[data-mp]");
   if(mb&&MP){
     if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
-      if(mb.dataset.mp==="pass"&&mpMySeat()!==null){ f4tIntent("pass",{}); markOwnSound("pass",mpMySeat()); playSound("pass"); }
+      if(mb.dataset.mp==="pass"&&mpMySeat()!==null){ guestPassRetries=0; guestPassIntent(); /* no sound yet: only the authoritative pass event sounds, after owner mpPass succeeds */ }
+      else if(mb.dataset.mp==="newmatch"&&MP.phase==="matchEnd"&&f4tIsController())
+        mpStartMatch({aiFill:mpFinishedAiFill()});
+      else if(mb.dataset.mp==="nextround"&&MP.phase==="roundEnd"&&f4tIsController())
+        f4tIntent("nextRound",{});
       return; }
     if(mb.dataset.mp==="pass"){ const mySeat=mpMySeat(); if(mySeat!==null&&mpPass(MP,mySeat)){playSound("pass");mpProceed();} }
-    else if(mb.dataset.mp==="nextround"){
+    else if(mb.dataset.mp==="nextround"&&MP.phase==="roundEnd"&&mpCanStartNext()){
       mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
       mpProceed(); }
-    else if(mb.dataset.mp==="newmatch") mpStartMatch();
+    else if(mb.dataset.mp==="newmatch"&&MP.phase==="matchEnd"&&mpCanStartNext())
+      mpStartMatch({aiFill:mpFinishedAiFill()});
     return;
   }
   const b=e.target.closest("[data-game]"); if(!b||!G) return;
@@ -3004,6 +3046,7 @@ document.getElementById("hint").addEventListener("click",e=>{
    - Viewer promotion into a vacant seat only with ALL playing
      players' approval. Standalone room code: 6 digits. */
 let MP=null, mpToken=0;
+let mpPassWatch={key:"",attempts:0,resynced:false};
 const MP_CFG={
   "2p":{players:2,hand:7,teams:false,names:["You","Player 2"]},
   "3p":{players:3,hand:9,teams:false,names:["You","Player 2","Player 3"]},
@@ -3372,12 +3415,22 @@ function mpScoreRows(){
     [displayName(MP.players[1].name,1)+" + "+displayName(MP.players[3].name,3),MP.scores[1]]];
   return MP.players.map((p,i)=>[displayName(p.name,i),MP.scores[i]]);
 }
+function mpFinishedAiFill(){
+  return !!(MP&&MP.players.some(pl=>pl.ai||pl.openSeat));
+}
+function mpCanStartNext(){
+  return !(typeof F4T!=="undefined"&&F4T.active)||f4tIsController();
+}
 function mpMessage(){
   const ar=lang==="ar";
   if(MP.phase==="matchEnd")
-    return `<button data-mp="newmatch">${ar?"ماتش جديد":"New match"}</button>`;
+    return mpCanStartNext()
+      ?`<button data-mp="newmatch">${ar?"ماتش جديد":"New match"}</button>`
+      :`<b>${ar?"مستني المتحكم يبدأ ماتش جديد":"Waiting for the controller to start a new match"}</b>`;
   if(MP.phase==="roundEnd")
-    return `<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`;
+    return mpCanStartNext()
+      ?`<button data-mp="nextround">${ar?"جولة جديدة":"New round"}</button>`
+      :`<b>${ar?"مستني المتحكم يبدأ الجولة الجديدة":"Waiting for the controller to start the next round"}</b>`;
   if(MP.phase==="playing"&&mpMySeat()!==null&&MP.turn===mpMySeat()&&!mpLegal(MP,mpMySeat()).length&&!MP.boneyard.length)
     return `<b>${ar?"معنديش، هيعدي تلقائي":"No move, auto pass"}</b>`;
   return "";
@@ -3424,10 +3477,37 @@ function mpProceed(){
     return; }
   if(MP.phase==="playing"&&!mpLegal(MP,MP.turn).length&&!MP.boneyard.length&&
      !(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner)){
-    const rev=MP.revision,seat=MP.turn;
-    setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="playing"||
-      MP.turn!==seat||MP.revision!==rev) return;
-      if(mpPass(MP,seat)){ playSound("pass"); mpProceed(); } },1200);
+    const seat=MP.turn,round=MP.round;
+    /* No revision guard: an unrelated revision bump (join/leave/
+       roster) must not kill the only pass timer and freeze the
+       round. Token+phase+turn+round still stop a stale timer.
+       A refused mpPass retries at most 3 attempts total for this
+       stuck episode, then ONE resync/broadcast and stop: never an
+       mpProceed loop, never a broadcast storm, no pass sound on
+       a refused pass. */
+    const watchKey=[MP.gameId||"",round,seat,MP.chain.length,MP.passes].join("|");
+    if(mpPassWatch.key!==watchKey)
+      mpPassWatch={key:watchKey,attempts:0,resynced:false};
+    const tryPass=()=>{ if(!MP||token!==mpToken||MP.phase!=="playing"||
+        MP.turn!==seat||MP.round!==round) return; /* stale timer: never touch the current episode counter */
+      /* Key computed at FIRE time, not schedule time: if the table
+         moved into a new stuck episode since scheduling, the
+         attempt counter and resync flag reset for that episode. */
+      const fireKey=[MP.gameId||"",MP.round,seat,MP.chain.length,MP.passes].join("|");
+      if(mpPassWatch.key!==fireKey)
+        mpPassWatch={key:fireKey,attempts:0,resynced:false};
+      if(mpPassWatch.attempts>=3) return; /* capped: already stopped */
+      mpPassWatch.attempts++;
+      if(mpPass(MP,seat)){ mpPassWatch={key:"",attempts:0,resynced:false};
+        playSound("pass"); mpProceed(); return; }
+      /* mpPass refused: no sound. Retry within the cap, else one
+         resync so guests see the authoritative state, then stop. */
+      if(mpPassWatch.attempts<3){ setTimeout(tryPass,900); return; }
+      if(!mpPassWatch.resynced){ mpPassWatch.resynced=true;
+        mpSyncGlobals(); render();
+        if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner) f4tBroadcast(); } };
+    setTimeout(tryPass,1200);
+    setTimeout(tryPass,2500); /* pass watchdog */
     return; }
   const turnAi=MP.players[MP.turn]&&(MP.players[MP.turn].ai||
     (!(typeof F4T!=="undefined"&&F4T.active)&&MP.turn!==0));
@@ -3455,8 +3535,7 @@ function mpAiTurn(token){
   else if(MP.boneyard.length){ mpDraw(MP,seat); playSound("draw");
     mpSyncGlobals(); render();
     setTimeout(()=>mpAiTurn(token),cpuDelayMs("draw")); return; }
-  else { mpPass(MP,seat); playSound("pass");
-    }
+  else if(mpPass(MP,seat)) playSound("pass"); /* no sound if refused */
   mpProceed();
 }
 function mpHumanPlay(idx,side){
@@ -3471,13 +3550,16 @@ function mpHumanPlay(idx,side){
   playSound("place"); if(navigator.vibrate)navigator.vibrate(12);
   mpProceed(); return true;
 }
-function mpStartMatch(){
+function mpStartMatch(opts){
   /* Embedded Free4Talk: NEVER a local simulation, fake votes or
      fake viewers. The owner authoritative path starts the one
      shared game; a guest only sends the start intent. */
   if(BUILD==="free4talk"&&typeof F4T!=="undefined"&&F4T.embedded){
-    if(F4T.owner) return f4tOwnerStart(mode);
-    if(F4T.active) f4tIntent("hostStart",{mode,choice:F4T.myChoice});
+    const aiFill=opts&&"aiFill" in opts?!!opts.aiFill:mpFinishedAiFill();
+    if(F4T.owner) return f4tOwnerStart(mode,{aiFill});
+    if(F4T.active&&f4tIsController())
+      f4tIntent("hostStart",{mode,aiFill,choice:F4T.myChoice,
+        difficulty:mode==="cpu"?difficulty:undefined});
     return false;
   }
   mpToken++;
@@ -4703,7 +4785,9 @@ function startDraw(ev,el){
         const drawnMp=mpDraw(MP,mpMySeat());
         mpProceed(); return; }
       if(G){ const drawn=drawState(G,0);
-        syncGameGlobals(); render(); return; }
+        if(drawn) afterHumanAction(); /* schedules auto-pass if stuck */
+        else { syncGameGlobals(); render(); }
+        return; }
     },400);
   }
   try{el.setPointerCapture(ev.pointerId);}catch(e){}
@@ -4715,7 +4799,59 @@ function startDraw(ev,el){
 }
 
 /* ================= controls ================= */
-let pendingMode=null,pendingAiFill=null;
+let pendingMode=null,pendingAiFill=null,pendingConfirmDiff=null;
+function syncConfirmDiff(){
+  const box=document.getElementById("modeConfirmDiff");
+  if(!box) return;
+  const show=pendingMode==="cpu";
+  box.style.display=show?"flex":"none";
+  if(show&&!pendingConfirmDiff) pendingConfirmDiff=difficulty;
+  box.querySelectorAll("[data-confirm-diff]").forEach(b=>
+    b.classList.toggle("on",b.dataset.confirmDiff===pendingConfirmDiff));
+}
+function cpuPlayerIds(){
+  if(typeof F4T!=="undefined"&&F4T.active){
+    const ids=new Set(f4tAllParticipants()
+      .filter(part=>f4tChoiceOf(part.id)==="player").map(part=>part.id));
+    if(MP) MP.players.forEach(pl=>{
+      if(pl.participantId&&!pl.ai) ids.add(pl.participantId); });
+    return [...ids];
+  }
+  return ["me"];
+}
+/* One cpu gate for mode click, applyMode and owner start.
+   Returns null when Vs Computer may start, else the reason:
+   "multi" = more than one human player, "ownerViewer" = the
+   room owner is a viewer (cpu solo runs on the owner seat). */
+function cpuUnavailableReason(playerIds){
+  const ids=playerIds||cpuPlayerIds();
+  if(ids.length>1) return "multi";
+  if(typeof F4T!=="undefined"&&F4T.active){
+    const ownerId=F4T.owner?F4T.me?.id:F4T.ownerId;
+    const ownerRoster=(F4T.roster||[]).find(r=>String(r.id)===String(ownerId));
+    if(ownerId&&(f4tChoiceOf(ownerId)==="viewer"||ownerRoster?.role==="viewer"))
+      return "ownerViewer";
+  }
+  return null;
+}
+function showCpuUnavailable(reason){
+  pendingMode=null; pendingAiFill=null; pendingConfirmDiff=null;
+  syncConfirmDiff();
+  const ar=lang==="ar";
+  const title=document.getElementById("modeConfirmTitle");
+  const text=document.getElementById("modeConfirmText");
+  title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
+  text.setAttribute("dir",ar?"rtl":"ltr"); text.setAttribute("lang",ar?"ar":"en");
+  title.textContent=ar?"ضد الكمبيوتر مش متاح دلوقتي":"Vs Computer is not available now";
+  text.textContent=reason==="ownerViewer"
+    ?(ar?"صاحب الروم متفرج دلوقتي، ووضع ضد الكمبيوتر بيشتغل على كرسي صاحب الروم. خليه يبقى لاعب الأول، أو كمّل بوضع اللاعبين."
+        :"The room owner is a viewer right now, and Vs Computer runs on the owner's seat. Have the owner switch to player first, or keep a player mode.")
+    :(ar?"في أكتر من لاعب على الطاولة، ووضع ضد الكمبيوتر للاعب واحد بس. كمّل بوضع اللاعبين، أو خلي الباقيين متفرجين الأول."
+        :"More than one player is at the table, and Vs Computer is for one player only. Keep a player mode, or have the others switch to viewers first.");
+  document.getElementById("modeConfirmYes").style.display="none";
+  document.getElementById("modeConfirmNo").textContent=ar?"تمام":"OK";
+  document.getElementById("modeConfirmOverlay").classList.add("open");
+}
 /* AI-fill gate (Farouk): choosing 2/3/4 players must never
    silently start with computers because the participant list
    is still incomplete or someone has not opened the game yet.
@@ -4724,6 +4860,7 @@ let pendingMode=null,pendingAiFill=null;
    Zero human players never starts an AI-only table. */
 function showAiFillConfirm(modeKey,humans,seats){
   pendingAiFill=humans>0?modeKey:null; pendingMode=null;
+  pendingConfirmDiff=null; syncConfirmDiff();
   const ar=lang==="ar";
   const title=document.getElementById("modeConfirmTitle");
   const text=document.getElementById("modeConfirmText");
@@ -4747,18 +4884,23 @@ function showAiFillConfirm(modeKey,humans,seats){
   }
   document.getElementById("modeConfirmOverlay").classList.add("open");
 }
-function applyMode(newMode){
+function applyMode(newMode,chosenDiff){
+  const cpuBlock=newMode==="cpu"?cpuUnavailableReason():null;
+  if(cpuBlock){ showCpuUnavailable(cpuBlock); return false; }
+  if(newMode==="cpu"&&chosenDiff) setDifficulty(chosenDiff,false,true);
   document.body.classList.remove("modes-open");
   mode=newMode;
   document.querySelectorAll("#modes [data-mode]").forEach(x=>
     x.classList.toggle("on",x.dataset.mode===mode));
   if(typeof F4T!=="undefined"&&F4T.active&&!F4T.owner){
     f4tIntent(F4T.lobby?"hostMode":"hostStart",
-      {mode,choice:F4T.myChoice}); return; }
+      {mode,choice:F4T.myChoice,
+       difficulty:mode==="cpu"?difficulty:undefined}); return true; }
   if(typeof F4T!=="undefined"&&F4T.active&&F4T.owner){
-    if(F4T.lobby){ f4tRenderStatus(); return; } /* controller picks, then Start */
-    f4tOwnerStart(mode); return; }
+    if(F4T.lobby){ f4tRenderStatus(); return true; } /* controller picks, then Start */
+    f4tOwnerStart(mode); return true; }
   reset();
+  return true;
 }
 document.getElementById("modes").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||!b.dataset.mode) return;
@@ -4770,8 +4912,12 @@ document.getElementById("modes").addEventListener("click",e=>{
      Picking a mode in the lobby before Start stays one tap. */
   const running=!!(MP||G);
   const inLobby=typeof F4T!=="undefined"&&F4T.active&&F4T.lobby&&!MP;
+  const cpuBlock=newMode==="cpu"?cpuUnavailableReason():null;
+  if(cpuBlock){ showCpuUnavailable(cpuBlock); return; }
   if(!running||inLobby){ applyMode(newMode); return; }
   pendingMode=newMode; pendingAiFill=null;
+  pendingConfirmDiff=newMode==="cpu"?difficulty:null;
+  syncConfirmDiff();
   document.getElementById("modeConfirmYes").style.display="";
   const ar=lang==="ar", L2=I18N[lang];
   const title=document.getElementById("modeConfirmTitle");
@@ -4829,6 +4975,7 @@ function syncRestartUi(){
 function openRestartConfirm(){
   const target=f4tRestartTarget(); if(!target) return;
   pendingRestart=target; pendingMode=null; pendingAiFill=null;
+  pendingConfirmDiff=null; syncConfirmDiff();
   const ar=lang==="ar";
   const title=document.getElementById("modeConfirmTitle");
   const text=document.getElementById("modeConfirmText");
@@ -4876,15 +5023,24 @@ document.getElementById("modeConfirmYes").addEventListener("click",()=>{
     else if(typeof F4T!=="undefined"&&F4T.active)
       f4tIntent("hostStart",{mode:m,aiFill:true,choice:F4T.myChoice});
     return; }
-  if(pendingMode){ const m=pendingMode; pendingMode=null; applyMode(m); } });
+  if(pendingMode){ const m=pendingMode,d=pendingConfirmDiff;
+    pendingMode=null; pendingConfirmDiff=null; syncConfirmDiff();
+    applyMode(m,d); } });
 document.getElementById("modeConfirmNo").addEventListener("click",()=>{
   document.body.classList.remove("modes-open");
-  pendingMode=null; pendingAiFill=null;
+  pendingMode=null; pendingAiFill=null; pendingConfirmDiff=null;
+  syncConfirmDiff();
   document.getElementById("modeConfirmOverlay").classList.remove("open"); });
 document.getElementById("modeConfirmOverlay").addEventListener("click",e=>{
   if(e.target.id==="modeConfirmOverlay"){
-    pendingMode=null; pendingAiFill=null;
+    document.body.classList.remove("modes-open");
+    pendingMode=null; pendingAiFill=null; pendingConfirmDiff=null;
+    syncConfirmDiff();
     e.target.classList.remove("open"); } });
+document.getElementById("modeConfirmDiff").addEventListener("click",e=>{
+  const b=e.target.closest("[data-confirm-diff]"); if(!b) return;
+  pendingConfirmDiff=b.dataset.confirmDiff; syncConfirmDiff();
+  playSound("place"); });
 
 /* ================= قاموس القهوة / How to Play catalog ================= */
 const NUM_NAMES=[
@@ -5454,10 +5610,17 @@ function f4tOwnerStart(modeKey,opts){
      players must start two players). Extra present players wait
      as viewers for an open seat; the mode never silently grows
      into three or four seats with a computer added. */
-  if(modeKey==="cpu"&&(playerIds.length>1||!ownerPlays))
-    /* Owner chose viewer: never force them into the CPU seat.
-       Open the table for the others (AI fills empty seats). */
-    modeKey=playerIds.length>=4?"4p":playerIds.length===3?"3p":"2p";
+  const cpuBlock=modeKey==="cpu"?cpuUnavailableReason(playerIds):null;
+  if(cpuBlock){
+    /* Explicit refusal, never a silent conversion to a player
+       mode the controller did not choose. */
+    if(F4T.controllerId===F4T.me.id) showCpuUnavailable(cpuBlock);
+    else if(F4T.controllerId)
+      f4tPost({cmd:"MESSAGE",protocol:"TCP",to:F4T.controllerId,
+        data:{type:"CPU_UNAVAILABLE",reason:cpuBlock,ownerId:F4T.me.id,
+          sessionId:f4tSessionId(),ownerEpoch:F4T.ownerEpoch}});
+    f4tRenderStatus(); return false;
+  }
   if(modeKey!=="cpu"){
     /* Incomplete participants audit: playerIds is only the
        humans the owner can actually see right now. Fewer humans
@@ -6078,7 +6241,7 @@ function f4tValidateIntent(from,data){
     data.ownerEpoch===F4T.ownerEpoch;
   if(!sessionOk&&!(bootstrap&&!data.sessionId&&!MP)) return false;
   const gameActions=["play","draw","pass","vote","redeal",
-    "promotionRequest","promotionApprove","roleSwitch"];
+    "promotionRequest","promotionApprove","roleSwitch","nextRound"];
   if(gameActions.includes(data.action)){
     if(!MP||data.gameId!==MP.gameId) return false;
     if(data.revision!==MP.revision) return false;
@@ -6088,9 +6251,36 @@ function f4tValidateIntent(from,data){
     delete F4T.seenIntents[F4T.seenIntentQueue.shift()];
   return true;
 }
+let f4tPassResyncKey="",f4tPassResyncAt=0,f4tPassResyncTimer=0;
+function f4tPassResync(){
+  /* Coalesced per authoritative state, not per rejection: a burst
+     of rejected passes for one state gets one immediate resync
+     plus at most one trailing resync, so the FINAL rejection's
+     resync is never eaten by the throttle window and the guest
+     is never left on a stale revision with retries exhausted. */
+  if(!MP) return;
+  const key=[MP.gameId||"",MP.round,MP.turn,MP.revision].join("|");
+  const now=Date.now();
+  if(key===f4tPassResyncKey&&now-f4tPassResyncAt<2000){
+    if(!f4tPassResyncTimer){
+      f4tPassResyncTimer=setTimeout(()=>{ f4tPassResyncTimer=0;
+        if(!MP) return;
+        f4tPassResyncKey=[MP.gameId||"",MP.round,MP.turn,MP.revision].join("|");
+        f4tPassResyncAt=Date.now(); f4tBroadcast(); },
+        2000-(now-f4tPassResyncAt)+50);
+    }
+    return;
+  }
+  f4tPassResyncKey=key; f4tPassResyncAt=now; f4tBroadcast();
+}
 function f4tHandleIntent(from,data){
   if(!F4T.owner||!data||data.type!=="INTENT"||
-     !f4tValidateIntent(from,data)){F4T.rejected++;return false;}
+     !f4tValidateIntent(from,data)){F4T.rejected++;
+    /* A rejected pass (stale revision etc.) must never freeze the
+       guest on the Pass button: reply with a fresh resync so the
+       guest can retry against the current revision. */
+    if(data&&data.action==="pass"&&MP) f4tPassResync();
+    return false;}
   /* Host-assigned sender id is trusted identity. If the participant
      list was incomplete, note the sender instead of dropping their
      join/start intent on the floor. */
@@ -6111,7 +6301,11 @@ function f4tHandleIntent(from,data){
       return f4tAdminRole(String(data.targetId||""),data.choice,from)!==false;
     if(data.action==="teamSwap")
       return f4tTeamSwap(String(data.aId||""),String(data.bId||""),from);
-    if(!MP_CFG[data.mode]) return false;
+    if(data.mode!=="cpu"&&!MP_CFG[data.mode]) return false;
+    if(data.mode==="cpu"&&
+       (data.difficulty==="easy"||data.difficulty==="medium"||
+        data.difficulty==="hard"))
+      setDifficulty(data.difficulty,false,true,false); /* guest choice: never overwrite owner's saved level */
     mode=data.mode;
     document.querySelectorAll("#modes [data-mode]").forEach(x=>
       x.classList.toggle("on",x.dataset.mode===mode));
@@ -6131,6 +6325,11 @@ function f4tHandleIntent(from,data){
     if(same) F4T.lobbySig=""; // resend = guest never saw lobby
     f4tRenderStatus();
     return true;
+  }
+  if(data.action==="nextRound"){
+    if(!MP||MP.phase!=="roundEnd"||from!==F4T.controllerId) return false;
+    mpToken++; mpStartRound(MP,null,MP.lastWinner===null?"highest":"winner");
+    mpProceed(); return true;
   }
   if(!MP){F4T.rejected++;return false;}
   /* revision/game/session already bound in f4tValidateIntent */
@@ -6171,7 +6370,8 @@ function f4tHandleIntent(from,data){
     else if(data.action==="draw") playSound("draw");
     else if(data.action==="pass") playSound("pass");
     mpProceed(); }
-  else { F4T.rejected++; f4tBroadcast(); }
+  else { F4T.rejected++;
+    if(data.action==="pass") f4tPassResync(); else f4tBroadcast(); }
   return ok;
 }
 function f4tParticipantsChanged(next){
@@ -6351,6 +6551,10 @@ function f4tOnMessage(event){
           render(); f4tRenderStatus();
         }
       }
+      else if(inner.type==="CPU_UNAVAILABLE"){
+        if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)){ F4T.rejected++; break; }
+        showCpuUnavailable(inner.reason==="ownerViewer"?"ownerViewer":"multi");
+      }
       else if(inner.type==="START_CONFIRM"){
         if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)||!MP_CFG[inner.mode]){ F4T.rejected++; break; }
         showAiFillConfirm(inner.mode,inner.humans|0,inner.seats|0);
@@ -6418,6 +6622,10 @@ function f4tOnMessage(event){
           state.hand=priv.hand; state.forced=priv.forced;
           if(priv.redeal) state.redeal=priv.redeal;
         }
+        if(MP&&(state.round!==MP.round||
+           ((state.turn-(assignment.role==="player"?assignment.seat:0)+
+             MP_CFG[state.mode].players)%MP_CFG[state.mode].players)!==MP.turn))
+          guestPassReset(); /* turn/round changed: pass landed */
         f4tApplyProjection(state,assignment);
         /* Seated but my private hand never arrived: ask once
            per revision instead of sitting on a split table. */
@@ -6460,7 +6668,8 @@ document.getElementById("modeToggleBtn").addEventListener("click",()=>{
 document.getElementById("hostStartBtn").addEventListener("click",()=>{
   if(!f4tIsController()) return;
   if(F4T.owner) f4tOwnerStart(mode);
-  else f4tIntent("hostStart",{mode,choice:F4T.myChoice}); });
+  else f4tIntent("hostStart",{mode,choice:F4T.myChoice,
+    difficulty:mode==="cpu"?difficulty:undefined}); });
 document.getElementById("hostTransferBtn").addEventListener("click",()=>{
   if(!f4tIsController()) return;
   if(F4T.owner){ if(f4tTransferControl())
