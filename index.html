@@ -4947,8 +4947,15 @@ function f4tWaitingPlayers(){
   const add=id=>{ if(id&&!seated.has(id)&&!ids.includes(id)) ids.push(id); };
   if(typeof F4T!=="undefined"){
     (F4T.roster||[]).filter(r=>r.role==="waiting").forEach(r=>add(r.id));
+    /* A leaver whose seat the computer took keeps a stale
+       choices=player entry; only people actually present in
+       the roster count as waiting (Farouk). Returning later
+       puts them back in the roster as waiting, so the
+       controller can seat them again by restarting. */
+    const present=new Set((F4T.roster||[]).map(r=>String(r.id)));
     if(F4T.owner) Object.keys(F4T.choices||{})
-      .filter(id=>F4T.choices[id]==="player").forEach(add);
+      .filter(id=>F4T.choices[id]==="player"&&present.has(String(id)))
+      .forEach(add);
   }
   return ids;
 }
